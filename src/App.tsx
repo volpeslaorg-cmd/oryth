@@ -88,7 +88,7 @@ function Shell() {
         {page === 'more' && <More go={go} />}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
-        {page === 'ai' && <AI onBack={back} go={go} />}
+        {page === 'ai' && <AI onBack={back} />}
         {page === 'memory' && <MemoryPage onBack={back} />}
         {page === 'inner' && <Inner onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
