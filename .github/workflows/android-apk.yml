@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-debug-apk
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -85,17 +89,24 @@ jobs:
           name: ORYTH-debug-apk
           path: out/ORYTH-debug.apk
 
+      # Every successful build on main, on android-* tags and on manual runs
+      # publishes the fresh APK to the android-debug release, so the public
+      # download link always points to the newest build.
       - name: Publish to Release
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/android-')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ github.event.inputs.tag || (startsWith(github.ref, 'refs/tags/android-') && github.ref_name) || 'android-debug' }}
           name: ORYTH Android Debug APK
+          make_latest: "true"
           body: |
             نصب مستقیم روی گوشی اندروید (Android 8 یا بالاتر).
 
             فایل `ORYTH-debug.apk` را دانلود کنید، بعد در گوشی روی آن بزنید و اجازهٔ نصب از این منبع را بدهید.
 
-            این نسخه کامل آفلاین است و اینترنت لازم ندارد.
+            هر بیلد موفق روی شاخهٔ `main` همین فایل را به‌روز می‌کند.
+
+            ORYTH یک شبیه‌ساز رشد شخصی است: کارهای واقعی تو به منابع، سازه‌ها و یک سیارهٔ زنده تبدیل می‌شوند.
+            نسخهٔ اندروید بدون دسترسی اینترنت است و داده‌ها فقط روی خود گوشی ذخیره می‌شوند.
           files: out/ORYTH-debug.apk
           fail_on_unmatched_files: true
