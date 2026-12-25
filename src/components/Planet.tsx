@@ -135,12 +135,20 @@ void main() {
   ocean = mix(ocean, vec3(0.03, 0.3, 0.46), uProgress * 0.35 * deep);
 
   // خشکی: از سنگ بی‌جان تا جنگل‌های سبز و کوه‌های برفی
-  vec3 barren = mix(vec3(0.12, 0.105, 0.095), vec3(0.34, 0.26, 0.19), detail);
+  float palette = fract(uSeed.x * 0.137 + uSeed.y * 0.071);
+  float alienTint = fract(uSeed.z * 0.113);
+  vec3 rockBase = mix(vec3(0.095, 0.068, 0.052), vec3(0.055, 0.075, 0.095), palette);
+  vec3 rockHigh = mix(vec3(0.34, 0.24, 0.16), vec3(0.22, 0.27, 0.34), palette);
+  vec3 barren = mix(rockBase, rockHigh, detail);
   barren *= 0.84 + micro * 0.32;
   barren += vec3(0.035, 0.028, 0.02) * (grain - 0.5);
-  vec3 moss = mix(vec3(0.045, 0.13, 0.1), vec3(0.14, 0.34, 0.19), detail);
+  vec3 mossLow = mix(vec3(0.045, 0.13, 0.1), vec3(0.13, 0.075, 0.2), alienTint);
+  vec3 mossHigh = mix(vec3(0.14, 0.34, 0.19), vec3(0.38, 0.2, 0.48), alienTint);
+  vec3 moss = mix(mossLow, mossHigh, detail);
   moss *= 0.88 + micro * 0.24;
-  vec3 lush = mix(vec3(0.06, 0.28, 0.12), vec3(0.27, 0.48, 0.2), detail * 1.4);
+  vec3 lushLow = mix(vec3(0.06, 0.28, 0.12), vec3(0.08, 0.22, 0.32), alienTint);
+  vec3 lushHigh = mix(vec3(0.27, 0.48, 0.2), vec3(0.28, 0.42, 0.62), alienTint);
+  vec3 lush = mix(lushLow, lushHigh, detail * 1.4);
   lush *= 0.9 + micro * 0.2;
   vec3 landCol = mix(barren, moss, smoothstep(0.28, 0.62, uProgress));
   landCol = mix(landCol, lush, smoothstep(0.62, 0.96, uProgress));
@@ -870,7 +878,7 @@ export default function Planet({
       if (variant !== 'home') return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       try {
-        canvas.setPointerCapture(ev.pointerId);
+        if (ev.pointerType === 'mouse') canvas.setPointerCapture(ev.pointerId);
       } catch {
         // بعضی مرورگرها اجازه نمی‌دهند؛ بدون آن هم کار می‌کند
       }
@@ -897,10 +905,12 @@ export default function Planet({
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
-        yaw += dx * 0.006;
-        pitch = clamp(pitch + dy * 0.004, -0.55, 0.55);
-        velYaw = dx * 0.006;
-        velPitch = dy * 0.004;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          yaw += dx * 0.006;
+          pitch = clamp(pitch + dy * 0.002, -0.55, 0.55);
+          velYaw = dx * 0.006;
+          velPitch = dy * 0.002;
+        }
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
@@ -971,6 +981,7 @@ export default function Planet({
     const ro = new ResizeObserver(resize);
     ro.observe(host);
     window.addEventListener('resize', resize);
+    requestAnimationFrame(resize);
 
     const reduceMotion =
       motionPref === 'reduced' ||
@@ -1073,7 +1084,11 @@ export default function Planet({
         }
       }
 
-      renderer.render(scene, camera);
+      try { renderer.render(scene, camera); }
+      catch {
+        cancelAnimationFrame(raf);
+        setFailed(true);
+      }
     };
     animate();
 

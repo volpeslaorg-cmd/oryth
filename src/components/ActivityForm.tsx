@@ -162,7 +162,11 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       app.addActivity(input);
       app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
     }
-    onClose();
+    if (inline && !editing) {
+      setTitle(''); setCategory('learn'); setDate(todayKey()); setTimeMode('none');
+      setStartTime(''); setEndTime(''); setTimerMinutes(0); setTimerSeconds(0); setImportance(3);
+      setCompleted(true); setNote(''); setAiText(''); setAiOpen(false); setAiAssisted(false); setTimerRunning(false);
+    } else onClose();
   };
 
   const createCategory = () => {
