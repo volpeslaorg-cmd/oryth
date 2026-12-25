@@ -7,7 +7,46 @@ import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
 import Icon from '../components/Icon';
 
-type Phase = 'pretest' | 'reading' | 'final' | 'passed';
+type Phase = 'reading' | 'final' | 'passed';
+
+
+const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: string; en: string } }> = {
+  'solar-system': {
+    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01341/PIA01341.jpg?fit=clip&h=1536&w=1536',
+    caption: 'Solar System Montage · NASA/JPL',
+    alt: { fa: 'تصویر سیاره‌های منظومهٔ شمسی ثبت‌شده با فضاپیماهای ناسا', en: 'NASA spacecraft images of Solar System planets' },
+  },
+  stars: {
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/stsci-01evvcb2xhgzxymwp0n0mfkz4y-1.png',
+    caption: 'Westerlund 2 · NASA/ESA/Hubble',
+    alt: { fa: 'خوشهٔ ستاره‌ای جوان و درخشان و سحابی اطراف آن', en: 'Young star cluster Westerlund 2 and its surrounding nebula' },
+  },
+  'star-birth': {
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/hubble-pilars.png',
+    caption: 'Pillars of Creation · NASA/ESA/Hubble',
+    alt: { fa: 'ستون‌های آفرینش؛ ابرهای گاز و غبار در ناحیهٔ ستاره‌زایی', en: 'Pillars of Creation, clouds of gas and dust in a star-forming region' },
+  },
+  'black-holes': {
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/nustar150108a-1.jpg',
+    caption: 'Tale of Two Black Holes · NASA/NuSTAR/Hubble',
+    alt: { fa: 'تصویر چندطول‌موجی از دو سیاه‌چالهٔ کلان‌جرم در کهکشان‌های در حال برخورد', en: 'Multiwavelength view of two supermassive black holes in colliding galaxies' },
+  },
+  galaxies: {
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/ssc2019-15b-med.jpg',
+    caption: 'M81 Galaxy · NASA/JPL-Caltech',
+    alt: { fa: 'کهکشان مارپیچی مسیه ۸۱ در نور فروسرخ', en: 'Spiral galaxy Messier 81 in infrared light' },
+  },
+  universe: {
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/hubble-3.png',
+    caption: 'Hubble Ultra Deep Field · NASA/ESA',
+    alt: { fa: 'میدان ژرف هابل؛ هزاران کهکشان دوردست در یک ناحیهٔ کوچک آسمان', en: 'Hubble Ultra Deep Field showing thousands of distant galaxies' },
+  },
+  'space-physics': {
+    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01341/PIA01341.jpg?fit=clip&h=1536&w=1536',
+    caption: 'Solar System Montage · NASA/JPL',
+    alt: { fa: 'سیاره‌های منظومهٔ شمسی؛ نمونه‌هایی از حرکت مداری اجرام', en: 'Solar System planets, examples of objects moving in orbit' },
+  },
+};
 
 const TEACHER_NOTES: Record<string, { fa: string[]; en: string[] }> = {
   'solar-system': {
@@ -188,11 +227,9 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   const app = useApp();
   const { t, lang } = useT();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [phase, setPhase] = useState<Phase>('pretest');
+  const [phase, setPhase] = useState<Phase>('reading');
   const [pageIndex, setPageIndex] = useState(0);
-  const [preAnswers, setPreAnswers] = useState<Record<number, number>>({});
   const [finalAnswers, setFinalAnswers] = useState<Record<number, number>>({});
-  const [preSubmitted, setPreSubmitted] = useState(false);
   const [finalSubmitted, setFinalSubmitted] = useState(false);
   const [finalScore, setFinalScore] = useState<number | null>(null);
 
@@ -209,23 +246,21 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   const openLesson = (id: string) => {
     setOpenId(id);
     setPageIndex(0);
-    setPreAnswers({});
     setFinalAnswers({});
-    setPreSubmitted(false);
     setFinalSubmitted(false);
     setFinalScore(null);
-    setPhase(read.has(id) && (app.data.planet.quizScores[id] ?? 0) >= 75 ? 'reading' : 'pretest');
+    setPhase('reading');
   };
 
   if (lesson) {
     const text = lessonText(lesson, lang);
+    const image = LESSON_IMAGES[lesson.id];
     const questions = quizFor(lesson.id, lang);
     const pageCount = text.paragraphs.length + 1;
     const pageText = pageIndex < text.paragraphs.length ? text.paragraphs[pageIndex] : text.fact;
     const isFactPage = pageIndex === text.paragraphs.length;
     const scoreAnswers = (answers: Record<number, number>) =>
       questions.filter((question, index) => answers[index] === question.answer).length;
-    const preScore = scoreAnswers(preAnswers);
     const finalCorrect = scoreAnswers(finalAnswers);
     const finalPct = questions.length ? Math.round((finalCorrect / questions.length) * 100) : 0;
 
@@ -253,35 +288,11 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
         />
         <div className="astro-progress">
           <div className="row between tiny muted">
-            <span>{phase === 'pretest' ? (lang === 'fa' ? 'آزمون آغازین' : 'Entry check') : phase === 'final' ? (lang === 'fa' ? 'آزمون پایانی' : 'Final exam') : phase === 'passed' ? (lang === 'fa' ? 'درس با موفقیت گذرانده شد' : 'Lesson passed') : (lang === 'fa' ? 'مطالعهٔ درس' : 'Lesson reading')}</span>
+            <span>{phase === 'final' ? (lang === 'fa' ? 'آزمون پایانی' : 'Final exam') : phase === 'passed' ? (lang === 'fa' ? 'درس با موفقیت گذرانده شد' : 'Lesson passed') : (lang === 'fa' ? 'مطالعهٔ درس' : 'Lesson reading')}</span>
             <span>{phase === 'reading' ? `${num(pageIndex + 1, lang)} / ${num(pageCount, lang)}` : passed ? (lang === 'fa' ? 'قبول‌شده' : 'Passed') : ''}</span>
           </div>
           <div className="bar"><span style={{ width: `${phase === 'reading' ? ((pageIndex + 1) / pageCount) * 100 : phase === 'passed' ? 100 : 0}%` }} /></div>
         </div>
-
-        {phase === 'pretest' && (
-          <>
-            <section className="card astro-intro">
-              <span className="astro-kicker">{lang === 'fa' ? 'قبل از شروع یادگیری' : 'BEFORE YOU LEARN'}</span>
-              <h2>{lang === 'fa' ? 'ببینیم از این موضوع چه می‌دانی' : 'Let’s see what you already know'}</h2>
-              <p>{lang === 'fa' ? 'این آزمون برای سنجش اولیه است و نمره‌اش مانع یادگیری تو نمی‌شود. بعد از آموزش، آزمون پایانی تعیین می‌کند که درس را گذرانده‌ای یا نه.' : 'This is a diagnostic check, not a gate. After the lesson, the final exam decides whether you pass.'}</p>
-            </section>
-            <QuizPanel
-              questions={questions}
-              answers={preAnswers}
-              onAnswer={(q, a) => setPreAnswers((current) => ({ ...current, [q]: a }))}
-              submitted={preSubmitted}
-              onSubmit={() => setPreSubmitted(true)}
-              title={lang === 'fa' ? 'آزمون آغازین' : 'Entry check'}
-              buttonLabel={lang === 'fa' ? 'ثبت پاسخ‌ها و شروع آموزش' : 'Submit and start learning'}
-              lang={lang}
-              score={preSubmitted ? Math.round((preScore / Math.max(1, questions.length)) * 100) : undefined}
-              passing={true}
-              resultLabel={lang === 'fa' ? 'آزمون آغازین ثبت شد؛ حالا آموزش را شروع کن.' : 'Entry check saved. You can start learning now.'}
-            />
-            {preSubmitted && <button className="btn btn-primary btn-block" type="button" onClick={() => { setPhase('reading'); setPageIndex(0); }}>{lang === 'fa' ? 'شروع درس' : 'Start lesson'}</button>}
-          </>
-        )}
 
         {phase === 'reading' && (
           <>
@@ -290,10 +301,7 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
                 <span className="astro-kicker">{isFactPage ? (lang === 'fa' ? 'نکتهٔ تکمیلی' : 'A useful fact') : (lang === 'fa' ? `بخش ${num(pageIndex + 1, lang)}` : `Part ${pageIndex + 1}`)}</span>
                 <span className="tiny muted">{lang === 'fa' ? `صفحهٔ ${num(pageIndex + 1, lang)} از ${num(pageCount, lang)}` : `Page ${pageIndex + 1} of ${pageCount}`}</span>
               </div>
-              <div className="lesson-figure" aria-hidden="true">
-                <span className="lesson-orbit" />
-                <Icon name={lesson.iconName} size={48} color="var(--accent)" strokeWidth={1.4} />
-              </div>
+              {image && <figure className="astro-image"><img src={image.src} alt={image.alt[lang]} loading="lazy" decoding="async" /><figcaption>{image.caption} · NASA</figcaption></figure>}
               <h2 className="astro-reading-title">{isFactPage ? (lang === 'fa' ? 'این را هم به خاطر بسپار' : 'Remember this') : text.title}</h2>
               <p className="astro-reading-text">{pageText}</p>
               <p className="astro-teacher-note">{TEACHER_NOTES[lesson.id]?.[lang]?.[pageIndex] ?? (lang === 'fa' ? 'این نکته را با مثال‌های روزمره به مفهوم اصلی وصل کن و بعد به صفحهٔ بعد برو.' : 'Connect this idea to a real-world example before moving on.')}</p>
@@ -329,7 +337,7 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
               passing={finalScore !== null && finalScore >= 75}
               resultLabel={finalScore === null ? undefined : finalScore >= 75 ? (lang === 'fa' ? 'قبول شدی! درس بعدی باز شد.' : 'Passed! The next lesson is unlocked.') : (lang === 'fa' ? 'قبول نشدی؛ ابتدا درس را دوباره بخوان.' : 'Not passed. Review the lesson before retrying.')}
             />
-            {finalSubmitted && finalScore !== null && finalScore < 70 && <button type="button" className="btn btn-primary btn-block" onClick={() => { setPhase('reading'); setPageIndex(0); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'مرور دوبارهٔ درس' : 'Review lesson again'}</button>}
+            {finalSubmitted && finalScore !== null && finalScore < 75 && <button type="button" className="btn btn-primary btn-block" onClick={() => { setPhase('reading'); setPageIndex(0); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'مرور دوبارهٔ درس' : 'Review lesson again'}</button>}
             {finalSubmitted && finalScore !== null && finalScore >= 75 && <button type="button" className="btn btn-primary btn-block" onClick={backToCourse}>{lang === 'fa' ? 'بازگشت به مسیر یادگیری' : 'Back to learning path'}</button>}
           </>
         )}
