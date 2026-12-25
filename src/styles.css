@@ -2447,3 +2447,62 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 @media (prefers-reduced-motion: reduce) {
   .nebi-motion-drop,.nebi-motion-slide,.nebi-motion-spin,.nebi-motion-soft { animation:none!important; }
 }
+
+
+/* Restore the original blue ORYTH orb; it is intentionally independent of themes. */
+.brand-orb {
+  position: relative;
+  isolation: isolate;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b6e9ff 0%, #2f7ee0 48%, #08143a 86%);
+  box-shadow: 0 0 18px rgba(64, 150, 240, .6), inset -4px -5px 8px rgba(0,0,0,.32);
+}
+.brand-orb::before, .brand-orb::after { content: none; }
+
+/* AI chat: conversation scrolls independently; composer sits directly above bottom tabs. */
+.app-shell.ai-shell {
+  padding-top: calc(14px + var(--safe-t));
+  padding-bottom: 0;
+}
+.ai-chat-page {
+  height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 44px);
+  min-height: 300px;
+  overflow: hidden;
+  gap: 8px;
+}
+.ai-chat-page > .page-head { flex: 0 0 auto; }
+.ai-chat-only {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 4px 3px 14px;
+  scrollbar-width: thin;
+}
+.ai-chat-welcome { min-height: 100%; }
+.ai-chat-composer {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  bottom: auto;
+  padding: 7px 0 8px;
+  background: linear-gradient(180deg, transparent, var(--bg) 20%);
+}
+.ai-chat-composer .textarea {
+  min-height: 48px;
+  height: 48px;
+  max-height: 112px;
+  overflow-y: auto;
+}
+.ai-shell > .route-main { min-height: 0; }
+@media (max-height: 560px) {
+  .ai-chat-page { height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 34px); }
+  .ai-chat-page .page-head { min-height: 34px; }
+}
