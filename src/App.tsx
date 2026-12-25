@@ -18,7 +18,6 @@ import { MAIN_TABS, type Page } from './routes';
 import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
-import NebiEncounter from './components/NebiEncounter';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -117,7 +116,6 @@ function Shell() {
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
       />}
-      <NebiEncounter page={page} data={app.data} onTalk={() => go('ai')} />
     </div>
   );
 }

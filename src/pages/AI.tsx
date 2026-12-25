@@ -66,7 +66,17 @@ export default function AI({
 
   useEffect(() => {
     const chat = chatRef.current;
-    if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'auto' });
+    if (!chat) return;
+    const scrollToLatest = () => chat.scrollTo({ top: chat.scrollHeight, behavior: 'auto' });
+    const frame = window.requestAnimationFrame(scrollToLatest);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', scrollToLatest);
+    viewport?.addEventListener('scroll', scrollToLatest);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', scrollToLatest);
+      viewport?.removeEventListener('scroll', scrollToLatest);
+    };
   }, [messages, busy]);
 
   const send = async (text: string) => {

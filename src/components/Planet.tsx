@@ -460,12 +460,7 @@ export default function Planet({
     if (!host) return;
 
     const device = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : null;
-    const lowPower =
-      quality === 'low' ||
-      (quality === 'auto' && !!device && (
-        (device.hardwareConcurrency || 8) <= 4 ||
-        (device.deviceMemory !== undefined && device.deviceMemory <= 4)
-      ));
+    const lowPower = quality === 'low';
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
@@ -491,7 +486,7 @@ export default function Planet({
     canvas.style.touchAction = variant === 'home' ? 'none' : 'pan-y';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.75));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 140);
@@ -671,13 +666,13 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 88 : 72) : variant === 'explorer' ? 192 : 160;
-    const segH = lowPower ? (variant === 'explorer' ? 60 : 52) : variant === 'explorer' ? 128 : 112;
+    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 320 : 256;
+    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 224 : 192;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: quality === 'low' ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -1034,7 +1029,7 @@ export default function Planet({
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.3);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.75);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;

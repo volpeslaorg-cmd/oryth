@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
-import NebiHomeCompanion from '../components/NebiHomeCompanion';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ResourceCell, MissionIcon } from '../components/Common';
@@ -34,7 +33,6 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
     <div className="page">
       <header className="home-top">
         <div className="brand">
-          <img className="brand-mark" src="/oryth-mark.svg" alt="" aria-hidden="true" />
           <div>
             <h1 className="brand-name ltr">Oryth</h1>
           </div>
@@ -61,7 +59,6 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
         <div className="planet-hero-caption">
           <span className="planet-name">{t('home.planet')}</span>
         </div>
-        <NebiHomeCompanion active={active} onTalk={() => go('ai')} />
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
