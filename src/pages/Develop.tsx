@@ -95,7 +95,12 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           <div className="dev-details">
             {BRANCHES.map((branch) => (
               <div className="dev-detail-row" key={branch.id}>
-                <span>{branchName(branch.id, lang)}</span>
+                <span>
+                  {branchName(branch.id, lang)}
+                  {planet.dev[branch.id] > 0 && (
+                    <span className="tiny dim"> · {branchLevelName(branch.id, planet.dev[branch.id] - 1, lang)}</span>
+                  )}
+                </span>
                 <span>{num(planet.dev[branch.id], lang)} / {num(MAX_BRANCH_LEVEL, lang)}</span>
               </div>
             ))}

@@ -268,26 +268,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       </section>
 
-      <div className="two-col">
-        <div className="field">
-          <label className="field-label" htmlFor="act-date">
-            {t('af.fieldDate')}
-          </label>
-          <input id="act-date" type="date" className="input ltr" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div className="field">
-          <span className="field-label">{t('af.fieldImportance')}</span>
-          <select className="select" value={importance} onChange={(e) => setImportance(Number(e.target.value) as Importance)}>
-            {IMPORTANCE_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {importanceLabel(n, lang)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="field">
+      <div className="field activity-time-card">
         <span className="field-label">{t('af.fieldTime')}</span>
         <div className="segmented" role="tablist" aria-label={t('af.timeAria')}>
           {TIME_MODES.map((mode) => (
@@ -353,6 +334,25 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
             </p>
           </div>
         )}
+      </div>
+
+      <div className="two-col">
+        <div className="field">
+          <label className="field-label" htmlFor="act-date">
+            {t('af.fieldDate')}
+          </label>
+          <input id="act-date" type="date" className="input ltr" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="field">
+          <span className="field-label">{t('af.fieldImportance')}</span>
+          <select className="select" value={importance} onChange={(e) => setImportance(Number(e.target.value) as Importance)}>
+            {IMPORTANCE_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {importanceLabel(n, lang)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="field">
