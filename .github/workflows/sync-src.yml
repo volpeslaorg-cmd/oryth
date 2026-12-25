@@ -1,0 +1,30 @@
+name: Sync ORYTH v2 source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-src.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download source bundle
+        run: |
+          curl -sSL -o /tmp/src.tgz "https://filebin.net/oryth-src-2871618659/oryth-src.tgz"
+          tar -xzf /tmp/src.tgz -C .
+          rm -f src/pages/Day.tsx src/pages/Record.tsx src/pages/World.tsx src/lib/planet.ts src/pages.css
+      - name: Commit
+        run: |
+          git config user.name "oryth-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git rm -q .github/workflows/sync-src.yml
+          git add -A src README.md index.html
+          git commit -m "feat: ORYTH v2 redesign - resources, scoring engine, dev branches, calendar, missions, AI companion"
+          git push
