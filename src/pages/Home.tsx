@@ -13,9 +13,10 @@ import type { Page } from '../routes';
 interface HomeProps {
   go: (page: Page) => void;
   onAddActivity: () => void;
+  active: boolean;
 }
 
-export default function Home({ go, onAddActivity }: HomeProps) {
+export default function Home({ go, onAddActivity, active }: HomeProps) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
@@ -60,7 +61,7 @@ export default function Home({ go, onAddActivity }: HomeProps) {
         <div className="planet-hero-caption">
           <span className="planet-name">{t('home.planet')}</span>
         </div>
-        <NebiHomeCompanion />
+        <NebiHomeCompanion active={active} />
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
