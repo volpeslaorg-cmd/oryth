@@ -7,7 +7,7 @@ import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const assets = path.join(root, 'assets');
-const suppliedIcon = path.join(assets, 'oryth-launcher.png');
+const suppliedIcon = path.join(assets, 'oryth-launcher.jpg');
 
 await sharp(suppliedIcon).resize(1024, 1024, { fit: 'contain', background: '#ffffff' }).png().toFile(path.join(assets, 'icon.png'));
 await sharp(path.join(assets, 'splash.svg')).resize(2732, 2732).png().toFile(path.join(assets, 'splash.png'));
