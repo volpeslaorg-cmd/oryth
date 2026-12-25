@@ -10,9 +10,9 @@ import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ConfirmModal, PageHeader, RewardPills } from '../components/Common';
 
-interface ActivitiesProps { formRequest?: number; }
+interface ActivitiesProps { formRequest?: number; formDate?: string; }
 
-export default function Activities({ formRequest = 0 }: ActivitiesProps) {
+export default function Activities({ formRequest = 0, formDate }: ActivitiesProps) {
   const app = useApp();
   const { t, lang } = useT();
   const [filter, setFilter] = useState<string>('all');
@@ -60,7 +60,7 @@ export default function Activities({ formRequest = 0 }: ActivitiesProps) {
         }
       />
 
-      <ActivityForm open={formOpen} inline editing={editing} onClose={() => { setFormOpen(false); setEditing(null); }} />
+      <ActivityForm open={formOpen} inline editing={editing} defaultDate={formDate} onClose={() => { setFormOpen(false); setEditing(null); }} />
       <CompanionSearch />
 
       <div className="scroll-x" aria-label={t('act.filterAria')}>
