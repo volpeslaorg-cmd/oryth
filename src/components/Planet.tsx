@@ -119,9 +119,9 @@ ${NOISE_GLSL}
 void main() {
   vec3 p = normalize(vObj);
   float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1) + uSeed);
-  float detail = fbm3(p * 5.2 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
-  float micro = fbm3(p * 18.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
-  float grain = fbm2(p * 48.0 + uSeed * 4.1);
+  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
+  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
+  float grain = fbm2(p * 72.0 + uSeed * 4.1);
   float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
 
   float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
@@ -664,8 +664,8 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 64 : 52) : variant === 'explorer' ? 112 : 84;
-    const segH = lowPower ? (variant === 'explorer' ? 44 : 36) : variant === 'explorer' ? 80 : 60;
+    const segW = lowPower ? (variant === 'explorer' ? 76 : 64) : variant === 'explorer' ? 144 : 104;
+    const segH = lowPower ? (variant === 'explorer' ? 52 : 44) : variant === 'explorer' ? 100 : 76;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -1103,7 +1103,8 @@ export default function Planet({
       // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
       surface.rotation.y += dt * 0.02 * motion;
       clouds.rotation.y += dt * 0.055 * motion;
-      buddyOrbit.rotation.y += dt * 0.34 * motion;
+      const buddyOrbitPhase = elapsed % 32;
+      buddyOrbit.rotation.y += dt * (buddyOrbitPhase < 20 ? 0.34 : 0.025) * motion;
       buddy.position.y = 0.06 + Math.sin(elapsed * 2.1) * 0.035;
       buddy.rotation.z = Math.sin(elapsed * 1.35) * 0.07;
       buddyStar.rotation.y = elapsed * 1.15;
@@ -1232,6 +1233,15 @@ export default function Planet({
       }
       for (const d of structureDisposables) d.dispose();
       controls?.dispose();
+      buddy.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
+      buddyTrack.geometry.dispose();
+      buddyOrbitMat.dispose();
       scene.clear();
       surfaceGeo.dispose();
       surfaceMat.dispose();
