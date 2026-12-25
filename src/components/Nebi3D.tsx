@@ -1,6 +1,56 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
+
+function makeNebiTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, '#4eaaa9');
+  gradient.addColorStop(0.48, '#83ded7');
+  gradient.addColorStop(1, '#3c9299');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let seed = 93741;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 5200; i++) {
+    const x = random() * canvas.width;
+    const y = random() * canvas.height;
+    const length = 2 + random() * 18;
+    const alpha = 0.025 + random() * 0.09;
+    ctx.fillStyle = random() > 0.5
+      ? 'rgba(225,255,245,' + alpha.toFixed(3) + ')'
+      : 'rgba(13,72,83,' + alpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.ellipse(x, y, length, 0.45 + random() * 1.5, random() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 180; i++) {
+    const x = random() * canvas.width;
+    const y = random() * canvas.height;
+    const radius = 3 + random() * 13;
+    const spot = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    spot.addColorStop(0, 'rgba(225,255,242,0.12)');
+    spot.addColorStop(1, 'rgba(225,255,242,0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export default function Nebi3D() {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -14,7 +64,7 @@ export default function Nebi3D() {
       host.classList.add('nebi-3d-fallback');
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -50,7 +100,8 @@ export default function Nebi3D() {
 
     const orbit = new THREE.Group();
     root.add(orbit);
-    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x73d4d3, roughness: 0.27, metalness: 0.08, clearcoat: 0.9, clearcoatRoughness: 0.18 });
+    const nebiTexture = makeNebiTexture();
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: nebiTexture, bumpMap: nebiTexture, bumpScale: 0.018, roughness: 0.3, metalness: 0.05, clearcoat: 0.82, clearcoatRoughness: 0.2 });
     const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xb9f2e7, roughness: 0.42, clearcoat: 0.6 });
     const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x17223e, roughness: 0.16, clearcoat: 1 });
     const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -165,6 +216,7 @@ export default function Nebi3D() {
           materials.forEach((material) => material.dispose());
         }
       });
+      nebiTexture.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
