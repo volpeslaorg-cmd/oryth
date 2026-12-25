@@ -104,7 +104,6 @@ export default function AI({
 
   return (
     <div className="page ai-chat-page">
-      <Nav tab={navTab} onChange={onNavigate} placement="top" />
       <PageHeader title={t('ai.title')} onBack={onBack} />
       <div ref={chatRef} className="chat ai-chat-only" aria-live="polite">
         {messages.length === 0 && (
@@ -150,6 +149,7 @@ export default function AI({
           <Icon name="send" size={20} color="#031020" strokeWidth={2.1} />
         </button>
       </div>
+      <Nav tab={navTab} onChange={onNavigate} />
     </div>
   );
 }
