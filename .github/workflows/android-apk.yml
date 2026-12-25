@@ -1,4 +1,5 @@
 name: Build Android debug APK
+run-name: Build ORYTH APK from latest main
 
 on:
   push:
