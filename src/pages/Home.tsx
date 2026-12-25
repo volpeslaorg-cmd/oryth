@@ -61,7 +61,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
         <div className="planet-hero-caption">
           <span className="planet-name">{t('home.planet')}</span>
         </div>
-        <NebiHomeCompanion active={active} />
+        <NebiHomeCompanion active={active} onTalk={() => go('ai')} />
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
