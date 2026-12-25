@@ -1862,3 +1862,6 @@ html.lang-en body {
 html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en select {
   font-family: 'Manrope', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
 }
+
+.planet-failed .planet-canvas { display: none; }
+.planet-failed { min-height: 220px; }

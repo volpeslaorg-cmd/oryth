@@ -436,6 +436,7 @@ export default function Planet({
         (device.deviceMemory !== undefined && device.deviceMemory <= 4)
       ));
 
+    setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -448,7 +449,13 @@ export default function Planet({
       return;
     }
 
+    renderer.debug.onShaderError = () => setFailed(true);
     const canvas = renderer.domElement;
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      setFailed(true);
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
     canvas.style.touchAction = 'none';
     host.appendChild(canvas);
@@ -1056,6 +1063,7 @@ export default function Planet({
 
     return () => {
       cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
