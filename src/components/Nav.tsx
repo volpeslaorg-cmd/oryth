@@ -12,7 +12,7 @@ interface NavProps {
 const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
   { id: 'activities', labelKey: 'nav.activities', icon: 'plus' },
   { id: 'calendar', labelKey: 'nav.calendar', icon: 'calendar' },
-  { id: 'home', labelKey: 'nav.home', icon: 'orbit' },
+  { id: 'home', labelKey: 'nav.home', icon: 'house' },
   { id: 'inner', labelKey: 'nav.inner', icon: 'inner' },
   { id: 'more', labelKey: 'nav.more', icon: 'more' },
 ];

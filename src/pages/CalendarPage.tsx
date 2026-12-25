@@ -111,10 +111,12 @@ export default function CalendarPage() {
     if (!key) return <div key={`b-${idx}`} className="cal-day blank" />;
     const dayNum = lang === 'en' ? Number(key.slice(8, 10)) : toJalali(key).jd;
     const acts = actsByDate.get(key) ?? [];
-    const hasDone = acts.some((a) => a.completed);
+    const doneCount = acts.filter((a) => a.completed).length;
+    const hasDone = doneCount > 0;
     const hasPending = acts.some((a) => !a.completed);
     const hasEvent = (eventsByDate.get(key)?.length ?? 0) > 0;
     const cls = ['cal-day'];
+    if (doneCount > 0) cls.push(`activity-intensity-${Math.min(5, doneCount)}`);
     if (key === today) cls.push('today');
     if (key === selected) cls.push('selected');
     if (key > today) cls.push('future');

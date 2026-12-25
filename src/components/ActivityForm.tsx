@@ -18,6 +18,7 @@ interface Props {
   editing?: Activity | null;
   defaultDate?: string;
   defaultAiOpen?: boolean;
+  inline?: boolean;
 }
 
 const IMPORTANCE_OPTIONS: Importance[] = [1, 2, 3, 4, 5];
@@ -28,7 +29,7 @@ const TIME_MODES: { id: TimeMode; key: TKey }[] = [
   { id: 'timer', key: 'af.mode.timer' },
 ];
 
-export default function ActivityForm({ open, onClose, editing, defaultDate, defaultAiOpen }: Props) {
+export default function ActivityForm({ open, onClose, editing, defaultDate, defaultAiOpen, inline = false }: Props) {
   const app = useApp();
   const { t, lang } = useT();
   const [title, setTitle] = useState('');
@@ -183,6 +184,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       open={open}
       title={editing ? t('af.titleEdit') : t('af.titleNew')}
       onClose={onClose}
+      inline={inline}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>

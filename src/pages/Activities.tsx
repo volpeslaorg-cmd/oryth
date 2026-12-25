@@ -55,6 +55,7 @@ export default function Activities() {
         }
       />
 
+      <ActivityForm open={formOpen} inline editing={editing} onClose={() => { setFormOpen(false); setEditing(null); }} />
       <CompanionSearch />
 
       <div className="scroll-x" aria-label={t('act.filterAria')}>
@@ -150,14 +151,7 @@ export default function Activities() {
         );
       })}
 
-      <ActivityForm
-        open={formOpen}
-        editing={editing}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-      />
+
 
       <ConfirmModal
         open={deleting !== null}

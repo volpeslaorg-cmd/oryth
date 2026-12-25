@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from 'react';
    ============================================================ */
 
 const PATHS: Record<string, ReactNode> = {
+  house: <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5M9.5 20v-6h5v6" />,
   home: (
     <>
       <circle cx="12" cy="12" r="6.2" />
