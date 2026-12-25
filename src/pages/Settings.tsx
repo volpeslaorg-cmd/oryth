@@ -4,6 +4,7 @@ import type { Page } from '../routes';
 import { faNum } from '../lib/date';
 import { exportBackup, parseBackup } from '../lib/storage';
 import { ConfirmModal, PageHeader } from '../components/Common';
+import CategoryIcon from '../components/CategoryIcon';
 
 export default function Settings({ onBack, go }: { onBack: () => void; go: (page: Page) => void }) {
   const app = useApp();
@@ -121,7 +122,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <div className="chip-row">
           {app.categories.map((c) => (
             <span key={c.id} className="chip">
-              <span>{c.icon}</span>
+              <span><CategoryIcon categoryId={c.id} color={c.color} /></span>
               {c.name}
               {c.custom && (
                 <button type="button" className="link-btn" style={{ padding: 0, fontSize: 11 }} aria-label={`حذف ${c.name}`} onClick={() => app.removeCustomCategory(c.id)}>

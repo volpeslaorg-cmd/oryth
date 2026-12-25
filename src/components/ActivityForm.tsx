@@ -6,6 +6,7 @@ import { effectiveMinutes, scoreActivity } from '../lib/scoring';
 import { faClock, faNum, minutesBetween, todayKey } from '../lib/date';
 import { parseActivityText } from '../lib/ai';
 import Sheet from './Sheet';
+import CategoryIcon from './CategoryIcon';
 import { RewardPills } from './Common';
 
 interface Props {
@@ -229,7 +230,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
               className={category === c.id ? 'chip active' : 'chip'}
               onClick={() => setCategory(c.id)}
             >
-              <span>{c.icon}</span>
+              <span><CategoryIcon categoryId={c.id} color={c.color} /></span>
               {c.name}
             </button>
           ))}
