@@ -134,7 +134,7 @@ function Shell() {
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
       />}
-      <NebiEncounter page={page} />
+      <NebiEncounter page={page} data={app.data} onTalk={() => go('ai')} />
       {booting && (
         <div className="oryth-loader" role="status" aria-label="ORYTH loading">
           <div className="oryth-loader-core">
