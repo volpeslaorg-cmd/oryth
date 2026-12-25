@@ -9,8 +9,8 @@ export default function NebiHomeCompanion({ active, onTalk }: { active: boolean;
     <button
       type="button"
       className={['nebi-home-companion', active ? 'nebi-home-enter' : '', play ? 'playing' : ''].filter(Boolean).join(' ')}
-      aria-label="Talk with Nebi"
-      title="Talk with Nebi"
+      aria-label="Talk with NABI"
+      title="Talk with NABI"
       onClick={() => {
         setPlay(true);
         if (timer.current !== null) window.clearTimeout(timer.current);
