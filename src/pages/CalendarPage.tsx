@@ -102,6 +102,8 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
   };
 
   const openAdd = (date: string) => {
+    setEditing(null);
+    setFormOpen(false);
     setSelected(date);
     onAddActivity(date);
   };
