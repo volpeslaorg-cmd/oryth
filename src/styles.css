@@ -1888,3 +1888,19 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 :root[data-theme='solar'] { --bg:#171106; --bg-2:#251a08; --panel:rgba(51,37,12,.78); --panel-solid:#2a1e0a; --panel-2:rgba(78,56,16,.7); --line:rgba(235,190,83,.16); --line-strong:rgba(235,190,83,.34); --text:#fff7df; --muted:#c9b47d; --dim:#94804f; --accent:#e6c05b; --accent-2:#ffe69a; }
 :root[data-theme='midnight'] { --accent:#8197d8; --accent-2:#b7c8ff; }
 :root[data-theme='cosmic'] { --accent:#9a8bff; --accent-2:#c7bdff; }
+
+
+.cal-day[class*="activity-intensity-"] { border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+.cal-day.activity-intensity-1 { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.cal-day.activity-intensity-2 { background: color-mix(in srgb, var(--accent) 17%, transparent); }
+.cal-day.activity-intensity-3 { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.cal-day.activity-intensity-4 { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.cal-day.activity-intensity-5 { background: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+.sheet-inline { width:100%; }
+.sheet-inline-card { overflow:hidden; border:1px solid var(--line-strong); border-radius:20px; background:var(--panel-solid); box-shadow:0 12px 30px rgba(0,0,0,.18); }
+.sheet-inline-body { display:flex; flex-direction:column; gap:13px; padding:12px; max-height:none; overflow:visible; }
+.sheet-inline-foot { display:flex; justify-content:flex-end; gap:8px; padding:12px; border-top:1px solid var(--line); }
+.planet-failed .planet-canvas { display:none; }
+.planet-failed { min-height:220px; display:grid; place-items:center; }
+.planet-failed::before { content:''; display:block; width:min(58vw,260px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 34% 30%,rgba(128,112,91,.58),transparent 18%),radial-gradient(circle at 68% 64%,rgba(72,59,48,.65),transparent 24%),radial-gradient(circle at 38% 38%,#786b5d 0%,#3b342e 42%,#171719 72%,#05060a 100%); box-shadow:inset -24px -16px 38px rgba(0,0,0,.78),0 0 42px rgba(177,130,72,.12); }
+@media (max-width:600px) { .planet-hero .planet-stage-home { touch-action:pan-y; } .page { animation:page-in .1s ease-out both; } }

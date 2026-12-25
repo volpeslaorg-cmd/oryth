@@ -24,6 +24,22 @@ interface PlanetProps {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+function getPlanetSeed(): [number, number, number] {
+  const key = 'oryth-planet-seed-v1';
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const parsed = JSON.parse(saved) as number[];
+      if (Array.isArray(parsed) && parsed.length === 3 && parsed.every(Number.isFinite)) return [parsed[0], parsed[1], parsed[2]];
+    }
+    const seed: [number, number, number] = [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+    localStorage.setItem(key, JSON.stringify(seed));
+    return seed;
+  } catch {
+    return [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+  }
+}
+
 /* ============================================================
    شیدرهای سیاره
    ============================================================ */
@@ -108,7 +124,7 @@ void main() {
   float grain = fbm2(p * 48.0 + uSeed * 4.1);
   float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
 
-  float land = smoothstep(0.5, 0.57, h);
+  float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
   float coast = smoothstep(0.465, 0.515, h) * (1.0 - land);
 
   // اقیانوس: از آبی عمیق تا فیروزه‌ای کم‌عمق با پیشرفت سیاره
@@ -126,8 +142,8 @@ void main() {
   moss *= 0.88 + micro * 0.24;
   vec3 lush = mix(vec3(0.06, 0.28, 0.12), vec3(0.27, 0.48, 0.2), detail * 1.4);
   lush *= 0.9 + micro * 0.2;
-  vec3 landCol = mix(barren, moss, smoothstep(0.05, 0.5, uProgress));
-  landCol = mix(landCol, lush, smoothstep(0.4, 0.9, uProgress));
+  vec3 landCol = mix(barren, moss, smoothstep(0.28, 0.62, uProgress));
+  landCol = mix(landCol, lush, smoothstep(0.62, 0.96, uProgress));
   float band = smoothstep(0.12, 0.3, abs(p.y)) * (1.0 - smoothstep(0.45, 0.62, abs(p.y)));
   landCol = mix(landCol, vec3(0.5, 0.4, 0.26), band * 0.24 * uProgress);
 
@@ -404,7 +420,7 @@ export default function Planet({
   onPickBranch,
 }: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const seedRef = useRef<[number, number, number]>([Math.random() * 31, Math.random() * 31, Math.random() * 31]);
+  const seedRef = useRef<[number, number, number]>(getPlanetSeed());
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
   const pickRef = useRef(onPickBranch);
@@ -457,7 +473,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = 'none';
+    canvas.style.touchAction = variant === 'home' ? 'pan-y' : 'none';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));

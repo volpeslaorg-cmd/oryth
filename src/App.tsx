@@ -83,7 +83,7 @@ function Shell() {
 
   return (
     <div className={page === 'explorer' ? 'app-shell full' : 'app-shell'}>
-      <main>
+      <main key={page} className="route-main">
         {page === 'home' && <Home go={go} />}
         {page === 'explorer' && <Explorer go={go} />}
         {page === 'calendar' && <CalendarPage key={lang} />}
