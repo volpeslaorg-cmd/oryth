@@ -15,7 +15,7 @@ interface HomeProps {
   active: boolean;
 }
 
-export default function Home({ go, onAddActivity, active }: HomeProps) {
+export default function Home({ go, onAddActivity }: HomeProps) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
