@@ -417,7 +417,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
         <div className="field">
           <span className="field-label">{t('af.fieldImportance')}</span>
           <button type="button" className="importance-picker-trigger" aria-haspopup="dialog" aria-expanded={importancePickerOpen} onClick={() => setImportancePickerOpen(true)}>
-            <span>{importanceLabel(importance, lang)}</span><Icon name="chevron-down" size={17} />
+            <span>{importanceLabel(importance, lang)}</span><Icon name="next" size={17} />
           </button>
         </div>
       </div>
