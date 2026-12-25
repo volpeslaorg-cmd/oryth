@@ -260,12 +260,13 @@ export function companionMessage(data: AppData, today = todayKey()): string {
 }
 
 /** پاسخ حالت محلی به پیام کاربر (فارسی و انگلیسی). */
-export function localReply(message: string, data: AppData, today = todayKey()): string {
+export function localReply(message: string, data: AppData, today = todayKey(), history: ChatMessage[] = []): string {
   const lang = langOf(data);
   const t = (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const text = normalizeDigits(message.trim());
   const lower = text.toLowerCase();
   const day = summarizeDay(data.activities, today);
+  const lastUserMessage = [...history].reverse().find((item) => item.role === 'user')?.content?.trim();
 
   if (/^(راهنما|راهنمای\s*(دستورات|کدها)?|guide|commands)$/i.test(text)) {
     return lang === 'en'
@@ -342,8 +343,13 @@ export function localReply(message: string, data: AppData, today = todayKey()): 
     return t('reply.help');
   }
   const insights = buildInsights(data, today);
-  const picked = insights[text.length % Math.max(1, insights.length)];
-  return picked ? `${picked.title}: ${picked.text}` : t('reply.fallback');
+  const picked = insights[0];
+  if (picked) {
+    return lang === 'en'
+      ? `One thing I noticed: ${picked.text} Does that match how things have felt to you?`
+      : `یه نکته در روندت به چشمم اومد: ${picked.text} خودت هم همین حس رو داری؟`;
+  }
+  return t('reply.fallback');
 }
 
 /* ---------- ارائه‌دهنده‌های هوش ---------- */
@@ -367,9 +373,9 @@ export const localProvider: AiProvider = {
   id: 'local',
   label: 'Local',
   isConfigured: () => true,
-  async chat({ message, data, today }) {
+  async chat({ message, data, history, today }) {
     await sleep(160);
-    return localReply(message, data, today ?? todayKey());
+    return localReply(message, data, today ?? todayKey(), history);
   },
 };
 
@@ -386,8 +392,13 @@ function buildSystemPrompt(data: AppData, today: string): string {
     `Always reply in ${replyLang}. Keep answers short (max ~120 words), warm and practical.`,
     'Never invent numbers about the user. Use only the data below.',
     'Never decide XP or resource rewards; the deterministic scoring engine does that. If asked for rewards, explain that the app scoring engine calculates them.',
+    'If the user is upset or venting, listen first, acknowledge carefully, and ask one gentle open question; do not force motivation or turn private feelings into scores.',
+    'Use the recent conversation history to maintain continuity. Never pretend to remember details that are not in the supplied history or app data.',
+    'Private Inner World notes and private story text are intentionally excluded from your context. Never claim to have read them.',
     'If the user asks to remember something, suggest saving it in Companion Memory.',
     `Today: ${day.completed.length} completed activities, ${day.minutes} minutes, ${day.xp} XP.`,
+    `Recent activities: ${data.activities.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map((a) => `${a.date}: ${a.title} (${a.completed ? 'completed' : 'in progress'}, ${a.minutes} min)`).join(' | ') || 'none'}.`,
+    `Progress insights: ${buildInsights(data, today).slice(0, 4).map((item) => `${item.title}: ${item.text}`).join(' | ') || 'none'}.`,
     `Planet level ${level.level}, total XP ${data.planet.totalXp}, structures built ${totalDev(data.planet)} of ${MAX_BRANCH_LEVEL * 4}.`,
     `To grow further: ${nextNeed}.`,
     `Resources: knowledge ${data.planet.resources.knowledge}, life ${data.planet.resources.life}, energy ${data.planet.resources.energy}, matter ${data.planet.resources.matter}.`,
