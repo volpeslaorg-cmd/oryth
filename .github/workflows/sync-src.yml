@@ -15,13 +15,11 @@ jobs:
           ref: main
       - name: Apply source tarball
         run: |
-          curl -sL -o /tmp/oryth-src.tgz "https://filebin.net/oryth-src-20261225-b/oryth-src.tgz"
-          echo "0d383b2050ccf98a5ac992458aedd38340815e5289d2ebf3f13ba7383074c6cb  /tmp/oryth-src.tgz" | sha256sum -c -
+          curl -sL -o /tmp/oryth-src.tgz "https://filebin.net/oryth-src-20261225-c/oryth-src.tgz"
+          echo "01e60195caeca717f3c96121c9e872461d0ad207532663a469f2b22db4037ce8  /tmp/oryth-src.tgz" | sha256sum -c -
           tar -xzf /tmp/oryth-src.tgz -C .
-          mv android-apk.new.yml .github/workflows/android-apk.yml
-          rm -f .github/workflows/sync-src.yml
           git config user.name "oryth-bot"
           git config user.email "oryth-bot@users.noreply.github.com"
           git add -A
-          git commit -m "ORYTH 2.1: premium planet sim, FA/EN i18n, settings, vector icons, Explorer, AI providers; fix More.tsx; publish APK on main"
+          git commit -m "ORYTH 2.1: premium planet sim, FA/EN i18n, settings, vector icons, Explorer, AI providers; fix More.tsx"
           git push origin main
