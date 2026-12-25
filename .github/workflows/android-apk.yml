@@ -61,16 +61,25 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Add Android project
+        run: |
+          npx cap add android
+
+      # Generate launcher assets only AFTER the native Android project exists.
+      # Otherwise Capacitor's initial platform creation can overwrite the supplied icon.
       - name: Generate icon and splash
         run: |
           node scripts/make-assets.mjs
           npx capacitor-assets generate --android
-
-      - name: Add Android project
-        run: |
-          npx cap add android
           node scripts/android-prepare.mjs
           npx cap sync android
+
+      - name: Verify launcher icon resources
+        run: |
+          test -f android/app/src/main/AndroidManifest.xml
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          find android/app/src/main/res -type f \( -name 'ic_launcher*' -o -name 'ic_launcher_foreground*' \) -print
+          test -n "$(find android/app/src/main/res -type f -name 'ic_launcher*' -print -quit)"
 
       - name: Build debug APK
         run: |
