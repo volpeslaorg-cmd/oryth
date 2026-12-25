@@ -2429,7 +2429,8 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 .nebi-spot-top-right { top: max(12px,env(safe-area-inset-top)); right: 12px; }
 .nebi-spot-side-left { top: 42%; left: 12px; }
 .nebi-spot-side-right { top: 42%; right: 12px; }
-.nebi-motion-drop { animation: nebi-drop-in .72s cubic-bezier(.18,.85,.25,1.12) both; }
+.nebi-motion-drop { animation: nebi-card-drop .72s cubic-bezier(.18,.85,.25,1.12) both; }
+@keyframes nebi-card-drop { 0% { opacity:0; transform:translateY(-125%) scale(.92); } 72% { opacity:1; transform:translateY(7px) scale(1.03); } 100% { opacity:1; transform:translateY(0) scale(1); } }
 .nebi-motion-slide { animation: nebi-slide-in .68s cubic-bezier(.18,.85,.25,1.12) both; }
 .nebi-motion-spin { animation: nebi-spin-in .8s cubic-bezier(.18,.85,.25,1.12) both; }
 .nebi-motion-soft { animation: nebi-soft-in .9s ease-out both; }
