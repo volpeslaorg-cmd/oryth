@@ -31,14 +31,15 @@ export default function AI({ onBack }: { onBack: () => void }) {
   const [messages, setMessages] = useState<Message[]>(() => loadChat());
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const chatRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-30))); } catch { /* ignore */ }
   }, [messages]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const chat = chatRef.current;
+    if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'auto' });
   }, [messages, busy]);
 
   const send = async (text: string) => {
@@ -64,13 +65,12 @@ export default function AI({ onBack }: { onBack: () => void }) {
   return (
     <div className="page ai-chat-page">
       <PageHeader title={t('ai.title')} onBack={onBack} />
-      <div className="chat ai-chat-only">
+      <div ref={chatRef} className="chat ai-chat-only">
         {messages.length === 0 && <div className="empty">{t('ai.empty')}</div>}
         {messages.map((message) => (
           <div key={message.id} className={'bubble ' + message.role}>{message.content}</div>
         ))}
         {busy && <div className="bubble ai pending">{t('ai.thinking')}</div>}
-        <div ref={endRef} />
       </div>
       <div className="chat-input-row ai-chat-composer">
         <textarea
