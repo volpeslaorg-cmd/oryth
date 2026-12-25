@@ -268,48 +268,6 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       </section>
 
-      <div className="field activity-time-card">
-        <span className="field-label">{t('af.fieldTime')}</span>
-        <div className="segmented" role="tablist" aria-label={t('af.timeAria')}>
-          {TIME_MODES.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              role="tab"
-              aria-selected={timeMode === mode.id}
-              className={timeMode === mode.id ? 'seg active' : 'seg'}
-              onClick={() => {
-                setTimeMode(mode.id);
-                if (mode.id !== 'timer') setTimerRunning(false);
-              }}
-            >
-              {t(mode.key)}
-            </button>
-          ))}
-        </div>
-        {timeMode === 'manual' && (
-          <div className="two-col">
-            <div className="field">
-              <label className="field-label" htmlFor="act-start">{t('af.startTime')}</label>
-              <input id="act-start" type="time" className="input ltr" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="act-end">{t('af.endTime')}</label>
-              <input id="act-end" type="time" className="input ltr" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-            </div>
-          </div>
-        )}
-        {timeMode === 'timer' && (
-          <div className="timer-control">
-            <strong className="ltr">{String(Math.floor(timerSeconds / 3600)).padStart(2, '0')}:{String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0')}:{String(timerSeconds % 60).padStart(2, '0')}</strong>
-            <button type="button" className="btn btn-sm" onClick={() => setTimerRunning((running) => !running)}>
-              <Icon name={timerRunning ? 'pause' : 'play'} size={14} />
-              {timerRunning ? t('af.timerPause') : t('af.timerStart')}
-            </button>
-          </div>
-        )}
-      </div>
-
       <div className="two-col">
         <div className="field">
           <label className="field-label" htmlFor="act-date">
@@ -330,6 +288,28 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       </div>
 
       <div className="field">
+        <span className="field-label">{t('af.fieldTime')}</span>
+        <div className="segmented" role="tablist" aria-label={t('af.timeAria')}>
+          {TIME_MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              role="tab"
+              aria-selected={timeMode === mode.id}
+              className={timeMode === mode.id ? 'seg active' : 'seg'}
+              onClick={() => {
+                setTimeMode(mode.id);
+                if (mode.id !== 'timer') setTimerRunning(false);
+              }}
+            >
+              {t(mode.key)}
+            </button>
+          ))}
+        </div>
+
+        {timeMode === 'manual' && (
+          <div className="two-col" style={{ marginTop: 6 }}>
+            <div className="field">
               <label className="field-label" htmlFor="act-start">
                 {t('af.start')}
               </label>
