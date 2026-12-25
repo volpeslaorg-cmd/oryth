@@ -28,7 +28,7 @@ import { ConfirmModal, MissionIcon, PageHeader, RewardPills } from '../component
 
 type View = 'month' | 'week' | 'day';
 
-export default function CalendarPage() {
+export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: string) => void }) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
@@ -102,9 +102,8 @@ export default function CalendarPage() {
   };
 
   const openAdd = (date: string) => {
-    setEditing(null);
     setSelected(date);
-    setFormOpen(true);
+    onAddActivity(date);
   };
 
   const dayCell = (key: string | null, idx: number) => {
@@ -413,7 +412,7 @@ export default function CalendarPage() {
       </section>
 
       <ActivityForm
-        open={formOpen}
+        open={formOpen && editing !== null}
         editing={editing}
         defaultDate={selected}
         onClose={() => {
