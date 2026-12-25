@@ -115,7 +115,7 @@ function Shell() {
     <div className="app-shell" aria-busy={booting}>
       <main className="route-main">
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
-          <Home go={go} onAddActivity={openActivityForm} />
+          <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
         </div>
         {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} onAddActivity={openActivityForm} /></div>}
         {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} formDate={activityFormDate} /></div>}
