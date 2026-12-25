@@ -70,7 +70,7 @@ export default function AI({
     const chat = chatRef.current;
     if (!chat || !chatWasAtBottom.current) return;
     const frame = window.requestAnimationFrame(() => {
-      chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+      chat.scrollTo({ top: chat.scrollHeight, behavior: 'auto' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [messages]);
@@ -111,7 +111,7 @@ export default function AI({
   return (
     <div className="page ai-chat-page">
       <PageHeader title={t('ai.title')} onBack={onBack} />
-      <div ref={chatRef} className="chat ai-chat-only" aria-live="polite" onScroll={(event) => { const el = event.currentTarget; chatWasAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96; }}>
+      <div ref={chatRef} className="chat ai-chat-only" aria-live="polite" onScroll={(event) => { const el = event.currentTarget; chatWasAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64; }}>
         {messages.length === 0 && (
           <section className="ai-chat-welcome">
             <div className="ai-chat-welcome-mark"><Icon name="sparkles" size={23} /></div>
