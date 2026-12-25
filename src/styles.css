@@ -2625,3 +2625,18 @@ body {
   -webkit-overflow-scrolling: touch;
   scroll-behavior: auto;
 }
+
+
+/* Fixed chat viewport: history alone scrolls, composer sits above the five fixed tabs. */
+body:has(.app-shell.ai-shell) { overflow: hidden; }
+.app-shell.ai-shell { position: fixed; inset: 0; width: 100%; max-width: 600px; height: 100dvh; min-height: 0; overflow: hidden; padding: calc(8px + var(--safe-t)) 16px calc(var(--nav-h) + 22px + var(--safe-b)); }
+.ai-shell > .route-main { display: flex; flex: 1 1 auto; min-height: 0; height: 100%; overflow: hidden; }
+.ai-chat-page { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; height: 100%; min-height: 0; max-height: 100%; overflow: hidden; gap: 8px; padding: 0; }
+.ai-chat-page > .page-head { flex: 0 0 auto; }
+.ai-chat-only { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 4px 1px 12px; }
+.ai-chat-composer { position: fixed; z-index: 45; left: 50%; bottom: calc(var(--nav-h) + 14px + var(--safe-b)); transform: translateX(-50%); width: min(568px, calc(100vw - 32px)); flex: 0 0 auto; margin: 0; padding: 8px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel-solid); }
+.ai-shell .bottom-nav { position: fixed; z-index: 50; bottom: calc(6px + var(--safe-b)); }
+/* Retire all legacy character presentation styles. */
+.neb-buddy-card, .nebi-3d-host, .nebi-creature-button, .nebi-home-companion, .nebi-encounter, .nebi-home-glint, .nebi-encounter-glint { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+@media (max-height: 560px) { .app-shell.ai-shell { padding-bottom: calc(var(--nav-h) + 12px + var(--safe-b)); } .ai-chat-page > .page-head { min-height: 32px; } .ai-chat-composer { padding-block: 4px; } }
+@media (prefers-reduced-motion: reduce) { .ai-chat-only { scroll-behavior: auto; } }
