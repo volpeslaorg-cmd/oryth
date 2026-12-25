@@ -426,10 +426,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const completeLesson = useCallback((lessonId: string, title: string) => {
     setData((prev) => {
       const lessonIndex = LESSONS.findIndex((lesson) => lesson.id === lessonId);
-      if (lessonIndex < 0 || (prev.planet.quizScores[lessonId] ?? 0) < 70) return prev;
+      if (lessonIndex < 0 || (prev.planet.quizScores[lessonId] ?? 0) < 75) return prev;
       if (lessonIndex > 0) {
         const previous = LESSONS[lessonIndex - 1];
-        if (!prev.planet.lessonsRead.includes(previous.id) || (prev.planet.quizScores[previous.id] ?? 0) < 70) return prev;
+        if (!prev.planet.lessonsRead.includes(previous.id) || (prev.planet.quizScores[previous.id] ?? 0) < 75) return prev;
       }
       if (prev.planet.lessonsRead.includes(lessonId)) return prev;
       const nextPlanet: PlanetState = {
