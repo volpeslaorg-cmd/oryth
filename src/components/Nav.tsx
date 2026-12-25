@@ -7,6 +7,7 @@ export type Tab = 'home' | 'calendar' | 'activities' | 'inner' | 'more';
 interface NavProps {
   tab: Tab;
   onChange: (tab: Tab) => void;
+  placement?: 'top' | 'bottom';
 }
 
 const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
@@ -17,10 +18,10 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
   { id: 'more', labelKey: 'nav.more', icon: 'more' },
 ];
 
-export default function Nav({ tab, onChange }: NavProps) {
+export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const { t } = useT();
   return (
-    <nav className="bottom-nav" aria-label={t('nav.aria')}>
+    <nav className={`bottom-nav${placement === "top" ? " nav-top" : ""}`} aria-label={t('nav.aria')}>
       {TABS.map((item) => (
         <button
           key={item.id}
