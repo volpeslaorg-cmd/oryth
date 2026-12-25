@@ -924,7 +924,7 @@ export default function Planet({
           return;
         }
         gestureAxis = 'horizontal';
-        try { rotateHitArea.setPointerCapture(ev.pointerId); } catch { /* optional */ }
+        try { rotateHitArea?.setPointerCapture(ev.pointerId); } catch { /* optional */ }
       }
       if (gestureAxis === 'vertical') return;
       if (gestureAxis === 'horizontal' && pointers.size === 1 && dragging) {
