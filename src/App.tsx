@@ -112,7 +112,7 @@ function Shell() {
   }, [go]);
 
   return (
-    <div className="app-shell" aria-busy={booting}>
+    <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`} aria-busy={booting}>
       <main className="route-main">
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
@@ -123,17 +123,17 @@ function Shell() {
         {visitedTabs.has('more') && <div className={page === 'more' ? 'route-view' : 'route-view route-view-hidden'}><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
-        {page === 'ai' && <AI onBack={back} />}
+        {page === 'ai' && <AI onBack={back} navTab={lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'} onNavigate={go} />}
         {page === 'memory' && <MemoryPage onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
         {page === 'reports' && <Reports onBack={back} />}
         {page === 'astronomy' && <Astronomy onBack={back} />}
         {page === 'settings' && <Settings onBack={back} go={go} />}
       </main>
-      <Nav
+      {page !== 'ai' && <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
-      />
+      />}
       <NebiEncounter page={page} />
       {booting && (
         <div className="oryth-loader" role="status" aria-label="ORYTH loading">
