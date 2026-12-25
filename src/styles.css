@@ -2506,3 +2506,42 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   .ai-chat-page { height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 34px); }
   .ai-chat-page .page-head { min-height: 34px; }
 }
+
+
+/* ORYTH's orbital emblem and wordmark. */
+.brand-mark {
+  display: block;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(27, 66, 133, .28);
+}
+.brand-name {
+  text-transform: none !important;
+  letter-spacing: .045em;
+  font-weight: 750;
+}
+.astro-image-fallback {
+  min-height: 190px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  color: #c6dcff;
+  text-align: center;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(59, 115, 191, .28), transparent 58%),
+    radial-gradient(circle at 20% 25%, rgba(210, 230, 255, .8) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 32%, rgba(210, 230, 255, .7) 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 76%, rgba(210, 230, 255, .65) 0 1px, transparent 2px),
+    linear-gradient(145deg, #071226, #101d37 55%, #060c1a);
+}
+.astro-image-fallback-stars { font-size: 30px; letter-spacing: 8px; color: #9dc9ff; }
+.astro-image-fallback-title { font-size: 13px; font-weight: 700; }
+.astro-image-fallback-caption { font-size: 11px; opacity: .7; }
