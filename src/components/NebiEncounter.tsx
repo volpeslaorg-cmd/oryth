@@ -1,11 +1,72 @@
 import { useEffect, useRef, useState } from 'react';
 import Nebi3D from './Nebi3D';
 import type { Page } from '../routes';
+import type { AppData } from '../types';
+import { buildInsights } from '../lib/ai';
+import { summarizeDay } from '../lib/game';
+import { todayKey } from '../lib/date';
 
-interface Props { page: Page; }
+interface Props { page: Page; data: AppData; onTalk: () => void; }
+interface Visit { line: string; spot: string; motion: string; }
 
-export default function NebiEncounter({ page }: Props) {
-  const [visible, setVisible] = useState(false);
+type SavedMessage = { role?: string; content?: string };
+
+function recentChatTopic(): string | null {
+  try {
+    const raw = localStorage.getItem('oryth:chat:v1');
+    const messages = raw ? JSON.parse(raw) as SavedMessage[] : [];
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user' && typeof m.content === 'string');
+    const value = (lastUser?.content ?? '').toLowerCase();
+    if (!value) return null;
+    if (/درس|مطالعه|امتحان|ریاضی|study|math|exam/.test(value)) return 'درس و یادگیری';
+    if (/پروژه|کد|برنامه|oryth|project|code|app/.test(value)) return 'پروژه‌ات';
+    if (/فضا|ستاره|سیاه.?چاله|نجوم|space|star|black.?hole|astronomy/.test(value)) return 'نجوم و فضا';
+    if (/هدف|برنامه.?ریزی|آینده|goal|plan|future/.test(value)) return 'هدف‌هات';
+    if (/خسته|ناراحت|استرس|نگران|حال.?بد|tired|sad|stress|anxious/.test(value)) return 'حسی که درباره‌اش حرف زدیم';
+    return 'موضوع گفت‌وگوی قبلی‌مون';
+  } catch {
+    return null;
+  }
+}
+
+function makeVisit(data: AppData): Visit {
+  const lang = data.prefs.language;
+  const today = todayKey();
+  const day = summarizeDay(data.activities, today);
+  const recent = [...data.activities]
+    .filter((a) => a.completed)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
+  const topic = recentChatTopic();
+  const insights = buildInsights(data, today);
+  const insight = insights.find((item) => item.title && item.text);
+  const choices: string[] = [];
+
+  if (lang === 'en') {
+    if (recent && recent.date === today) choices.push(`I noticed you completed “${recent.title}”. Want to tell me how it went?`);
+    if (day.completed.length > 0) choices.push(`You completed ${day.completed.length} activities today. Which one mattered most to you?`);
+    if (topic) choices.push(`Last time we talked about ${topic}. Has anything changed since then?`);
+    if (insight) choices.push(`I noticed a pattern in your progress: ${insight.text} Want to look at it together?`);
+    choices.push('I’m here if something is on your mind. Want to talk for a moment?');
+  } else {
+    if (recent && recent.date === today) choices.push(`دیدم «${recent.title}» رو انجام دادی؛ دوست داری بگی چطور پیش رفت؟`);
+    if (day.completed.length > 0) choices.push(`امروز ${day.completed.length} فعالیت ثبت کردی؛ کدومش برات از همه مهم‌تر بود؟`);
+    if (topic) choices.push(`دفعهٔ قبل دربارهٔ ${topic} حرف زدیم؛ از اون موقع چیزی تغییر کرده؟`);
+    if (insight) choices.push(`یه الگو توی روندت دیدم: ${insight.text} دوست داری با هم بررسیش کنیم؟`);
+    choices.push('اگه چیزی ذهنت رو مشغول کرده، من هستم؛ دوست داری چند دقیقه حرف بزنیم؟');
+  }
+
+  const line = choices[Math.floor(Math.random() * choices.length)];
+  const spots = ['nebi-spot-top-left', 'nebi-spot-top-right', 'nebi-spot-side-left', 'nebi-spot-side-right'];
+  const motions = ['nebi-motion-drop', 'nebi-motion-slide', 'nebi-motion-spin', 'nebi-motion-soft'];
+  return {
+    line,
+    spot: spots[Math.floor(Math.random() * spots.length)],
+    motion: motions[Math.floor(Math.random() * motions.length)],
+  };
+}
+
+export default function NebiEncounter({ page, data, onTalk }: Props) {
+  const [visit, setVisit] = useState<Visit | null>(null);
   const pageRef = useRef(page);
   pageRef.current = page;
 
@@ -17,12 +78,12 @@ export default function NebiEncounter({ page }: Props) {
       timer = window.setTimeout(() => {
         if (!alive) return;
         if (document.visibilityState === 'visible' && pageRef.current !== 'home' && !['settings', 'ai'].includes(pageRef.current)) {
-          setVisible(true);
+          setVisit(makeVisit(data));
           window.clearTimeout(hideTimer);
-          hideTimer = window.setTimeout(() => setVisible(false), 5600);
+          hideTimer = window.setTimeout(() => setVisit(null), 10500);
         }
         schedule();
-      }, 46000 + Math.random() * 44000);
+      }, 52000 + Math.random() * 52000);
     };
     schedule();
     return () => {
@@ -30,13 +91,19 @@ export default function NebiEncounter({ page }: Props) {
       window.clearTimeout(timer);
       window.clearTimeout(hideTimer);
     };
-  }, []);
+  }, [data]);
 
-  if (!visible || page === 'home') return null;
+  if (!visit || page === 'home') return null;
   return (
-    <div className="nebi-encounter" aria-hidden="true">
-      <Nebi3D />
-      <span className="nebi-encounter-glint">✦</span>
-    </div>
+    <aside className={`nebi-encounter ${visit.spot} ${visit.motion}`} aria-label={data.prefs.language === 'en' ? 'Nebi wants to talk' : 'نبی می‌خواهد با تو حرف بزند'}>
+      <div className="nebi-encounter-model"><Nebi3D /></div>
+      <div className="nebi-encounter-copy">
+        <p>{visit.line}</p>
+        <button type="button" className="nebi-encounter-talk" onClick={onTalk}>
+          {data.prefs.language === 'en' ? 'Talk with Nebi' : 'با نبی حرف بزن'}
+        </button>
+      </div>
+      <button type="button" className="nebi-encounter-close" aria-label={data.prefs.language === 'en' ? 'Dismiss' : 'بستن'} onClick={() => setVisit(null)}>×</button>
+    </aside>
   );
 }
