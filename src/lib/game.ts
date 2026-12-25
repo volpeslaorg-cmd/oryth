@@ -674,18 +674,27 @@ export function planetaryMissions(planet: PlanetState, lang: Lang = 'fa'): Missi
 }
 
 export function missionReward(key: string, data: AppData): Reward {
+  let reward: Reward;
   if (key.startsWith('planet|')) {
     const parts = key.split('|');
     const target = Number(parts[2]) || 1;
-    return { xp: 20 + target * 10, resources: { matter: target, energy: Math.min(3, target) } };
-  }
-  if (key.startsWith('personal|')) {
+    reward = { xp: 20 + target * 10, resources: { matter: target, energy: Math.min(3, target) } };
+  } else if (key.startsWith('personal|')) {
     const m = data.personalMissions.find((x) => `personal|${x.id}` === key);
-    return m ? personalReward(m.target, m.metric) : { xp: 30, resources: {} };
+    reward = m ? personalReward(m.target, m.metric) : { xp: 30, resources: {} };
+  } else {
+    const id = key.split('|')[1];
+    const tpl = DAILY_TEMPLATES.find((t) => t.id === id);
+    reward = tpl ? tpl.reward : { xp: 20, resources: {} };
   }
-  const id = key.split('|')[1];
-  const tpl = DAILY_TEMPLATES.find((t) => t.id === id);
-  return tpl ? tpl.reward : { xp: 20, resources: {} };
+
+  // Mission rewards are a modest bonus, not a shortcut around long-term planet growth.
+  const resources: Partial<Resources> = {};
+  for (const id of RESOURCE_IDS) {
+    const amount = reward.resources[id] ?? 0;
+    if (amount > 0) resources[id] = Math.max(1, Math.round(amount * 0.3));
+  }
+  return { xp: Math.max(1, Math.round(reward.xp * 0.2)), resources };
 }
 
 /* ---------- آمار و تحلیل ---------- */
