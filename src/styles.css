@@ -1931,3 +1931,142 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 @keyframes nebBubble{0%{opacity:0;transform:translate(50%,7px)}12%,78%{opacity:1;transform:translate(50%,0)}100%{opacity:0;transform:translate(50%,-4px)}}
 @media(max-width:360px){.neb-buddy-card{padding:14px 12px;min-height:174px}.neb-creature-button{min-width:118px;height:150px}.neb-buddy-name{font-size:21px}.neb-buddy-mood{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){.neb-creature,.neb-orbit,.neb-spark,.neb-live-dot{animation:none!important}.neb-reaction{animation:none;opacity:1}}
+
+
+/* ORYTH 3D Nebi, stable chat layout, touch scrolling and startup loader */
+.nebi-creature-button { overflow: visible; }
+.nebi-creature-button .nebi-3d-host {
+  position: absolute;
+  inset: -5px -8px -2px;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.nebi-3d-host { width: 100%; height: 100%; min-height: 150px; }
+.nebi-3d-canvas { display: block; width: 100%; height: 100%; }
+.neb-creature-button .neb-reaction { z-index: 4; }
+.neb-buddy-card { isolation: isolate; }
+.neb-buddy-card:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 75% 45%, rgba(107,220,224,.08), transparent 58%);
+}
+.nebi-3d-fallback:after {
+  content: '✦';
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #ffe0a0;
+  font-size: 58px;
+  text-shadow: 0 0 28px rgba(255,210,120,.7);
+}
+.planet-stage-home, .planet-stage-home .planet-canvas {
+  touch-action: pan-y !important;
+}
+.ai-chat-page {
+  height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 44px);
+  min-height: 390px;
+  overflow: hidden;
+  gap: 10px;
+}
+.ai-chat-only {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 3px 2px 16px;
+  scrollbar-width: thin;
+}
+.ai-chat-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  flex: 0 0 auto;
+  padding: 8px 0 calc(8px + var(--safe-b));
+  background: linear-gradient(180deg, transparent, var(--bg) 22%);
+}
+.oryth-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(189,123,45,.18), transparent 34%),
+    radial-gradient(ellipse at 50% 80%, rgba(53,110,142,.12), transparent 48%),
+    #090806;
+  animation: oryth-loader-in .35s ease-out both;
+}
+.oryth-loader-core {
+  width: min(76vw, 310px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+}
+.oryth-loader-orbit {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  border: 1px solid rgba(241,187,102,.28);
+  border-radius: 50%;
+  box-shadow: 0 0 30px rgba(222,157,72,.12), inset 0 0 20px rgba(222,157,72,.08);
+  animation: oryth-loader-spin 2.8s linear infinite;
+}
+.oryth-loader-orbit:before, .oryth-loader-orbit:after {
+  content: '';
+  position: absolute;
+  inset: 11px -7px;
+  border: 1px solid rgba(255,214,145,.4);
+  border-radius: 50%;
+  transform: rotate(58deg);
+}
+.oryth-loader-orbit:after { inset: -7px 11px; transform: rotate(-48deg); border-color: rgba(99,190,204,.35); }
+.oryth-loader-orbit span {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffd58a;
+  box-shadow: 0 0 16px #f4b65d, 0 0 30px rgba(244,182,93,.65);
+}
+.oryth-loader-logo {
+  color: #f7d49c;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .34em;
+  padding-inline-start: .34em;
+  text-shadow: 0 0 22px rgba(232,169,85,.3);
+}
+.oryth-loader-caption { color: rgba(238,213,177,.68); font-size: 11px; letter-spacing: .04em; }
+.oryth-loader-track {
+  width: 132px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(255,255,255,.1);
+  margin-top: 7px;
+}
+.oryth-loader-track span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9d6428, #ffe0a0, #9d6428);
+  box-shadow: 0 0 10px rgba(255,207,129,.65);
+  animation: oryth-loader-progress 1.15s ease-in-out infinite;
+}
+@keyframes oryth-loader-spin { to { transform: rotate(360deg); } }
+@keyframes oryth-loader-progress { from { transform: translateX(-120%); } to { transform: translateX(360%); } }
+@keyframes oryth-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .oryth-loader-orbit, .oryth-loader-track span { animation: none; }
+}
