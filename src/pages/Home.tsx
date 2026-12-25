@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
 import ActivityForm from '../components/ActivityForm';
-import { RESOURCES, dailyMissions, evolutionOf, levelInfo, stageOf, summarizeDay, stageProgressText } from '../lib/game';
+import { RESOURCES, dailyMissions, evolutionOf, levelInfo, summarizeDay } from '../lib/game';
 import { activeStreak } from '../lib/game';
 import { faNum, formatMinutes, todayKey } from '../lib/date';
 import { companionMessage, isCloudConfigured } from '../lib/ai';
@@ -18,7 +18,6 @@ export default function Home({ go }: HomeProps) {
   const today = todayKey();
   const planet = app.data.planet;
   const level = useMemo(() => levelInfo(planet.totalXp), [planet.totalXp]);
-  const stageStatus = useMemo(() => stageOf(planet), [planet]);
   const evolution = useMemo(() => evolutionOf(planet), [planet]);
   const todaySummary = useMemo(() => summarizeDay(app.data.activities, today), [app.data.activities, today]);
   const missions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
@@ -38,11 +37,7 @@ export default function Home({ go }: HomeProps) {
             <p className="brand-sub">جهان شخصی تو</p>
           </div>
         </div>
-        <span className="stage-pill">
-          <span>سطح {faNum(level.level)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{stageStatus.stage.name}</span>
-        </span>
+        <span className="stage-pill">سطح {faNum(level.level)}</span>
       </header>
 
       <section className="planet-hero" aria-label="سیارهٔ من">
@@ -64,14 +59,6 @@ export default function Home({ go }: HomeProps) {
           <div className="bar">
             <span style={{ width: `${Math.round(level.pct * 100)}%` }} />
           </div>
-          <div className="level-line">
-            <span className="muted small">مرحلهٔ {faNum(stageStatus.stage.index)}: {stageStatus.stage.name}</span>
-            <span className="dim tiny">{faNum(Math.round(stageStatus.progress * 100))}٪</span>
-          </div>
-          <div className="bar good">
-            <span style={{ width: `${Math.round(stageStatus.progress * 100)}%` }} />
-          </div>
-          <p className="tiny muted">{stageProgressText(stageStatus)}</p>
         </div>
 
         <div className="resource-grid" style={{ marginTop: 12 }} aria-label="منابع">
@@ -145,7 +132,7 @@ export default function Home({ go }: HomeProps) {
 
       <section className="card ai-card" aria-label="همراه هوشمند">
         <div className="ai-head">
-          <span className="ai-avatar" aria-hidden="true">✦</span>
+          <span className="ai-avatar ai-avatar-pulse" aria-hidden="true">✦</span>
           <div className="grow">
             <p className="strong" style={{ fontSize: 14 }}>همراه هوشمند</p>
             <p className="tiny muted">{cloud ? 'سرویس متصل است' : 'حالت محلی · بدون اینترنت'}</p>

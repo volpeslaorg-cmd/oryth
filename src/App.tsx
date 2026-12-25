@@ -60,19 +60,12 @@ export default function App() {
 
   const back = useCallback(() => go(lastMain.current), [go]);
 
-  if (page === 'explorer') {
-    return (
-      <AppProvider>
-        <Explorer go={go} />
-      </AppProvider>
-    );
-  }
-
   return (
     <AppProvider>
-      <div className="app-shell">
+      <div className={page === 'explorer' ? 'app-shell full' : 'app-shell'}>
         <main>
           {page === 'home' && <Home go={go} />}
+          {page === 'explorer' && <Explorer go={go} />}
           {page === 'calendar' && <CalendarPage />}
           {page === 'activities' && <Activities />}
           {page === 'more' && <More go={go} />}
@@ -86,7 +79,12 @@ export default function App() {
           {page === 'astronomy' && <Astronomy onBack={back} />}
           {page === 'settings' && <Settings onBack={back} go={go} />}
         </main>
-        <Nav tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'explorer' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'explorer' | 'more'} onChange={go} />
+        {page !== 'explorer' && (
+          <Nav
+            tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
+            onChange={go}
+          />
+        )}
       </div>
     </AppProvider>
   );

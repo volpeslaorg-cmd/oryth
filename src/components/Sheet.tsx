@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface SheetProps {
   open: boolean;
@@ -11,7 +12,7 @@ interface SheetProps {
 /** پنجرهٔ پایینی (Bottom Sheet) برای انتخاب‌ها و تأییدها. */
 export default function Sheet({ open, title, onClose, children, footer }: SheetProps) {
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
@@ -23,6 +24,7 @@ export default function Sheet({ open, title, onClose, children, footer }: SheetP
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

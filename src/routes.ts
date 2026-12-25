@@ -14,4 +14,4 @@ export type Page =
   | 'astronomy'
   | 'settings';
 
-export const MAIN_TABS = ['home', 'calendar', 'activities', 'explorer', 'more'] as const;
+export const MAIN_TABS = ['home', 'calendar', 'activities', 'inner', 'more'] as const;

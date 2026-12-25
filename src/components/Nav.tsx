@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type Tab = 'home' | 'calendar' | 'activities' | 'explorer' | 'more';
+export type Tab = 'home' | 'calendar' | 'activities' | 'inner' | 'more';
 
 interface NavProps {
   tab: Tab;
@@ -54,12 +54,12 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: 'explorer',
-    label: 'کاوش',
+    id: 'inner',
+    label: 'جهان درون',
     icon: (
       <svg {...iconProps}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z" />
+        <path d="M12 20s-7.5-4.3-7.5-10A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 19.5 10c0 5.7-7.5 10-7.5 10Z" />
+        <path d="M9 12h6M12 9v6" />
       </svg>
     ),
   },

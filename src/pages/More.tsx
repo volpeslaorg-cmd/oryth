@@ -1,5 +1,5 @@
 import { useApp } from '../state';
-import { levelInfo, stageOf, summarizeDay } from '../lib/game';
+import { levelInfo, summarizeDay } from '../lib/game';
 import { faNum, todayKey } from '../lib/date';
 import { PageHeader } from '../components/Common';
 import type { Page } from '../routes';
@@ -15,14 +15,13 @@ export default function More({ go }: { go: (page: Page) => void }) {
   const app = useApp();
   const today = summarizeDay(app.data.activities, todayKey());
   const level = levelInfo(app.data.planet.totalXp);
-  const stage = stageOf(app.data.planet);
 
   const tiles: Tile[] = [
     { id: 'develop', icon: '🏗️', title: 'توسعهٔ سیاره', sub: 'ساخت سازه و ارتقای چهار شاخه' },
     { id: 'missions', icon: '🎯', title: 'مأموریت‌ها', sub: 'روزانه، شخصی و سیاره‌ای' },
     { id: 'ai', icon: '✦', title: 'همراه هوشمند', sub: 'گفتگو، تحلیل و پیشنهاد' },
     { id: 'reports', icon: '📊', title: 'گزارش‌ها', sub: 'تحلیل روزانه، هفتگی و ماهانه' },
-    { id: 'inner', icon: '🫧', title: 'جهان درون', sub: 'یادداشت خصوصی، بدون پاداش' },
+    { id: 'explorer', icon: '🪐', title: 'کاوش سیاره', sub: 'مشاهدهٔ جهان سه‌بعدی و سازه‌ها' },
     { id: 'stories', icon: '📖', title: 'روایت‌های من', sub: 'داستان‌ها و تجربه‌های زندگی' },
     { id: 'astronomy', icon: '🔭', title: 'آموزش نجوم', sub: 'درس‌ها و آزمون‌های کوتاه' },
     { id: 'memory', icon: '🧠', title: 'حافظهٔ همراه', sub: 'مشاهده، ویرایش و پاک کردن' },
@@ -36,7 +35,7 @@ export default function More({ go }: { go: (page: Page) => void }) {
       <section className="card card-tight">
         <div className="row between">
           <div>
-            <p className="strong">سطح {faNum(level.level)} · {stage.stage.name}</p>
+            <p className="strong">سطح {faNum(level.level)}</p>
             <p className="tiny muted">
               {faNum(app.data.planet.totalXp)} XP · امروز {faNum(today.completed.length)} فعالیت
             </p>
