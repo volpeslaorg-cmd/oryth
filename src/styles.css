@@ -1854,3 +1854,11 @@ html { scroll-behavior: auto; }
   isolation: isolate;
 }
 .sheet-backdrop { z-index: 250; }
+
+html.lang-en body {
+  font-family: 'Manrope', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+  letter-spacing: -0.015em;
+}
+html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en select {
+  font-family: 'Manrope', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+}

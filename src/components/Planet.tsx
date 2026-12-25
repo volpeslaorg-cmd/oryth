@@ -93,6 +93,7 @@ const SURFACE_FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
+uniform vec3 uSeed;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -101,23 +102,30 @@ ${NOISE_GLSL}
 
 void main() {
   vec3 p = normalize(vObj);
-  float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1));
-  float detail = fbm3(p * 5.2 + vec3(7.0, 2.0, 5.0));
-  float h = cont * 0.84 + detail * 0.16;
+  float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1) + uSeed);
+  float detail = fbm3(p * 5.2 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
+  float micro = fbm3(p * 18.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
+  float grain = fbm2(p * 48.0 + uSeed * 4.1);
+  float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
 
   float land = smoothstep(0.5, 0.57, h);
   float coast = smoothstep(0.465, 0.515, h) * (1.0 - land);
 
   // اقیانوس: از آبی عمیق تا فیروزه‌ای کم‌عمق با پیشرفت سیاره
   float deep = smoothstep(0.2, 0.55, h);
-  vec3 oceanDeep = mix(vec3(0.004, 0.022, 0.09), vec3(0.012, 0.1, 0.34), deep);
+  vec3 oceanDeep = mix(vec3(0.012, 0.014, 0.022), vec3(0.025, 0.07, 0.13), deep);
+  oceanDeep = mix(oceanDeep, vec3(0.004, 0.022, 0.09), smoothstep(0.08, 0.3, uProgress));
   vec3 ocean = mix(oceanDeep, vec3(0.04, 0.36, 0.5), coast * (0.35 + 0.4 * uProgress));
   ocean = mix(ocean, vec3(0.03, 0.3, 0.46), uProgress * 0.35 * deep);
 
   // خشکی: از سنگ بی‌جان تا جنگل‌های سبز و کوه‌های برفی
-  vec3 barren = mix(vec3(0.2, 0.17, 0.16), vec3(0.36, 0.29, 0.24), detail);
-  vec3 moss = mix(vec3(0.07, 0.19, 0.15), vec3(0.14, 0.38, 0.22), detail);
-  vec3 lush = mix(vec3(0.08, 0.4, 0.18), vec3(0.32, 0.56, 0.24), detail * 1.4);
+  vec3 barren = mix(vec3(0.12, 0.105, 0.095), vec3(0.34, 0.26, 0.19), detail);
+  barren *= 0.84 + micro * 0.32;
+  barren += vec3(0.035, 0.028, 0.02) * (grain - 0.5);
+  vec3 moss = mix(vec3(0.045, 0.13, 0.1), vec3(0.14, 0.34, 0.19), detail);
+  moss *= 0.88 + micro * 0.24;
+  vec3 lush = mix(vec3(0.06, 0.28, 0.12), vec3(0.27, 0.48, 0.2), detail * 1.4);
+  lush *= 0.9 + micro * 0.2;
   vec3 landCol = mix(barren, moss, smoothstep(0.05, 0.5, uProgress));
   landCol = mix(landCol, lush, smoothstep(0.4, 0.9, uProgress));
   float band = smoothstep(0.12, 0.3, abs(p.y)) * (1.0 - smoothstep(0.45, 0.62, abs(p.y)));
@@ -129,6 +137,8 @@ void main() {
   landCol = mix(landCol, vec3(0.86, 0.9, 0.94), snow * 0.55);
 
   vec3 col = mix(ocean, landCol, land);
+  float surfaceGrain = (grain - 0.5) * 0.075 + (micro - 0.5) * 0.055;
+  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.82);
 
   // کلاهک‌های یخی قطب‌ها
   float ice = smoothstep(0.76, 0.87, abs(p.y) + (detail - 0.5) * 0.12) * (1.0 - 0.4 * uProgress);
@@ -394,6 +404,7 @@ export default function Planet({
   onPickBranch,
 }: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const seedRef = useRef<[number, number, number]>([Math.random() * 31, Math.random() * 31, Math.random() * 31]);
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
   const pickRef = useRef(onPickBranch);
@@ -417,9 +428,13 @@ export default function Planet({
     const host = hostRef.current;
     if (!host) return;
 
+    const device = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : null;
     const lowPower =
       quality === 'low' ||
-      (quality === 'auto' && typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 2);
+      (quality === 'auto' && !!device && (
+        (device.hardwareConcurrency || 8) <= 4 ||
+        (device.deviceMemory !== undefined && device.deviceMemory <= 4)
+      ));
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -438,6 +453,7 @@ export default function Planet({
     canvas.style.touchAction = 'none';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 140);
@@ -447,6 +463,7 @@ export default function Planet({
     const uTime = { value: 0 };
     const uProgress = { value: clamp01(evoRef.current) };
     const uSun = { value: sun };
+    const uSeed = { value: new THREE.Vector3(...seedRef.current) };
 
     /* ---------- پس‌زمینهٔ کیهانی: سحابی‌ها و ستاره‌ها ---------- */
 
@@ -622,7 +639,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun },
+      uniforms: { uTime, uProgress, uSun, uSeed },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -699,13 +716,13 @@ export default function Planet({
       };
       structureDisposables.push(...Object.values(mats));
       const geos: Record<string, THREE.BufferGeometry> = {
-        trunk: new THREE.CylinderGeometry(0.007, 0.009, 0.05, 6),
-        cone: new THREE.ConeGeometry(0.034, 0.085, 7),
-        dome: new THREE.SphereGeometry(0.05, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        box: new THREE.BoxGeometry(0.05, 1, 0.05),
-        mast: new THREE.CylinderGeometry(0.006, 0.006, 0.075, 5),
-        dish: new THREE.ConeGeometry(0.045, 0.038, 10, 1, true),
-        sphere: new THREE.SphereGeometry(0.016, 8, 6),
+        trunk: new THREE.CylinderGeometry(0.003, 0.004, 0.024, 6),
+        cone: new THREE.ConeGeometry(0.012, 0.028, 7),
+        dome: new THREE.SphereGeometry(0.018, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        box: new THREE.BoxGeometry(0.018, 1, 0.018),
+        mast: new THREE.CylinderGeometry(0.002, 0.003, 0.028, 5),
+        dish: new THREE.ConeGeometry(0.016, 0.014, 10, 1, true),
+        sphere: new THREE.SphereGeometry(0.006, 8, 6),
       };
       structureDisposables.push(...Object.values(geos));
       const up = new THREE.Vector3(0, 1, 0);
@@ -714,36 +731,36 @@ export default function Planet({
         const group = new THREE.Group();
         if (spot.branch === 'nature') {
           const trunk = new THREE.Mesh(geos.trunk, mats.trunk);
-          trunk.position.y = 0.025;
+          trunk.position.y = 0.012;
           const leaves = new THREE.Mesh(geos.cone, mats.nature);
-          leaves.position.y = 0.075;
+          leaves.position.y = 0.034;
           group.add(trunk, leaves);
           group.scale.setScalar(1 + spot.level * 0.06);
         } else if (spot.branch === 'science') {
           const dome = new THREE.Mesh(geos.dome, mats.science);
           const mast = new THREE.Mesh(geos.mast, mats.science);
-          mast.position.y = 0.038;
+          mast.position.y = 0.014;
           group.add(dome, mast);
           if (spot.level >= 3) {
             const orb = new THREE.Mesh(geos.sphere, mats.glow);
-            orb.position.y = 0.08;
+            orb.position.y = 0.03;
             group.add(orb);
           }
-          group.scale.setScalar(1 + spot.level * 0.08);
+          group.scale.setScalar(1 + spot.level * 0.025);
         } else if (spot.branch === 'infrastructure') {
           const body = new THREE.Mesh(geos.box, mats.infrastructure);
-          const h = 0.075 + spot.level * 0.024;
+          const h = 0.022 + spot.level * 0.007;
           body.scale.y = h;
           body.position.y = h / 2;
           const cap = new THREE.Mesh(geos.sphere, mats.glow);
-          cap.position.y = h + 0.014;
+          cap.position.y = h + 0.004;
           group.add(body, cap);
           group.scale.setScalar(1 + spot.level * 0.03);
         } else {
           const mast = new THREE.Mesh(geos.mast, mats.exploration);
           mast.position.y = 0.038;
           const dish = new THREE.Mesh(geos.dish, mats.exploration);
-          dish.position.y = 0.08;
+          dish.position.y = 0.03;
           dish.rotation.x = Math.PI + 0.55;
           group.add(mast, dish);
           group.scale.setScalar(1 + spot.level * 0.08);
