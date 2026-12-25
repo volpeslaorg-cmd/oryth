@@ -482,8 +482,22 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = variant === 'home' ? 'none' : 'pan-y';
+    canvas.style.touchAction = 'pan-y';
+    canvas.style.pointerEvents = variant === 'home' ? 'none' : 'auto';
     host.appendChild(canvas);
+
+    // Only the visible globe captures gestures. The surrounding hero remains native-scrollable.
+    const rotateHitArea = variant === 'home' ? document.createElement('div') : null;
+    if (rotateHitArea) {
+      rotateHitArea.className = 'planet-rotate-hit-area';
+      rotateHitArea.setAttribute('aria-hidden', 'true');
+      Object.assign(rotateHitArea.style, {
+        position: 'absolute', left: '50%', top: '50%', width: '58%', aspectRatio: '1',
+        transform: 'translate(-50%, -50%)', borderRadius: '50%', zIndex: '2',
+        touchAction: 'none', background: 'transparent', cursor: 'grab',
+      });
+      host.appendChild(rotateHitArea);
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2));
 
@@ -853,7 +867,7 @@ export default function Planet({
       canvas.addEventListener('pointerup', onExplorerUp);
     }
 
-    // کنترل لمسی خانه: کشیدن برای چرخش، دو انگشت برای بزرگ‌نمایی، چرخ ماوس برای زوم
+    // Home: only drags that begin on the globe rotate it. Page scrolling stays browser-native.
     const pointers = new Map<number, { x: number; y: number }>();
     let dragging = false;
     let lastX = 0;
@@ -866,12 +880,6 @@ export default function Planet({
     let pinchStartZoom = 1;
     let zoomTarget = 1;
     let zoomCurrent = 1;
-    let gestureMode: 'pending' | 'rotate' | 'scroll' = 'pending';
-    let gestureStartX = 0;
-    let gestureStartY = 0;
-    let gestureStartedOnGlobe = false;
-    let scrollVelocity = 0;
-    let scrollMomentumRaf = 0;
     let lastInteraction = 0;
     let autoBlend = 1;
 
@@ -882,25 +890,10 @@ export default function Planet({
     };
 
     const onPointerDown = (ev: PointerEvent) => {
-      if (variant !== 'home') return;
+      if (variant !== 'home' || !rotateHitArea) return;
+      ev.preventDefault();
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (pointers.size === 1) {
-        if (scrollMomentumRaf) cancelAnimationFrame(scrollMomentumRaf);
-        scrollMomentumRaf = 0;
-        scrollVelocity = 0;
-        gestureMode = 'pending';
-        gestureStartX = ev.clientX;
-        gestureStartY = ev.clientY;
-        const rect = canvas.getBoundingClientRect();
-        const nx = Math.abs((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-        const ny = Math.abs((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-        gestureStartedOnGlobe = nx < 0.44 && ny < 0.46;
-      }
-      try {
-        if (ev.pointerType === 'mouse') canvas.setPointerCapture(ev.pointerId);
-      } catch {
-        // بعضی مرورگرها اجازه نمی‌دهند؛ بدون آن هم کار می‌کند
-      }
+      try { rotateHitArea.setPointerCapture(ev.pointerId); } catch { /* pointer capture is optional */ }
       if (pointers.size === 1) {
         dragging = true;
         lastX = ev.clientX;
@@ -916,34 +909,19 @@ export default function Planet({
     };
 
     const onPointerMove = (ev: PointerEvent) => {
-      if (variant !== 'home') return;
-      if (!pointers.has(ev.pointerId)) return;
+      if (variant !== 'home' || !pointers.has(ev.pointerId)) return;
+      ev.preventDefault();
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (pointers.size === 1 && gestureMode === 'pending') {
-        const totalX = ev.clientX - gestureStartX;
-        const totalY = ev.clientY - gestureStartY;
-        if (Math.hypot(totalX, totalY) > 6) {
-          const vertical = Math.abs(totalY) > Math.abs(totalX) * 1.15;
-          gestureMode = vertical && !gestureStartedOnGlobe ? 'scroll' : 'rotate';
-        }
-      }
-      if (pointers.size === 1 && gestureMode === 'scroll') {
-        const dy = ev.clientY - lastY;
-        lastY = ev.clientY;
-        window.scrollBy(0, -dy);
-        scrollVelocity = -dy * 0.72;
-        lastInteraction = clock.elapsedTime;
-        return;
-      }
-      if (pointers.size === 1 && dragging && gestureMode === 'rotate') {
+      if (pointers.size === 1 && dragging) {
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
         yaw += dx * 0.006;
-        pitch = clamp(pitch + dy * 0.007, -1.32, 1.32);
+        // Invert vertical drag so the globe follows the finger naturally.
+        pitch = clamp(pitch - dy * 0.007, -1.32, 1.32);
         velYaw = dx * 0.006;
-        velPitch = dy * 0.006;
+        velPitch = -dy * 0.006;
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
@@ -955,18 +933,7 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
-        if (gestureMode === 'scroll' && Math.abs(scrollVelocity) > 0.8) {
-          const coast = () => {
-            scrollVelocity *= 0.92;
-            if (Math.abs(scrollVelocity) < 0.35) { scrollMomentumRaf = 0; return; }
-            window.scrollBy(0, scrollVelocity);
-            scrollMomentumRaf = requestAnimationFrame(coast);
-          };
-          scrollMomentumRaf = requestAnimationFrame(coast);
-        }
-        gestureMode = 'pending';
       } else if (pointers.size === 1) {
-        gestureMode = 'pending';
         const rest = [...pointers.values()][0];
         lastX = rest.x;
         lastY = rest.y;
@@ -984,12 +951,12 @@ export default function Planet({
       lastInteraction = clock.elapsedTime;
     };
 
-    if (variant === 'home') {
-      canvas.addEventListener('pointerdown', onPointerDown);
-      canvas.addEventListener('pointermove', onPointerMove);
-      canvas.addEventListener('pointerup', onPointerUp);
-      canvas.addEventListener('pointercancel', onPointerUp);
-      canvas.addEventListener('wheel', onWheel, { passive: false });
+    if (variant === 'home' && rotateHitArea) {
+      rotateHitArea.addEventListener('pointerdown', onPointerDown, { passive: false });
+      rotateHitArea.addEventListener('pointermove', onPointerMove, { passive: false });
+      rotateHitArea.addEventListener('pointerup', onPointerUp);
+      rotateHitArea.addEventListener('pointercancel', onPointerUp);
+      rotateHitArea.addEventListener('wheel', onWheel, { passive: false });
     }
 
     /* ---------- اندازه ---------- */
@@ -1175,16 +1142,16 @@ export default function Planet({
       stopAnimation();
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
-      if (scrollMomentumRaf) cancelAnimationFrame(scrollMomentumRaf);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
-        canvas.removeEventListener('pointerdown', onPointerDown);
-        canvas.removeEventListener('pointermove', onPointerMove);
-        canvas.removeEventListener('pointerup', onPointerUp);
-        canvas.removeEventListener('pointercancel', onPointerUp);
-        canvas.removeEventListener('wheel', onWheel);
+        rotateHitArea?.removeEventListener('pointerdown', onPointerDown);
+        rotateHitArea?.removeEventListener('pointermove', onPointerMove);
+        rotateHitArea?.removeEventListener('pointerup', onPointerUp);
+        rotateHitArea?.removeEventListener('pointercancel', onPointerUp);
+        rotateHitArea?.removeEventListener('wheel', onWheel);
+        rotateHitArea?.remove();
       }
       if (variant === 'explorer') {
         canvas.removeEventListener('pointerdown', onExplorerDown);
