@@ -4,6 +4,7 @@ import { activeProvider, localReply } from '../lib/ai';
 import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
 import Icon from '../components/Icon';
+import Nav, { type Tab } from '../components/Nav';
 
 interface Message {
   id: string;
@@ -25,9 +26,35 @@ function loadChat(): Message[] {
   }
 }
 
-export default function AI({ onBack }: { onBack: () => void }) {
+const QUICK_COMMANDS = {
+  fa: [
+    { label: 'خلاصه‌امروز', command: 'خلاصه‌امروز', icon: 'chart' },
+    { label: 'ماموریت‌بعدی', command: 'ماموریت‌بعدی', icon: 'target' },
+    { label: 'وضعیت‌سیاره', command: 'وضعیت‌سیاره', icon: 'planet' },
+    { label: 'انگیزه', command: 'انگیزه', icon: 'sparkles' },
+    { label: 'راهنما', command: 'راهنما', icon: 'help-circle' },
+  ],
+  en: [
+    { label: 'today-summary', command: 'today-summary', icon: 'chart' },
+    { label: 'next-mission', command: 'next-mission', icon: 'target' },
+    { label: 'planet-status', command: 'planet-status', icon: 'planet' },
+    { label: 'motivation', command: 'motivation', icon: 'sparkles' },
+    { label: 'guide', command: 'guide', icon: 'help-circle' },
+  ],
+};
+
+export default function AI({
+  onBack,
+  navTab,
+  onNavigate,
+}: {
+  onBack: () => void;
+  navTab: Tab;
+  onNavigate: (tab: Tab) => void;
+}) {
   const app = useApp();
   const { t } = useT();
+  const isEnglish = app.data.prefs.language === 'en';
   const [messages, setMessages] = useState<Message[]>(() => loadChat());
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,9 +79,22 @@ export default function AI({ onBack }: { onBack: () => void }) {
     let reply: Message;
     try {
       const provider = activeProvider(app.data.ai);
-      const history = provider.id === 'local' ? [] : messages.slice(-8).map((m) => ({ role: m.role, content: m.content }));
-      const content = await provider.chat({ message: clean, data: app.data, history });
-      reply = { id: 'a-' + Date.now(), role: 'assistant', content, local: provider.id === 'local' };
+      const isGuide = /^(راهنما|راهنمای\s*(دستورات|کدها)?|guide|commands)$/i.test(clean);
+      const content = isGuide
+        ? localReply(clean, app.data)
+        : await provider.chat({
+          message: clean,
+          data: app.data,
+          history: provider.id === 'local'
+            ? []
+            : messages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+        });
+      reply = {
+        id: 'a-' + Date.now(),
+        role: 'assistant',
+        content,
+        local: isGuide || provider.id === 'local',
+      };
     } catch {
       reply = { id: 'a-' + Date.now(), role: 'assistant', content: localReply(clean, app.data), local: true };
     }
@@ -62,11 +102,33 @@ export default function AI({ onBack }: { onBack: () => void }) {
     setBusy(false);
   };
 
+  const commands = isEnglish ? QUICK_COMMANDS.en : QUICK_COMMANDS.fa;
+
   return (
     <div className="page ai-chat-page">
+      <Nav tab={navTab} onChange={onNavigate} placement="top" />
       <PageHeader title={t('ai.title')} onBack={onBack} />
-      <div ref={chatRef} className="chat ai-chat-only">
-        {messages.length === 0 && <div className="empty">{t('ai.empty')}</div>}
+      <div ref={chatRef} className="chat ai-chat-only" aria-live="polite">
+        {messages.length === 0 && (
+          <section className="ai-chat-welcome">
+            <div className="ai-chat-welcome-mark"><Icon name="sparkles" size={23} /></div>
+            <strong>{isEnglish ? 'What would you like to explore?' : 'امروز از ORYTH چی می‌خوای؟'}</strong>
+            <div className="ai-quick-commands">
+              {commands.map((item) => (
+                <button
+                  key={item.command}
+                  type="button"
+                  className={item.command === 'راهنما' || item.command === 'guide' ? 'ai-command-chip guide' : 'ai-command-chip'}
+                  disabled={busy}
+                  onClick={() => void send(item.command)}
+                >
+                  <Icon name={item.icon} size={16} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {messages.map((message) => (
           <div key={message.id} className={'bubble ' + message.role}>{message.content}</div>
         ))}
@@ -86,7 +148,7 @@ export default function AI({ onBack }: { onBack: () => void }) {
             }
           }}
         />
-        <button type="button" className="send-btn" aria-label={t('ai.sendAria')} disabled={busy} onClick={() => void send(input)}>
+        <button type="button" className="send-btn" aria-label={t('ai.sendAria')} disabled={busy || !input.trim()} onClick={() => void send(input)}>
           <Icon name="send" size={20} color="#031020" strokeWidth={2.1} />
         </button>
       </div>
