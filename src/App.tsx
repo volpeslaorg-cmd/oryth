@@ -57,8 +57,19 @@ function Shell() {
   useReminders();
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setBooting(false), 1350);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const startedAt = Date.now();
+    const fontsReady = 'fonts' in document
+      ? document.fonts.ready.catch(() => undefined)
+      : Promise.resolve();
+    const safetyTimeout = new Promise<void>((resolve) => window.setTimeout(resolve, 2200));
+    Promise.race([fontsReady, safetyTimeout]).then(() => {
+      const remaining = Math.max(0, 1150 - (Date.now() - startedAt));
+      window.setTimeout(() => {
+        if (!cancelled) setBooting(false);
+      }, remaining);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
@@ -102,7 +113,7 @@ function Shell() {
   }, [go]);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" aria-busy={booting}>
       <main className="route-main">
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
           <Home go={go} onAddActivity={openActivityForm} />
