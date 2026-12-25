@@ -64,20 +64,16 @@ export default function AI({
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-30))); } catch { /* ignore */ }
   }, [messages]);
 
+  const chatWasAtBottom = useRef(true);
+
   useEffect(() => {
     const chat = chatRef.current;
-    if (!chat) return;
-    const scrollToLatest = () => chat.scrollTo({ top: chat.scrollHeight, behavior: 'auto' });
-    const frame = window.requestAnimationFrame(scrollToLatest);
-    const viewport = window.visualViewport;
-    viewport?.addEventListener('resize', scrollToLatest);
-    viewport?.addEventListener('scroll', scrollToLatest);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      viewport?.removeEventListener('resize', scrollToLatest);
-      viewport?.removeEventListener('scroll', scrollToLatest);
-    };
-  }, [messages, busy]);
+    if (!chat || !chatWasAtBottom.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages]);
 
   const send = async (text: string) => {
     const clean = text.trim();
@@ -115,7 +111,7 @@ export default function AI({
   return (
     <div className="page ai-chat-page">
       <PageHeader title={t('ai.title')} onBack={onBack} />
-      <div ref={chatRef} className="chat ai-chat-only" aria-live="polite">
+      <div ref={chatRef} className="chat ai-chat-only" aria-live="polite" onScroll={(event) => { const el = event.currentTarget; chatWasAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96; }}>
         {messages.length === 0 && (
           <section className="ai-chat-welcome">
             <div className="ai-chat-welcome-mark"><Icon name="sparkles" size={23} /></div>

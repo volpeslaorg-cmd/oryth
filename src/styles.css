@@ -2599,3 +2599,29 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   .ai-chat-page > .page-head { min-height: 32px; }
   .ai-chat-composer { padding-block: 4px; }
 }
+
+
+/* Native, finger-tracked vertical scrolling across the app (Android WebView). */
+html, body {
+  min-height: 100%;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body {
+  touch-action: pan-y;
+}
+.app-shell,
+.route-main,
+.route-view,
+.page {
+  touch-action: pan-y;
+}
+.ai-chat-only,
+.sheet-body,
+.topic-picker-menu,
+.explorer-region {
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: auto;
+}
