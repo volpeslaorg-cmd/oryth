@@ -18,6 +18,8 @@ import { MAIN_TABS, type Page } from './routes';
 import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
+import NebiEncounter from './components/NebiEncounter';
+import { todayKey } from './lib/date';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -46,6 +48,8 @@ function Shell() {
   const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
   const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [booting, setBooting] = useState(true);
+  const todayActivities = app.data.activities.filter((item) => item.date === todayKey() && item.completed);
+  const todayMinutes = todayActivities.reduce((sum, item) => sum + item.minutes, 0);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
@@ -120,6 +124,7 @@ function Shell() {
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
       />
+      <NebiEncounter language={lang} completedCount={todayActivities.length} minutes={todayMinutes} page={page} />
       {booting && (
         <div className="oryth-loader" role="status" aria-label="ORYTH loading">
           <div className="oryth-loader-core">

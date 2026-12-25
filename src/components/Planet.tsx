@@ -121,7 +121,9 @@ void main() {
   float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1) + uSeed);
   float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
   float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
-  float grain = fbm2(p * 72.0 + uSeed * 4.1);
+  float grain = fbm2(p * 112.0 + uSeed * 4.1);
+  float microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
+  float microUltra = noise(p * 310.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
   float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
 
   float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
@@ -161,7 +163,7 @@ void main() {
   landCol = mix(landCol, vec3(0.86, 0.9, 0.94), snow * 0.55);
 
   vec3 col = mix(ocean, landCol, land);
-  float surfaceGrain = (grain - 0.5) * 0.075 + (micro - 0.5) * 0.055;
+  float surfaceGrain = (grain - 0.5) * 0.07 + (micro - 0.5) * 0.055 + (microFine - 0.5) * 0.035 + (microUltra - 0.5) * 0.018;
   col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.82);
 
   // کلاهک‌های یخی قطب‌ها
@@ -481,7 +483,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = 'pan-y';
+    canvas.style.touchAction = variant === 'home' ? 'none' : 'pan-y';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));
@@ -664,8 +666,8 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 76 : 64) : variant === 'explorer' ? 144 : 104;
-    const segH = lowPower ? (variant === 'explorer' ? 52 : 44) : variant === 'explorer' ? 100 : 76;
+    const segW = lowPower ? (variant === 'explorer' ? 88 : 72) : variant === 'explorer' ? 192 : 160;
+    const segH = lowPower ? (variant === 'explorer' ? 60 : 52) : variant === 'explorer' ? 128 : 112;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -969,25 +971,15 @@ export default function Planet({
       if (pointers.size === 1 && gestureMode === 'pending') {
         const totalX = ev.clientX - gestureStartX;
         const totalY = ev.clientY - gestureStartY;
-        if (Math.hypot(totalX, totalY) > 5) {
-          gestureMode = Math.abs(totalY) > Math.abs(totalX) * 1.12 ? 'scroll' : 'rotate';
-          if (gestureMode === 'scroll') {
-            pointers.delete(ev.pointerId);
-            dragging = false;
-            velYaw = 0;
-            velPitch = 0;
-            return;
-          }
-        }
+        if (Math.hypot(totalX, totalY) > 4) gestureMode = 'rotate';
       }
-      if (gestureMode === 'scroll') return;
       if (pointers.size === 1 && dragging) {
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
         yaw += dx * 0.006;
-        pitch = clamp(pitch - dy * 0.006, -1.15, 1.15);
+        pitch = clamp(pitch - dy * 0.007, -1.32, 1.32);
         velYaw = dx * 0.006;
         velPitch = -dy * 0.006;
       } else if (pointers.size === 2) {
@@ -1116,7 +1108,7 @@ export default function Planet({
         // inertia + بازگشت نرم به چرخش خودکار وقتی دست نمی‌زنی
         if (!dragging && pointers.size === 0) {
           yaw += velYaw;
-          pitch = clamp(pitch + velPitch, -0.55, 0.55);
+          pitch = clamp(pitch + velPitch, -1.32, 1.32);
           velYaw *= 0.93;
           velPitch *= 0.93;
           const idle = elapsed - lastInteraction > 1.6;

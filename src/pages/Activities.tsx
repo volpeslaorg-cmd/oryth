@@ -46,7 +46,6 @@ export default function Activities({ formRequest = 0 }: ActivitiesProps) {
     <div className="page">
       <PageHeader
         title={t('act.title')}
-        sub={t('act.sub', { n: num(app.data.activities.length, lang) })}
         action={
           <button
             type="button"

@@ -49,7 +49,7 @@ export default function More({ go }: { go: (page: Page) => void }) {
 
   return (
     <div className="page">
-      <PageHeader title={t('more.title')} sub={t('more.sub')} />
+      <PageHeader title={t('more.title')} />
 
       <section className="card card-tight">
         <div className="row between">

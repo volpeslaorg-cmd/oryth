@@ -144,7 +144,6 @@ export default function CalendarPage() {
     <div className="page">
       <PageHeader
         title={t('cal.title')}
-        sub={t('cal.sub')}
         action={
           <button type="button" className="btn btn-primary btn-sm" onClick={() => openAdd(selected)}>
             {t('home.add')}

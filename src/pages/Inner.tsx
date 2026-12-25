@@ -36,7 +36,7 @@ export default function Inner({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="page">
-      <PageHeader title={t('inner.title')} sub={t('inner.sub')} onBack={onBack} />
+      <PageHeader title={t('inner.title')} onBack={onBack} />
 
       <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <p className="tiny muted">{t('inner.hint')}</p>
