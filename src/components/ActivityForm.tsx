@@ -23,6 +23,23 @@ interface Props {
 
 const IMPORTANCE_OPTIONS: Importance[] = [1, 2, 3, 4, 5];
 
+const TOPIC_PRESETS: Record<string, { fa: string[]; en: string[] }> = {
+  learn: { fa: ['ریاضی', 'علوم', 'زیست‌شناسی', 'فیزیک', 'شیمی', 'فارسی', 'عربی', 'انگلیسی', 'مطالعات اجتماعی', 'پیام‌های آسمانی', 'قرآن', 'تاریخ', 'جغرافیا', 'برنامه‌نویسی', 'نجوم', 'مطالعه آزاد'], en: ['Mathematics', 'Science', 'Biology', 'Physics', 'Chemistry', 'Persian', 'Arabic', 'English', 'Social Studies', 'Religious Studies', 'Quran', 'History', 'Geography', 'Programming', 'Astronomy', 'Reading'] },
+  kindness: { fa: ['کمک به خانواده', 'کمک به دیگران', 'آموزش به دیگران', 'دلجویی', 'کار داوطلبانه', 'مراقبت از دیگران'], en: ['Helping family', 'Helping others', 'Teaching others', 'Checking in', 'Volunteering', 'Caring for someone'] },
+  health: { fa: ['پیاده‌روی', 'دویدن', 'تمرین ورزشی', 'حرکات کششی', 'دوچرخه‌سواری', 'مدیتیشن', 'استراحت و خواب', 'تغذیه سالم'], en: ['Walking', 'Running', 'Workout', 'Stretching', 'Cycling', 'Meditation', 'Rest and sleep', 'Healthy eating'] },
+  art: { fa: ['طراحی', 'نقاشی', 'موسیقی', 'نوشتن', 'عکاسی', 'ساخت کاردستی', 'تمرین هنری'], en: ['Drawing', 'Painting', 'Music', 'Writing', 'Photography', 'Crafting', 'Art practice'] },
+  environment: { fa: ['آبیاری گیاهان', 'پاکسازی محیط', 'بازیافت', 'صرفه‌جویی در آب', 'کاهش مصرف انرژی', 'مراقبت از حیوانات'], en: ['Watering plants', 'Cleaning an area', 'Recycling', 'Saving water', 'Reducing energy use', 'Caring for animals'] },
+  responsibility: { fa: ['مرتب‌کردن اتاق', 'کارهای خانه', 'برنامه‌ریزی', 'مدیریت زمان', 'انجام وظایف', 'مدیریت مالی', 'سامان‌دهی وسایل'], en: ['Tidying my room', 'Household tasks', 'Planning', 'Time management', 'Completing responsibilities', 'Managing money', 'Organizing belongings'] },
+};
+
+function loadCustomTopics(): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem('oryth:activity-topics:v1');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, string[]> : {};
+  } catch { return {}; }
+}
+
 const TIME_MODES: { id: TimeMode; key: TKey }[] = [
   { id: 'none', key: 'af.mode.none' },
   { id: 'manual', key: 'af.mode.manual' },
@@ -49,6 +66,9 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const [aiAssisted, setAiAssisted] = useState(false);
   const [newCat, setNewCat] = useState('');
   const [showNewCat, setShowNewCat] = useState(false);
+  const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => loadCustomTopics());
+  const [newTopic, setNewTopic] = useState('');
+  const [showNewTopic, setShowNewTopic] = useState(false);
   const tickRef = useRef<number | null>(null);
 
   // مقداردهی اولیه هنگام باز شدن
@@ -85,7 +105,13 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     setAiOpen(defaultAiOpen === true);
     setShowNewCat(false);
     setNewCat('');
+    setShowNewTopic(false);
+    setNewTopic('');
   }, [open, editing, defaultDate, defaultAiOpen]);
+
+  useEffect(() => {
+    try { localStorage.setItem('oryth:activity-topics:v1', JSON.stringify(customTopics)); } catch { /* ignore */ }
+  }, [customTopics]);
 
   // تایمر
   useEffect(() => {
@@ -182,6 +208,16 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   };
 
   const activeCats = app.categories;
+  const presetTopics = TOPIC_PRESETS[category]?.[lang] ?? [];
+  const availableTopics = [...presetTopics, ...(customTopics[category] ?? [])];
+  const addTopic = () => {
+    const clean = newTopic.trim().slice(0, 80);
+    if (!clean) return;
+    setCustomTopics((prev) => ({ ...prev, [category]: [...new Set([...(prev[category] ?? []), clean])] }));
+    setTitle(clean);
+    setNewTopic('');
+    setShowNewTopic(false);
+  };
 
   return (
     <Sheet
@@ -225,17 +261,22 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       <section className="activity-entry-card">
       <div className="field">
-        <label className="field-label" htmlFor="act-title">
-          {t('af.fieldTitle')}
-        </label>
-        <input
-          id="act-title"
-          className="input"
-          value={title}
-          maxLength={80}
-          placeholder={t('af.titlePlaceholder')}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+        <label className="field-label" htmlFor="act-title">{t('af.fieldTitle')}</label>
+        <select id="act-title" className="select" value={title} onChange={(e) => setTitle(e.target.value)}>
+          <option value="">{lang === 'fa' ? 'انتخاب مبحث یا موضوع…' : 'Choose a subject or topic…'}</option>
+          {title && !availableTopics.includes(title) && <option value={title}>{title}</option>}
+          {availableTopics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
+        </select>
+        <button type="button" className="link-btn row" style={{ alignSelf: 'flex-start', gap: 6 }} onClick={() => setShowNewTopic((v) => !v)}>
+          <Icon name="plus" size={14} />
+          {lang === 'fa' ? 'ثبت مبحث یا موضوع جدید' : 'Add a new subject or topic'}
+        </button>
+        {showNewTopic && (
+          <div className="row" style={{ gap: 7 }}>
+            <input className="input grow" value={newTopic} maxLength={80} placeholder={lang === 'fa' ? 'نام مبحث یا موضوع جدید' : 'New subject or topic'} onChange={(e) => setNewTopic(e.target.value)} />
+            <button type="button" className="btn btn-sm btn-primary" onClick={addTopic}>{lang === 'fa' ? 'ثبت' : 'Add'}</button>
+          </div>
+        )}
       </div>
 
       <div className="field">
@@ -246,7 +287,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
               key={c.id}
               type="button"
               className={category === c.id ? 'chip active' : 'chip'}
-              onClick={() => setCategory(c.id)}
+              onClick={() => { setCategory(c.id); setTitle(''); setShowNewTopic(false); }}
             >
               <span><CategoryIcon categoryId={c.id} color={c.color} size={15} /></span>
               {catName(c, lang)}
