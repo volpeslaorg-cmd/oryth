@@ -191,9 +191,9 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       inline={inline}
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
+          {!inline && <button type="button" className="btn btn-ghost" onClick={onClose}>
             {t('c.cancel')}
-          </button>
+          </button>}
           <button type="button" className="btn btn-primary" onClick={save}>
             {editing ? t('c.saveChanges') : t('af.titleNew')}
           </button>
