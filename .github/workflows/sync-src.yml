@@ -1,0 +1,27 @@
+name: sync-src
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply source tarball
+        run: |
+          curl -sL -o /tmp/oryth-src.tgz "https://filebin.net/oryth-src-20261225-b/oryth-src.tgz"
+          echo "0d383b2050ccf98a5ac992458aedd38340815e5289d2ebf3f13ba7383074c6cb  /tmp/oryth-src.tgz" | sha256sum -c -
+          tar -xzf /tmp/oryth-src.tgz -C .
+          mv android-apk.new.yml .github/workflows/android-apk.yml
+          rm -f .github/workflows/sync-src.yml
+          git config user.name "oryth-bot"
+          git config user.email "oryth-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "ORYTH 2.1: premium planet sim, FA/EN i18n, settings, vector icons, Explorer, AI providers; fix More.tsx; publish APK on main"
+          git push origin main
