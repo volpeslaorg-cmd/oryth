@@ -59,6 +59,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [importance, setImportance] = useState<Importance>(3);
+  const [importancePickerOpen, setImportancePickerOpen] = useState(false);
   const [completed, setCompleted] = useState(true);
   const [note, setNote] = useState('');
   const [aiText, setAiText] = useState('');
@@ -109,6 +110,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     setShowNewTopic(false);
     setNewTopic('');
     setTopicPickerOpen(false);
+    setImportancePickerOpen(false);
   }, [open, editing, defaultDate, defaultAiOpen]);
 
   useEffect(() => {
@@ -161,6 +163,8 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   };
 
   const save = () => {
+    setTimerRunning(false);
+    if (tickRef.current !== null) { window.clearInterval(tickRef.current); tickRef.current = null; }
     const cleanTitle = title.trim();
     if (!cleanTitle) {
       app.notify(t('af.needTitle'));
@@ -412,15 +416,25 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
         </div>
         <div className="field">
           <span className="field-label">{t('af.fieldImportance')}</span>
-          <select className="select" value={importance} onChange={(e) => setImportance(Number(e.target.value) as Importance)}>
-            {IMPORTANCE_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {importanceLabel(n, lang)}
-              </option>
-            ))}
-          </select>
+          <button type="button" className="importance-picker-trigger" aria-haspopup="dialog" aria-expanded={importancePickerOpen} onClick={() => setImportancePickerOpen(true)}>
+            <span>{importanceLabel(importance, lang)}</span><Icon name="chevron-down" size={17} />
+          </button>
         </div>
       </div>
+
+      <Sheet open={importancePickerOpen} title={t('af.fieldImportance')} onClose={() => setImportancePickerOpen(false)}>
+        <div className="importance-picker-list" role="listbox" aria-label={t('af.fieldImportance')}>
+          {IMPORTANCE_OPTIONS.map((n) => (
+            <button key={n} type="button" role="option" aria-selected={importance === n}
+              className={importance === n ? 'importance-picker-option selected' : 'importance-picker-option'}
+              onClick={() => { setImportance(n); setImportancePickerOpen(false); }}>
+              <span className="importance-picker-level">{n}</span>
+              <span>{importanceLabel(n, lang)}</span>
+              {importance === n && <Icon name="check" size={17} />}
+            </button>
+          ))}
+        </div>
+      </Sheet>
 
       <div className="field">
         <label className="field-label" htmlFor="act-note">
