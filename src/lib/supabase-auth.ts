@@ -41,7 +41,7 @@ function asSession(value: Record<string, any>): OrythSession | null {
   const session: OrythSession = {
     access_token: String(value.access_token),
     refresh_token: String(value.refresh_token),
-    expires_at: typeof value.expires_at === 'number' ? value.expires_at : undefined,
+    expires_at: typeof value.expires_at === 'number' ? value.expires_at : typeof value.expires_in === 'number' ? Math.floor(Date.now() / 1000) + value.expires_in : undefined,
     user: { id: String(value.user.id), email: value.user.email ? String(value.user.email) : undefined },
   };
   saveSession(session);
