@@ -19,7 +19,6 @@ import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
 import NebiEncounter from './components/NebiEncounter';
-import { todayKey } from './lib/date';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
