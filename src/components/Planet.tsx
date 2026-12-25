@@ -1101,9 +1101,14 @@ export default function Planet({
       surface.rotation.y += dt * 0.02 * motion;
       clouds.rotation.y += dt * 0.055 * motion;
       const buddyOrbitPhase = elapsed % 32;
-      buddyOrbit.rotation.y += dt * (buddyOrbitPhase < 20 ? 0.34 : 0.025) * motion;
+      const homeLanding = variant === 'home' ? clamp01((elapsed - 0.9) / 1.15) : 0;
+      buddyOrbit.rotation.y += dt * (buddyOrbitPhase < 20 ? 0.34 : 0.025) * motion * (1 - homeLanding);
       buddy.position.y = 0.06 + Math.sin(elapsed * 2.1) * 0.035;
       buddy.rotation.z = Math.sin(elapsed * 1.35) * 0.07;
+      buddy.scale.setScalar(0.235 * (1 - homeLanding));
+      buddyTrack.visible = homeLanding < 0.98;
+      buddyOrbitMat.opacity = 0.22 * (1 - homeLanding);
+      buddyLight.intensity = 0.7 * (1 - homeLanding);
       buddyStar.rotation.y = elapsed * 1.15;
       dust.rotation.y -= dt * 0.045 * motion;
       dust.rotation.x = Math.sin(elapsed * 0.15) * 0.12;
