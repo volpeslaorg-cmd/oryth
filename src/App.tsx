@@ -47,9 +47,8 @@ function Shell() {
   const [page, setPage] = useState<Page>('home');
   const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
   const [activityFormRequest, setActivityFormRequest] = useState(0);
+  const [activityFormDate, setActivityFormDate] = useState<string | undefined>(undefined);
   const [booting, setBooting] = useState(true);
-  const todayActivities = app.data.activities.filter((item) => item.date === todayKey() && item.completed);
-  const todayMinutes = todayActivities.reduce((sum, item) => sum + item.minutes, 0);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
@@ -107,7 +106,8 @@ function Shell() {
   }, [page, lang]);
 
   const back = useCallback(() => go(lastMain.current), [go]);
-  const openActivityForm = useCallback(() => {
+  const openActivityForm = useCallback((date?: string) => {
+    setActivityFormDate(date);
     setActivityFormRequest((value) => value + 1);
     go('activities');
   }, [go]);
@@ -118,8 +118,8 @@ function Shell() {
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
           <Home go={go} onAddActivity={openActivityForm} />
         </div>
-        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} /></div>}
-        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} /></div>}
+        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} onAddActivity={openActivityForm} /></div>}
+        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} formDate={activityFormDate} /></div>}
         {visitedTabs.has('inner') && <div className={page === 'inner' ? 'route-view' : 'route-view route-view-hidden'}><Inner onBack={back} /></div>}
         {visitedTabs.has('more') && <div className={page === 'more' ? 'route-view' : 'route-view route-view-hidden'}><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
@@ -135,7 +135,7 @@ function Shell() {
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
       />
-      <NebiEncounter language={lang} completedCount={todayActivities.length} minutes={todayMinutes} page={page} />
+      <NebiEncounter page={page} />
       {booting && (
         <div className="oryth-loader" role="status" aria-label="ORYTH loading">
           <div className="oryth-loader-core">
