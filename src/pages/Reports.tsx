@@ -1,19 +1,24 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../state';
 import {
-  RESOURCES,
-  RESOURCE_IDS,
   activeStreak,
+  catName,
   categoryOf,
   dailyMissions,
   evolutionOf,
   levelInfo,
+  personalMissions,
   rangeSummary,
-  stageOf,
+  totalDev,
 } from '../lib/game';
-import { addDays, faNum, faShort, formatMinutes, todayKey } from '../lib/date';
+import { addDays, dayNumber, fmtMinutes, num, parseKey, shortDate, todayKey } from '../lib/date';
 import { buildInsights } from '../lib/ai';
-import { PageHeader, ResourcePills } from '../components/Common';
+import { LESSONS } from '../lib/lessons';
+import { useT } from '../lib/useT';
+import type { TKey } from '../lib/i18n';
+import { MissionIcon, PageHeader, ResourcePills, ResourceIcon } from '../components/Common';
+import CategoryIcon from '../components/CategoryIcon';
+import Icon from '../components/Icon';
 
 type Mode = 'daily' | 'weekly' | 'monthly';
 
@@ -24,8 +29,23 @@ interface Bucket {
   count: number;
 }
 
+const RANGE_KEYS: Record<Mode, TKey> = {
+  daily: 'rep.range.daily',
+  weekly: 'rep.range.weekly',
+  monthly: 'rep.range.monthly',
+};
+
+function monthShortLabel(key: string, lang: 'fa' | 'en'): string {
+  try {
+    return new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR' : 'en-US', { month: 'short' }).format(parseKey(key));
+  } catch {
+    return shortDate(key, lang);
+  }
+}
+
 export default function Reports({ onBack }: { onBack: () => void }) {
   const app = useApp();
+  const { t, lang } = useT();
   const today = todayKey();
   const [mode, setMode] = useState<Mode>('daily');
 
@@ -35,17 +55,17 @@ export default function Reports({ onBack }: { onBack: () => void }) {
     const b: Bucket[] = [];
     let dates: string[] = [];
     let prev: string[] = [];
+    const sum = (acts: { xp: number; minutes: number }[]) => ({
+      xp: acts.reduce((s, a) => s + a.xp, 0),
+      minutes: acts.reduce((s, a) => s + a.minutes, 0),
+      count: acts.length,
+    });
     if (mode === 'daily') {
       for (let i = 6; i >= 0; i--) {
         const d = addDays(today, -i);
         dates.push(d);
         const acts = completed.filter((a) => a.date === d);
-        b.push({
-          label: faShort(d).split(' ')[0],
-          xp: acts.reduce((s, a) => s + a.xp, 0),
-          minutes: acts.reduce((s, a) => s + a.minutes, 0),
-          count: acts.length,
-        });
+        b.push({ label: dayNumber(d, lang), ...sum(acts) });
       }
       prev = Array.from({ length: 7 }, (_, i) => addDays(today, -7 - i));
     } else if (mode === 'weekly') {
@@ -54,12 +74,7 @@ export default function Reports({ onBack }: { onBack: () => void }) {
         const start = addDays(today, -(w * 7 + 6));
         const end = addDays(today, -w * 7);
         const acts = completed.filter((a) => a.date >= start && a.date <= end);
-        b.push({
-          label: faShort(start).split(' ')[0],
-          xp: acts.reduce((s, a) => s + a.xp, 0),
-          minutes: acts.reduce((s, a) => s + a.minutes, 0),
-          count: acts.length,
-        });
+        b.push({ label: shortDate(start, lang), ...sum(acts) });
       }
       prev = Array.from({ length: 42 }, (_, i) => addDays(today, -42 - i));
     } else {
@@ -68,17 +83,12 @@ export default function Reports({ onBack }: { onBack: () => void }) {
         const start = addDays(today, -((m + 1) * 30 - 1));
         const end = addDays(today, -m * 30);
         const acts = completed.filter((a) => a.date >= start && a.date <= end);
-        b.push({
-          label: faShort(start).split(' ')[0],
-          xp: acts.reduce((s, a) => s + a.xp, 0),
-          minutes: acts.reduce((s, a) => s + a.minutes, 0),
-          count: acts.length,
-        });
+        b.push({ label: monthShortLabel(start, lang), ...sum(acts) });
       }
       prev = Array.from({ length: 180 }, (_, i) => addDays(today, -180 - i));
     }
     return { buckets: b, rangeDates: dates, prevDates: prev };
-  }, [completed, mode, today]);
+  }, [completed, mode, today, lang]);
 
   const current = useMemo(() => rangeSummary(completed, rangeDates), [completed, rangeDates]);
   const previous = useMemo(() => rangeSummary(completed, prevDates), [completed, prevDates]);
@@ -89,17 +99,13 @@ export default function Reports({ onBack }: { onBack: () => void }) {
     const res = { knowledge: 0, life: 0, energy: 0, matter: 0 };
     for (const a of completed) {
       if (!set.has(a.date)) continue;
-      for (const id of RESOURCE_IDS) res[id] += a.resources[id];
+      res.knowledge += a.resources.knowledge;
+      res.life += a.resources.life;
+      res.energy += a.resources.energy;
+      res.matter += a.resources.matter;
     }
     return res;
   }, [completed, rangeDates]);
-
-  const gameResources = useMemo(() => {
-    // منابع به‌دست‌آمده از فعالیت‌ها در بازه
-    const out: Record<string, number> = {};
-    for (const id of RESOURCE_IDS) out[id] = resources[id];
-    return out;
-  }, [resources]);
 
   const byCategory = useMemo(() => {
     const set = new Set(rangeDates);
@@ -117,37 +123,45 @@ export default function Reports({ onBack }: { onBack: () => void }) {
   const todayMissions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
   const insights = useMemo(() => buildInsights(app.data, today), [app.data, today]);
   const level = levelInfo(app.data.planet.totalXp);
-  const stage = stageOf(app.data.planet);
   const streak = activeStreak(app.data.activities, today);
+  const dev = totalDev(app.data.planet);
+  const goals = useMemo(() => personalMissions(app.data), [app.data]);
   const xpDelta = current.xp - previous.xp;
-  const modeLabel = mode === 'daily' ? '۷ روز اخیر' : mode === 'weekly' ? '۶ هفتهٔ اخیر' : '۶ ماه اخیر';
+  const pendingCount = app.data.activities.filter((a) => !a.completed).length;
+  const planet = app.data.planet;
+  const stockText = (['knowledge', 'life', 'energy', 'matter'] as const)
+    .map((id) => `${t(`res.${id}`)} ${num(planet.resources[id], lang)}`)
+    .join(' · ');
 
   return (
     <div className="page">
-      <PageHeader title="گزارش‌ها" sub="تحلیل واقعی پیشرفت تو" onBack={onBack} />
+      <PageHeader title={t('rep.title')} sub={t('rep.sub')} onBack={onBack} />
 
-      <div className="segmented" role="tablist" aria-label="بازهٔ گزارش">
+      <div className="segmented" role="tablist" aria-label={t('rep.modeAria')}>
         {(
           [
-            ['daily', 'روزانه'],
-            ['weekly', 'هفتگی'],
-            ['monthly', 'ماهانه'],
-          ] as [Mode, string][]
-        ).map(([id, label]) => (
+            ['daily', 'rep.daily'],
+            ['weekly', 'rep.weekly'],
+            ['monthly', 'rep.monthly'],
+          ] as [Mode, TKey][]
+        ).map(([id, labelKey]) => (
           <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? 'seg active' : 'seg'} onClick={() => setMode(id)}>
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
 
       <section className="card">
         <div className="section-head">
-          <h2 className="section-title">نمودار XP · {modeLabel}</h2>
-          <span className="tiny dim">حداکثر {faNum(maxXp)} XP</span>
+          <h2 className="section-title">{t('rep.chartTitle', { range: t(RANGE_KEYS[mode]) })}</h2>
+          <span className="tiny dim">{t('rep.chartMax', { n: num(maxXp, lang) })}</span>
         </div>
+        {current.completed === 0 && buckets.every((b) => b.xp === 0) && (
+          <p className="tiny muted" style={{ marginTop: 6 }}>{t('rep.noData')}</p>
+        )}
         <div className="chart" style={{ marginTop: 8 }}>
           {buckets.map((b, i) => (
-            <div key={i} className={i === buckets.length - 1 ? 'chart-col today' : 'chart-col'} title={`${faNum(b.xp)} XP`}>
+            <div key={i} className={i === buckets.length - 1 ? 'chart-col today' : 'chart-col'} title={`${num(b.xp, lang)} XP`}>
               <div className="chart-bar" style={{ height: `${Math.max(3, Math.round((b.xp / maxXp) * 100))}%` }} />
               <span className="chart-label">{b.label}</span>
             </div>
@@ -157,46 +171,46 @@ export default function Reports({ onBack }: { onBack: () => void }) {
 
       <div className="stat-grid">
         <div className="stat-box">
-          <p className="num">{faNum(current.xp)}</p>
-          <p className="lbl">XP در بازه</p>
+          <p className="num">{num(current.xp, lang)}</p>
+          <p className="lbl">{t('rep.xpInRange')}</p>
         </div>
         <div className="stat-box">
           <p className="num" style={{ color: xpDelta >= 0 ? 'var(--good)' : 'var(--bad)' }}>
-            {xpDelta >= 0 ? '+' : '−'}{faNum(Math.abs(xpDelta))}
+            {xpDelta >= 0 ? '+' : '−'}{num(Math.abs(xpDelta), lang)}
           </p>
-          <p className="lbl">نسبت به بازهٔ قبل</p>
+          <p className="lbl">{t('rep.vsPrev')}</p>
         </div>
         <div className="stat-box">
-          <p className="num">{formatMinutes(current.minutes)}</p>
-          <p className="lbl">زمان فعالیت</p>
+          <p className="num">{fmtMinutes(current.minutes, lang)}</p>
+          <p className="lbl">{t('rep.time')}</p>
         </div>
         <div className="stat-box">
-          <p className="num">{faNum(current.completed)}</p>
-          <p className="lbl">فعالیت کامل</p>
+          <p className="num">{num(current.completed, lang)}</p>
+          <p className="lbl">{t('rep.completed')}</p>
         </div>
         <div className="stat-box">
-          <p className="num">{faNum(current.activeDays)}</p>
-          <p className="lbl">روز فعال</p>
+          <p className="num">{num(current.activeDays, lang)}</p>
+          <p className="lbl">{t('rep.activeDays')}</p>
         </div>
         <div className="stat-box">
-          <p className="num">{faNum(streak)}</p>
-          <p className="lbl">روز پیوسته</p>
+          <p className="num">{num(streak, lang)}</p>
+          <p className="lbl">{t('rep.streak')}</p>
         </div>
       </div>
 
       <section className="card card-tight">
-        <p className="strong small">منابعی که در این بازه جمع کردی</p>
+        <p className="strong small">{t('rep.resourcesTitle')}</p>
         <div className="act-rewards" style={{ marginTop: 8 }}>
           <ResourcePills resources={resources} />
         </div>
         <p className="tiny dim" style={{ marginTop: 6 }}>
-          موجودی کنونی: دانش {faNum(gameResources.knowledge)} · زندگی {faNum(gameResources.life)} · انرژی {faNum(gameResources.energy)} · ماده {faNum(gameResources.matter)}
+          {t('rep.stockTitle', { list: stockText })}
         </p>
       </section>
 
       {byCategory.length > 0 && (
         <section className="card card-tight">
-          <p className="strong small">فعالیت به تفکیک دسته</p>
+          <p className="strong small">{t('rep.byCategory')}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 9 }}>
             {byCategory.map(([id, info]) => {
               const cat = categoryOf(app.data, id);
@@ -204,11 +218,12 @@ export default function Reports({ onBack }: { onBack: () => void }) {
               return (
                 <div key={id}>
                   <div className="row between" style={{ fontSize: 12.5 }}>
-                    <span>
-                      {cat.icon} {cat.name}
+                    <span className="row" style={{ gap: 6 }}>
+                      <CategoryIcon categoryId={cat.id} color={cat.color} size={15} />
+                      {catName(cat, lang)}
                     </span>
                     <span className="tiny muted">
-                      {faNum(info.count)} فعالیت · {formatMinutes(info.minutes)}
+                      {t('rep.catRow', { n: num(info.count, lang), time: fmtMinutes(info.minutes, lang) })}
                     </span>
                   </div>
                   <div className="bar" style={{ marginTop: 4 }}>
@@ -222,30 +237,101 @@ export default function Reports({ onBack }: { onBack: () => void }) {
       )}
 
       <section className="card card-tight">
-        <p className="strong small">امروز</p>
+        <p className="strong small">{t('rep.today')}</p>
         <p className="tiny muted" style={{ marginTop: 6, lineHeight: 1.9 }}>
-          سیاره در سطح {faNum(level.level)} و مرحلهٔ «{stage.stage.name}» است (پیشرفت ظاهری {faNum(Math.round(evolutionOf(app.data.planet) * 100))}٪).
-          مأموریت‌های امروز: {todayMissions.map((m) => `${m.title} ${m.done ? '✓' : `${faNum(m.progress)}/${faNum(m.target)}`}`).join(' · ')}.
+          {t('rep.planetLine', {
+            level: num(level.level, lang),
+            dev: num(dev, lang),
+            pct: num(Math.round(evolutionOf(planet) * 100), lang),
+          })}
         </p>
-        <p className="tiny muted" style={{ marginTop: 6 }}>
-          فعالیت‌های ناتمام: {faNum(app.data.activities.filter((a) => !a.completed).length)}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 9 }}>
+          {todayMissions.map((m) => (
+            <div key={m.key} className="row between" style={{ fontSize: 12.5 }}>
+              <span className="row" style={{ gap: 6 }}>
+                <MissionIcon name={m.icon} category={m.category} size={15} />
+                {m.title}
+              </span>
+              <span className="tiny muted">
+                {m.done && !m.claimed ? <Icon name="check" size={14} color="var(--good)" /> : `${num(m.progress, lang)}/${num(m.target, lang)}`}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="tiny muted" style={{ marginTop: 8 }}>
+          {t('rep.pendingLine', { n: num(pendingCount, lang) })}
         </p>
+      </section>
+
+      <section className="card card-tight">
+        <p className="strong small">{t('rep.goalsTitle')}</p>
+        {goals.length === 0 ? (
+          <p className="tiny muted" style={{ marginTop: 6 }}>{t('rep.goalsEmpty')}</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+            {goals.map((g) => {
+              const pct = Math.min(100, Math.round((g.progress / g.target) * 100));
+              return (
+                <div key={g.key}>
+                  <div className="row between" style={{ fontSize: 12.5 }}>
+                    <span>{g.title}</span>
+                    <span className="tiny muted">{t('rep.goalRow', { p: num(g.progress, lang), t: num(g.target, lang) })}</span>
+                  </div>
+                  <div className="bar" style={{ marginTop: 4 }}>
+                    <span style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="card card-tight">
+        <p className="strong small">{t('rep.achievementsTitle')}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+          <p className="tiny muted row" style={{ gap: 7 }}>
+            <Icon name="building" size={15} />
+            {t('rep.ach.structures', { n: num(dev, lang) })}
+          </p>
+          <p className="tiny muted row" style={{ gap: 7 }}>
+            <Icon name="book" size={15} />
+            {t('rep.ach.lessons', { n: num(app.data.planet.lessonsRead.length, lang), total: num(LESSONS.length, lang) })}
+          </p>
+          <p className="tiny muted row" style={{ gap: 7 }}>
+            <Icon name="target" size={15} />
+            {t('rep.ach.missions', { n: num(app.data.planet.missionsDone.length, lang) })}
+          </p>
+          <p className="tiny muted row" style={{ gap: 7 }}>
+            <Icon name="flame" size={15} />
+            {t('rep.ach.streak', { n: num(streak, lang) })}
+          </p>
+        </div>
       </section>
 
       {insights.length > 0 && (
         <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <p className="strong small">بازخورد همراه</p>
+          <p className="strong small">{t('rep.feedback')}</p>
           {insights.slice(0, 3).map((i, idx) => (
-            <p key={idx} className="tiny muted" style={{ lineHeight: 1.85 }}>
-              <span className="strong" style={{ color: 'var(--text)' }}>{i.icon} {i.title}:</span> {i.text}
+            <p key={idx} className="tiny muted row" style={{ lineHeight: 1.85, alignItems: 'flex-start', gap: 6 }}>
+              <Icon name={i.icon} size={14} style={{ marginTop: 4 }} />
+              <span>
+                <span className="strong" style={{ color: 'var(--text)' }}>{i.title}:</span> {i.text}
+              </span>
             </p>
           ))}
         </section>
       )}
 
-      <p className="tiny dim center">
-        {RESOURCES.map((r) => `${r.icon} ${r.name}`).join(' · ')}
+      <p className="tiny dim center row" style={{ justifyContent: 'center', gap: 10 }}>
+        {(['knowledge', 'life', 'energy', 'matter'] as const).map((id) => (
+          <span key={id} className="row" style={{ gap: 4 }}>
+            <ResourceIcon id={id} size={12} />
+            {t(`res.${id}`)}
+          </span>
+        ))}
       </p>
     </div>
   );
 }
+

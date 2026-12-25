@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useApp } from '../state';
-import { LESSONS } from '../lib/lessons';
-import { QUIZZES } from '../lib/quizzes';
-import { faNum } from '../lib/date';
+import { LESSONS, lessonText } from '../lib/lessons';
+import { quizFor } from '../lib/quizzes';
+import { num } from '../lib/date';
+import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
+import Icon from '../components/Icon';
 
 export default function Astronomy({ onBack }: { onBack: () => void }) {
   const app = useApp();
+  const { t, lang } = useT();
   const [openId, setOpenId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
@@ -15,32 +18,44 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   const read = new Set(app.data.planet.lessonsRead);
 
   if (lesson) {
-    const quiz = QUIZZES[lesson.id] ?? [];
+    const text = lessonText(lesson, lang);
+    const quiz = quizFor(lesson.id, lang);
     const isSubmitted = submitted[lesson.id] === true;
     const correctCount = quiz.filter((q, i) => answers[`${lesson.id}:${i}`] === q.answer).length;
     return (
       <div className="page">
-        <PageHeader title={lesson.title} sub={`${faNum(lesson.minutes)} دقیقه مطالعه · ${read.has(lesson.id) ? 'خوانده‌شده' : 'خوانده‌نشده'}`} onBack={() => setOpenId(null)} />
+        <PageHeader
+          title={text.title}
+          sub={t('ast.subRead', {
+            m: num(lesson.minutes, lang),
+            status: read.has(lesson.id) ? t('ast.readStatus') : t('ast.unreadStatus'),
+          })}
+          onBack={() => setOpenId(null)}
+        />
 
         <section className="card lesson-body">
-          {lesson.paragraphs.map((p, i) => (
+          <div className="lesson-figure" aria-hidden="true">
+            <span className="lesson-orbit" />
+            <Icon name={lesson.iconName} size={52} color="var(--accent)" strokeWidth={1.4} />
+          </div>
+          {text.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
           <div className="fact-box" style={{ marginTop: 10 }}>
-            <span className="strong">نکتهٔ جالب: </span>
-            {lesson.fact}
+            <span className="strong">{t('ast.fact')}</span>
+            {text.fact}
           </div>
         </section>
 
         {quiz.length > 0 && (
           <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p className="strong small">آزمون کوتاه</p>
+            <p className="strong small">{t('ast.quizTitle')}</p>
             {quiz.map((q, qi) => {
               const key = `${lesson.id}:${qi}`;
               const picked = answers[key];
               return (
                 <div key={qi} className="quiz-q">
-                  <p className="small strong">{faNum(qi + 1)}. {q.q}</p>
+                  <p className="small strong">{num(qi + 1, lang)}. {q.q}</p>
                   {q.options.map((opt, oi) => {
                     let cls = 'quiz-opt';
                     if (isSubmitted && oi === q.answer) cls += ' picked-right';
@@ -69,15 +84,15 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
                   const score = Math.round((correctCount / quiz.length) * 100);
                   app.saveQuizScore(lesson.id, score);
                   setSubmitted((s) => ({ ...s, [lesson.id]: true }));
-                  app.notify(`نتیجه: ${faNum(correctCount)} از ${faNum(quiz.length)}`);
+                  app.notify(t('ast.notifyResult', { c: num(correctCount, lang), t: num(quiz.length, lang) }));
                 }}
               >
-                دیدن نتیجه
+                {t('ast.showResult')}
               </button>
             ) : (
               <p className="small" style={{ color: correctCount === quiz.length ? 'var(--good)' : 'var(--warn)' }}>
-                {faNum(correctCount)} پاسخ درست از {faNum(quiz.length)}
-                {correctCount === quiz.length ? ' — عالی!' : ' — می‌توانی درس را دوباره بخوانی.'}
+                {t('ast.correct', { c: num(correctCount, lang), t: num(quiz.length, lang) })}
+                {correctCount === quiz.length ? t('ast.perfect') : t('ast.retry')}
               </p>
             )}
           </section>
@@ -88,39 +103,44 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
             type="button"
             className="btn btn-primary btn-block"
             onClick={() => {
-              app.completeLesson(lesson.id, lesson.title);
-              app.notify('درس کامل شد! +۱۵ XP و ۳ دانش');
+              app.completeLesson(lesson.id, text.title);
+              app.notify(t('ast.marked'));
             }}
           >
-            این درس را خواندم (+۱۵ XP)
+            {t('ast.markRead')}
           </button>
         )}
-        {read.has(lesson.id) && <p className="tiny dim center">این درس کامل شده است. بهترین نتیجهٔ آزمون: {faNum(app.data.planet.quizScores[lesson.id] ?? 0)}٪</p>}
+        {read.has(lesson.id) && (
+          <p className="tiny dim center">
+            {t('ast.done', { n: num(app.data.planet.quizScores[lesson.id] ?? 0, lang) })}
+          </p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="page">
-      <PageHeader title="آموزش نجوم" sub={`${faNum(read.size)} از ${faNum(LESSONS.length)} درس خوانده‌شده`} onBack={onBack} />
-      <p className="tiny muted">
-        این بخش اختیاری است و به مأموریت‌های روزانه وابسته نیست. خواندن هر درس پاداش کوچکی به دانش سیاره می‌دهد.
-      </p>
+      <PageHeader title={t('ast.title')} sub={t('ast.sub', { n: num(read.size, lang), total: num(LESSONS.length, lang) })} onBack={onBack} />
+      <p className="tiny muted">{t('ast.hint')}</p>
       {LESSONS.map((l) => {
+        const lt = lessonText(l, lang);
         const done = read.has(l.id);
         const score = app.data.planet.quizScores[l.id];
         return (
           <button key={l.id} type="button" className="lesson-row" onClick={() => setOpenId(l.id)}>
-            <span className="act-icon">{l.icon}</span>
+            <span className="act-icon">
+              <Icon name={l.iconName} size={20} color="var(--accent)" />
+            </span>
             <span className="grow">
-              <span className="strong" style={{ fontSize: 13.5, display: 'block' }}>{l.title}</span>
-              <span className="tiny muted">{l.summary}</span>
+              <span className="strong" style={{ fontSize: 13.5, display: 'block' }}>{lt.title}</span>
+              <span className="tiny muted">{lt.summary}</span>
               <span className="tiny dim" style={{ display: 'block', marginTop: 3 }}>
-                {faNum(l.minutes)} دقیقه
-                {score !== undefined ? ` · آزمون ${faNum(score)}٪` : ''}
+                {t('ast.minutes', { m: num(l.minutes, lang) })}
+                {score !== undefined ? t('ast.quizScore', { n: num(score, lang) }) : ''}
               </span>
             </span>
-            <span className={done ? 'badge' : 'badge badge-local'}>{done ? 'خوانده شد' : 'شروع'}</span>
+            <span className={done ? 'badge' : 'badge badge-local'}>{done ? t('ast.read') : t('ast.start')}</span>
           </button>
         );
       })}

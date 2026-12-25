@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
 import type { Activity } from '../types';
 import { useApp } from '../state';
-import { categoryOf } from '../lib/game';
-import { faNum, faShort, relativeDay, timeRangeText, todayKey } from '../lib/date';
+import { catName, categoryOf } from '../lib/game';
+import { num, relativeDay, shortDate, timeRangeText, todayKey } from '../lib/date';
+import { useT } from '../lib/useT';
 import CompanionSearch from '../components/CompanionSearch';
 import ActivityForm from '../components/ActivityForm';
+import CategoryIcon from '../components/CategoryIcon';
+import Icon from '../components/Icon';
 import { ConfirmModal, PageHeader, RewardPills } from '../components/Common';
 
 export default function Activities() {
   const app = useApp();
+  const { t, lang } = useT();
   const [filter, setFilter] = useState<string>('all');
   const [status, setStatus] = useState<'all' | 'done' | 'pending'>('all');
   const [editing, setEditing] = useState<Activity | null>(null);
@@ -35,8 +39,8 @@ export default function Activities() {
   return (
     <div className="page">
       <PageHeader
-        title="فعالیت‌ها"
-        sub={`${faNum(app.data.activities.length)} فعالیت ثبت‌شده`}
+        title={t('act.title')}
+        sub={t('act.sub', { n: num(app.data.activities.length, lang) })}
         action={
           <button
             type="button"
@@ -46,43 +50,41 @@ export default function Activities() {
               setFormOpen(true);
             }}
           >
-            + ثبت
+            {t('home.add')}
           </button>
         }
       />
 
       <CompanionSearch />
 
-      <div className="scroll-x" aria-label="فیلتر دسته">
+      <div className="scroll-x" aria-label={t('act.filterAria')}>
         <button type="button" className={filter === 'all' ? 'chip active' : 'chip'} onClick={() => setFilter('all')}>
-          همه
+          {t('c.all')}
         </button>
         {app.categories.map((c) => (
           <button key={c.id} type="button" className={filter === c.id ? 'chip active' : 'chip'} onClick={() => setFilter(c.id)}>
-            <span>{c.icon}</span>
-            {c.name}
+            <CategoryIcon categoryId={c.id} color={c.color} size={15} />
+            {catName(c, lang)}
           </button>
         ))}
       </div>
 
-      <div className="segmented" role="tablist" aria-label="وضعیت">
+      <div className="segmented" role="tablist" aria-label={t('act.statusAria')}>
         {(
           [
-            ['all', 'همه'],
-            ['done', 'انجام‌شده'],
-            ['pending', 'ناتمام'],
+            ['all', 'c.all'],
+            ['done', 'c.done'],
+            ['pending', 'c.pending'],
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, labelKey]) => (
           <button key={id} type="button" role="tab" aria-selected={status === id} className={status === id ? 'seg active' : 'seg'} onClick={() => setStatus(id)}>
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
 
       {groups.length === 0 && (
-        <div className="empty">
-          {app.data.activities.length === 0 ? 'هنوز فعالیتی ثبت نکرده‌ای. دکمهٔ «+ ثبت» را بزن یا از همراه هوشمند کمک بگیر.' : 'با این فیلترها فعالیتی پیدا نشد.'}
-        </div>
+        <div className="empty">{app.data.activities.length === 0 ? t('act.emptyNone') : t('act.emptyFilter')}</div>
       )}
 
       {groups.map(([date, acts]) => {
@@ -91,29 +93,31 @@ export default function Activities() {
           <section key={date}>
             <div className="day-group-head">
               <span>
-                {relativeDay(date)} · {faShort(date)}
+                {relativeDay(date, lang)} · {shortDate(date, lang)}
               </span>
-              <span className="dim">{faNum(xp)} XP</span>
+              <span className="dim">{num(xp, lang)} XP</span>
             </div>
             <div className="act-list">
               {acts.map((a) => {
                 const cat = categoryOf(app.data, a.category);
                 return (
                   <article key={a.id} className={a.completed ? 'act-card' : 'act-card pending'}>
-                    <span className="act-icon" style={{ color: cat.color }}>{cat.icon}</span>
+                    <span className="act-icon" style={{ color: cat.color }}>
+                      <CategoryIcon categoryId={cat.id} color={cat.color} size={19} />
+                    </span>
                     <div className="act-main">
                       <p className="act-title">{a.title}</p>
                       <div className="act-meta">
-                        <span>{cat.name}</span>
-                        <span>{a.date === todayKey() ? 'امروز' : faShort(a.date)}</span>
+                        <span>{catName(cat, lang)}</span>
+                        <span>{a.date === todayKey() ? t('c.today') : shortDate(a.date, lang)}</span>
                         {a.timeMode === 'manual' && a.startTime && a.endTime ? (
-                          <span className="ltr">{timeRangeText(a.startTime, a.endTime)}</span>
+                          <span className="ltr">{timeRangeText(a.startTime, a.endTime, lang)}</span>
                         ) : a.minutes > 0 ? (
-                          <span>{faNum(a.minutes)} دقیقه</span>
+                          <span>{t('c.min', { n: num(a.minutes, lang) })}</span>
                         ) : (
-                          <span>بدون زمان</span>
+                          <span>{t('c.noTime')}</span>
                         )}
-                        {!a.completed && <span className="badge badge-warn">ناتمام</span>}
+                        {!a.completed && <span className="badge badge-warn">{t('c.pending')}</span>}
                       </div>
                       {a.note && <p className="tiny muted" style={{ marginTop: 4 }}>{a.note}</p>}
                       {a.completed && (
@@ -126,16 +130,16 @@ export default function Activities() {
                       <button
                         type="button"
                         className="mini-btn"
-                        aria-label="ویرایش"
+                        aria-label={t('act.editAria')}
                         onClick={() => {
                           setEditing(a);
                           setFormOpen(true);
                         }}
                       >
-                        ✎
+                        <Icon name="edit" size={16} />
                       </button>
-                      <button type="button" className="mini-btn" aria-label="حذف" onClick={() => setDeleting(a)}>
-                        🗑
+                      <button type="button" className="mini-btn" aria-label={t('act.deleteAria')} onClick={() => setDeleting(a)}>
+                        <Icon name="trash" size={16} />
                       </button>
                     </div>
                   </article>
@@ -157,15 +161,15 @@ export default function Activities() {
 
       <ConfirmModal
         open={deleting !== null}
-        title="حذف فعالیت"
-        text={deleting ? `فعالیت «${deleting.title}» حذف شود؟ پاداش‌های آن هم پس گرفته می‌شود.` : ''}
-        confirmLabel="حذف کن"
+        title={t('act.deleteTitle')}
+        text={deleting ? t('act.deleteText', { title: deleting.title }) : ''}
+        confirmLabel={t('c.delete')}
         danger
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
           if (deleting) {
             app.deleteActivity(deleting.id);
-            app.notify('فعالیت حذف شد و پاداش‌ها بازمحاسبه شد.');
+            app.notify(t('act.deleted'));
           }
           setDeleting(null);
         }}

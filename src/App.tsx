@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppProvider } from './state';
+import { AppProvider, useApp } from './state';
 import Nav from './components/Nav';
 import Home from './pages/Home';
 import CalendarPage from './pages/CalendarPage';
@@ -16,32 +16,49 @@ import Reports from './pages/Reports';
 import Astronomy from './pages/Astronomy';
 import Settings from './pages/Settings';
 import { MAIN_TABS, type Page } from './routes';
+import { translate, type TKey } from './lib/i18n';
+import { dirOf } from './lib/i18n';
+import { useReminders } from './lib/reminders';
 
-const TITLES: Record<Page, string> = {
-  home: 'ORYTH | سیارهٔ من',
-  calendar: 'ORYTH | تقویم',
-  activities: 'ORYTH | فعالیت‌ها',
-  explorer: 'ORYTH | کاوش سیاره',
-  more: 'ORYTH | بیشتر',
-  develop: 'ORYTH | توسعهٔ سیاره',
-  missions: 'ORYTH | مأموریت‌ها',
-  ai: 'ORYTH | همراه هوشمند',
-  memory: 'ORYTH | حافظهٔ همراه',
-  inner: 'ORYTH | جهان درون',
-  stories: 'ORYTH | روایت‌های من',
-  reports: 'ORYTH | گزارش‌ها',
-  astronomy: 'ORYTH | آموزش نجوم',
-  settings: 'ORYTH | تنظیمات',
+const TITLE_KEYS: Record<Page, TKey> = {
+  home: 'title.home',
+  calendar: 'title.calendar',
+  activities: 'title.activities',
+  explorer: 'title.explorer',
+  more: 'title.more',
+  develop: 'title.develop',
+  missions: 'title.missions',
+  ai: 'title.ai',
+  memory: 'title.memory',
+  inner: 'title.inner',
+  stories: 'title.stories',
+  reports: 'title.reports',
+  astronomy: 'title.astronomy',
+  settings: 'title.settings',
 };
 
 function isTab(page: Page): boolean {
   return (MAIN_TABS as readonly string[]).includes(page);
 }
 
-export default function App() {
+function Shell() {
+  const app = useApp();
+  const lang = app.data.prefs.language;
   const [page, setPage] = useState<Page>('home');
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
+
+  useReminders();
+
+  // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
+  useEffect(() => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = dirOf(lang);
+    html.dataset.theme = app.data.prefs.theme;
+    html.dataset.motion = app.data.prefs.motion;
+    html.classList.toggle('lang-en', lang === 'en');
+  }, [lang, app.data.prefs.theme, app.data.prefs.motion]);
 
   const go = useCallback((next: Page) => {
     if (next === page) return;
@@ -55,37 +72,43 @@ export default function App() {
   }, [page]);
 
   useEffect(() => {
-    document.title = TITLES[page];
-  }, [page]);
+    document.title = translate(lang, TITLE_KEYS[page]);
+  }, [page, lang]);
 
   const back = useCallback(() => go(lastMain.current), [go]);
 
   return (
+    <div className={page === 'explorer' ? 'app-shell full' : 'app-shell'}>
+      <main>
+        {page === 'home' && <Home go={go} />}
+        {page === 'explorer' && <Explorer go={go} />}
+        {page === 'calendar' && <CalendarPage key={lang} />}
+        {page === 'activities' && <Activities />}
+        {page === 'more' && <More go={go} />}
+        {page === 'develop' && <Develop onBack={back} />}
+        {page === 'missions' && <Missions onBack={back} go={go} />}
+        {page === 'ai' && <AI onBack={back} go={go} />}
+        {page === 'memory' && <MemoryPage onBack={back} />}
+        {page === 'inner' && <Inner onBack={back} />}
+        {page === 'stories' && <Stories onBack={back} />}
+        {page === 'reports' && <Reports onBack={back} />}
+        {page === 'astronomy' && <Astronomy onBack={back} />}
+        {page === 'settings' && <Settings onBack={back} go={go} />}
+      </main>
+      {page !== 'explorer' && (
+        <Nav
+          tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
+          onChange={go}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
     <AppProvider>
-      <div className={page === 'explorer' ? 'app-shell full' : 'app-shell'}>
-        <main>
-          {page === 'home' && <Home go={go} />}
-          {page === 'explorer' && <Explorer go={go} />}
-          {page === 'calendar' && <CalendarPage />}
-          {page === 'activities' && <Activities />}
-          {page === 'more' && <More go={go} />}
-          {page === 'develop' && <Develop onBack={back} />}
-          {page === 'missions' && <Missions onBack={back} go={go} />}
-          {page === 'ai' && <AI onBack={back} go={go} />}
-          {page === 'memory' && <MemoryPage onBack={back} />}
-          {page === 'inner' && <Inner onBack={back} />}
-          {page === 'stories' && <Stories onBack={back} />}
-          {page === 'reports' && <Reports onBack={back} />}
-          {page === 'astronomy' && <Astronomy onBack={back} />}
-          {page === 'settings' && <Settings onBack={back} go={go} />}
-        </main>
-        {page !== 'explorer' && (
-          <Nav
-            tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
-            onChange={go}
-          />
-        )}
-      </div>
+      <Shell />
     </AppProvider>
   );
 }

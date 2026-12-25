@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { useApp } from '../state';
-import { faNum, faShort, todayKey } from '../lib/date';
+import { num, shortDate, todayKey } from '../lib/date';
+import { useT } from '../lib/useT';
+import { isTKey, type TKey } from '../lib/i18n';
 import { ConfirmModal, PageHeader } from '../components/Common';
+import Icon from '../components/Icon';
 
-const MOODS = ['آرام', 'شاد', 'بی‌قرار', 'خسته', 'امیدوار', 'ممنون'];
+const MOOD_KEYS: TKey[] = ['mood.calm', 'mood.happy', 'mood.restless', 'mood.tired', 'mood.hopeful', 'mood.grateful'];
+
+function moodLabel(mood: string, t: (key: TKey) => string): string {
+  const key = `mood.${mood}`;
+  return isTKey(key) ? t(key) : mood;
+}
 
 export default function Inner({ onBack }: { onBack: () => void }) {
   const app = useApp();
+  const { t, lang } = useT();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [mood, setMood] = useState<string>('');
@@ -15,53 +24,56 @@ export default function Inner({ onBack }: { onBack: () => void }) {
 
   const save = () => {
     if (!body.trim() && !title.trim()) {
-      app.notify('چیزی بنویس تا ذخیره شود.');
+      app.notify(t('inner.needText'));
       return;
     }
-    app.addInnerNote({ title: title || 'بی‌عنوان', body, mood: mood || undefined, date });
+    app.addInnerNote({ title: title || t('c.untitled'), body, mood: mood || undefined, date });
     setTitle('');
     setBody('');
     setMood('');
-    app.notify('یادداشت خصوصی ذخیره شد.');
+    app.notify(t('inner.saved'));
   };
 
   return (
     <div className="page">
-      <PageHeader title="جهان درون" sub="فضای خصوصی تو، جدا از امتیاز و منابع" onBack={onBack} />
+      <PageHeader title={t('inner.title')} sub={t('inner.sub')} onBack={onBack} />
 
       <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <p className="tiny muted">نوشتن یادداشت خصوصی هیچ XP یا منبعی نمی‌دهد و فقط برای خودت می‌ماند.</p>
+        <p className="tiny muted">{t('inner.hint')}</p>
         <div className="two-col">
           <div className="field">
-            <label className="field-label" htmlFor="in-title">عنوان</label>
-            <input id="in-title" className="input" value={title} maxLength={80} placeholder="مثلاً یک لحظهٔ مهم" onChange={(e) => setTitle(e.target.value)} />
+            <label className="field-label" htmlFor="in-title">{t('inner.fieldTitle')}</label>
+            <input id="in-title" className="input" value={title} maxLength={80} placeholder={t('inner.titlePlaceholder')} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="in-date">تاریخ</label>
+            <label className="field-label" htmlFor="in-date">{t('inner.fieldDate')}</label>
             <input id="in-date" type="date" className="input ltr" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
         </div>
         <div className="field">
-          <span className="field-label">حال و هوا (اختیاری)</span>
+          <span className="field-label">{t('inner.mood')}</span>
           <div className="chip-row">
-            {MOODS.map((m) => (
-              <button key={m} type="button" className={mood === m ? 'chip active' : 'chip'} onClick={() => setMood(mood === m ? '' : m)}>
-                {m}
-              </button>
-            ))}
+            {MOOD_KEYS.map((key) => {
+              const id = key.split('.')[1];
+              return (
+                <button key={key} type="button" className={mood === id ? 'chip active' : 'chip'} onClick={() => setMood(mood === id ? '' : id)}>
+                  {t(key)}
+                </button>
+              );
+            })}
           </div>
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="in-body">متن</label>
-          <textarea id="in-body" className="textarea" value={body} maxLength={4000} placeholder="افکار، احساس‌ها، تجربه‌ها…" onChange={(e) => setBody(e.target.value)} />
+          <label className="field-label" htmlFor="in-body">{t('inner.body')}</label>
+          <textarea id="in-body" className="textarea" value={body} maxLength={4000} placeholder={t('inner.bodyPlaceholder')} onChange={(e) => setBody(e.target.value)} />
         </div>
         <button type="button" className="btn btn-primary btn-sm" onClick={save}>
-          ذخیرهٔ یادداشت
+          {t('inner.save')}
         </button>
       </section>
 
       {app.data.innerNotes.length === 0 ? (
-        <div className="empty">هنوز یادداشت خصوصی نداری. هرچه دوست داری اینجا بنویس.</div>
+        <div className="empty">{t('inner.empty')}</div>
       ) : (
         app.data.innerNotes.map((n) => (
           <article key={n.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -69,12 +81,12 @@ export default function Inner({ onBack }: { onBack: () => void }) {
               <div>
                 <p className="strong" style={{ fontSize: 14 }}>{n.title}</p>
                 <p className="tiny dim">
-                  {faShort(n.date)}
-                  {n.mood ? ` · حال: ${n.mood}` : ''}
+                  {shortDate(n.date, lang)}
+                  {n.mood ? ` ${t('inner.moodLabel', { mood: moodLabel(n.mood, t) })}` : ''}
                 </p>
               </div>
-              <button type="button" className="mini-btn" aria-label="حذف یادداشت" onClick={() => setDeleting(n.id)}>
-                🗑
+              <button type="button" className="mini-btn" aria-label={t('inner.deleteAria')} onClick={() => setDeleting(n.id)}>
+                <Icon name="trash" size={15} />
               </button>
             </div>
             {n.body && <p className="small" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.95 }}>{n.body}</p>}
@@ -82,13 +94,13 @@ export default function Inner({ onBack }: { onBack: () => void }) {
         ))
       )}
 
-      <p className="tiny dim center">{faNum(app.data.innerNotes.length)} یادداشت خصوصی</p>
+      <p className="tiny dim center">{t('inner.count', { n: num(app.data.innerNotes.length, lang) })}</p>
 
       <ConfirmModal
         open={deleting !== null}
-        title="حذف یادداشت"
-        text="این یادداشت خصوصی برای همیشه حذف شود؟"
-        confirmLabel="حذف کن"
+        title={t('inner.deleteTitle')}
+        text={t('inner.deleteText')}
+        confirmLabel={t('c.delete')}
         danger
         onCancel={() => setDeleting(null)}
         onConfirm={() => {

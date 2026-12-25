@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import type { MemoryKind } from '../types';
 import { useApp } from '../state';
-import { faNum, faShort } from '../lib/date';
+import { num, shortDate } from '../lib/date';
+import { useT } from '../lib/useT';
+import type { TKey } from '../lib/i18n';
 import { ConfirmModal, PageHeader } from '../components/Common';
+import Icon from '../components/Icon';
 
-const KINDS: { id: MemoryKind; label: string }[] = [
-  { id: 'fact', label: 'دربارهٔ من' },
-  { id: 'goal', label: 'هدف' },
-  { id: 'preference', label: 'ترجیح' },
-  { id: 'pattern', label: 'الگو' },
+const KINDS: { id: MemoryKind; key: TKey }[] = [
+  { id: 'fact', key: 'mem.kind.fact' },
+  { id: 'goal', key: 'mem.kind.goal' },
+  { id: 'preference', key: 'mem.kind.preference' },
+  { id: 'pattern', key: 'mem.kind.pattern' },
 ];
 
 export default function MemoryPage({ onBack }: { onBack: () => void }) {
   const app = useApp();
+  const { t, lang } = useT();
   const [text, setText] = useState('');
   const [kind, setKind] = useState<MemoryKind>('fact');
   const [editId, setEditId] = useState<string | null>(null);
@@ -22,20 +26,18 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="page">
-      <PageHeader title="حافظهٔ همراه" sub="کنترل کامل با توست" onBack={onBack} />
+      <PageHeader title={t('mem.title')} sub={t('mem.sub')} onBack={onBack} />
 
       <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-        <p className="tiny muted" style={{ lineHeight: 1.85 }}>
-          همراه هوشمند فقط از این خاطره‌ها و داده‌های خود برنامه استفاده می‌کند. هر خاطره را می‌توانی ویرایش یا حذف کنی و همه را پاک کنی. خاطره‌ها به فعالیت‌ها پاداشی نمی‌دهند.
-        </p>
+        <p className="tiny muted" style={{ lineHeight: 1.85 }}>{t('mem.hint')}</p>
         <div className="field">
-          <label className="field-label" htmlFor="mem-text">خاطرهٔ تازه</label>
-          <input id="mem-text" className="input" value={text} maxLength={300} placeholder="مثلاً: صبح‌ها بهتر مطالعه می‌کنم" onChange={(e) => setText(e.target.value)} />
+          <label className="field-label" htmlFor="mem-text">{t('mem.new')}</label>
+          <input id="mem-text" className="input" value={text} maxLength={300} placeholder={t('mem.placeholder')} onChange={(e) => setText(e.target.value)} />
         </div>
         <div className="chip-row">
           {KINDS.map((k) => (
             <button key={k.id} type="button" className={kind === k.id ? 'chip active' : 'chip'} onClick={() => setKind(k.id)}>
-              {k.label}
+              {t(k.key)}
             </button>
           ))}
         </div>
@@ -46,23 +48,23 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
             if (!text.trim()) return;
             app.addMemory(text, kind);
             setText('');
-            app.notify('خاطره ذخیره شد.');
+            app.notify(t('mem.saved'));
           }}
         >
-          ذخیرهٔ خاطره
+          {t('mem.save')}
         </button>
       </section>
 
       <div className="row between">
-        <span className="strong small">{faNum(app.data.memories.length)} خاطره ذخیره‌شده</span>
+        <span className="strong small">{t('mem.count', { n: num(app.data.memories.length, lang) })}</span>
         {app.data.memories.length > 0 && (
           <button type="button" className="link-btn" onClick={() => setConfirmClear(true)}>
-            پاک کردن همه
+            {t('mem.clearAll')}
           </button>
         )}
       </div>
 
-      {app.data.memories.length === 0 && <div className="empty">هنوز خاطره‌ای ذخیره نشده است.</div>}
+      {app.data.memories.length === 0 && <div className="empty">{t('mem.empty')}</div>}
 
       {app.data.memories.map((m) => (
         <article key={m.id} className="mem-card">
@@ -78,7 +80,7 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
               <div className="row wrap">
                 <select className="select grow" value={editKind} onChange={(e) => setEditKind(e.target.value as MemoryKind)}>
                   {KINDS.map((k) => (
-                    <option key={k.id} value={k.id}>{k.label}</option>
+                    <option key={k.id} value={k.id}>{t(k.key)}</option>
                   ))}
                 </select>
                 <button
@@ -89,10 +91,10 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
                     setEditId(null);
                   }}
                 >
-                  ذخیره
+                  {t('c.save')}
                 </button>
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditId(null)}>
-                  انصراف
+                  {t('c.cancel')}
                 </button>
               </div>
             </>
@@ -101,23 +103,23 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
               <p className="small" style={{ lineHeight: 1.85 }}>{m.text}</p>
               <div className="row between">
                 <span className="tiny dim">
-                  {KINDS.find((k) => k.id === m.kind)?.label ?? 'خاطره'} · {faShort(m.createdAt.slice(0, 10))}
+                  {KINDS.find((k) => k.id === m.kind) ? t(KINDS.find((k) => k.id === m.kind)!.key) : t('mem.kindDefault')} · {shortDate(m.createdAt.slice(0, 10), lang)}
                 </span>
                 <div className="row" style={{ gap: 5 }}>
                   <button
                     type="button"
                     className="mini-btn"
-                    aria-label="ویرایش خاطره"
+                    aria-label={t('mem.editAria')}
                     onClick={() => {
                       setEditId(m.id);
                       setEditText(m.text);
                       setEditKind(m.kind);
                     }}
                   >
-                    ✎
+                    <Icon name="edit" size={15} />
                   </button>
-                  <button type="button" className="mini-btn" aria-label="حذف خاطره" onClick={() => app.deleteMemory(m.id)}>
-                    🗑
+                  <button type="button" className="mini-btn" aria-label={t('mem.deleteAria')} onClick={() => app.deleteMemory(m.id)}>
+                    <Icon name="trash" size={15} />
                   </button>
                 </div>
               </div>
@@ -128,15 +130,15 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
 
       <ConfirmModal
         open={confirmClear}
-        title="پاک کردن همهٔ خاطره‌ها"
-        text="همهٔ خاطره‌های ذخیره‌شده حذف می‌شوند. این کار برگشت‌پذیر نیست."
-        confirmLabel="همه را پاک کن"
+        title={t('mem.clearTitle')}
+        text={t('mem.clearText')}
+        confirmLabel={t('mem.clearBtn')}
         danger
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
           app.clearMemories();
           setConfirmClear(false);
-          app.notify('همهٔ خاطره‌ها پاک شد.');
+          app.notify(t('mem.cleared'));
         }}
       />
     </div>

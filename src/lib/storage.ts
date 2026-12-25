@@ -6,14 +6,19 @@ import type {
   Category,
   Importance,
   InnerNote,
+  Lang,
   Memory,
   MemoryKind,
+  MotionPref,
   PersonalEvent,
   PersonalMission,
   PlanetLog,
   PlanetState,
+  Prefs,
+  QualityPref,
   Resources,
   Story,
+  ThemeId,
   TimeMode,
 } from '../types';
 import { CATEGORIES, BRANCHES, MAX_BRANCH_LEVEL } from './game';
@@ -25,10 +30,28 @@ const KEY_V1 = 'oryth:data:v1';
 
 export const DEFAULT_AI: AiSettings = {
   provider: 'local',
+  via: 'direct',
   endpoint: 'https://api.openai.com/v1/chat/completions',
   apiKey: '',
   model: 'gpt-4o-mini',
 };
+
+export const DEFAULT_PREFS: Prefs = {
+  language: 'fa',
+  theme: 'cosmic',
+  motion: 'full',
+  quality: 'auto',
+  notifications: {
+    missionReminders: false,
+    dailySummary: false,
+    activityReminders: false,
+    events: false,
+  },
+};
+
+export function defaultPrefs(): Prefs {
+  return { ...DEFAULT_PREFS, notifications: { ...DEFAULT_PREFS.notifications } };
+}
 
 export function emptyPlanet(): PlanetState {
   return {
@@ -55,6 +78,7 @@ export function emptyData(): AppData {
     stories: [],
     memories: [],
     ai: { ...DEFAULT_AI },
+    prefs: defaultPrefs(),
     sampleActive: false,
   };
 }
@@ -81,11 +105,13 @@ export function loadData(): AppData {
   return emptyData();
 }
 
-export function saveData(data: AppData): void {
+export function saveData(data: AppData): boolean {
   try {
     localStorage.setItem(KEY_V2, JSON.stringify(data));
+    return true;
   } catch {
     // حافظه پر است یا دسترسی نیست؛ برنامه بدون ذخیره هم کار می‌کند
+    return false;
   }
 }
 
@@ -215,9 +241,31 @@ function sanitizeAi(raw: unknown): AiSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
     provider: r.provider === 'openai' ? 'openai' : 'local',
+    via: r.via === 'proxy' ? 'proxy' : 'direct',
     endpoint: str(r.endpoint, 300) || DEFAULT_AI.endpoint,
     apiKey: typeof r.apiKey === 'string' ? r.apiKey.slice(0, 400) : '',
     model: str(r.model, 60) || DEFAULT_AI.model,
+  };
+}
+
+function sanitizePrefs(raw: unknown): Prefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const n = (r.notifications && typeof r.notifications === 'object' ? r.notifications : {}) as Record<string, unknown>;
+  const language: Lang = r.language === 'en' ? 'en' : 'fa';
+  const theme: ThemeId = r.theme === 'midnight' ? 'midnight' : 'cosmic';
+  const motion: MotionPref = r.motion === 'reduced' ? 'reduced' : 'full';
+  const quality: QualityPref = r.quality === 'high' || r.quality === 'low' ? r.quality : 'auto';
+  return {
+    language,
+    theme,
+    motion,
+    quality,
+    notifications: {
+      missionReminders: n.missionReminders === true,
+      dailySummary: n.dailySummary === true,
+      activityReminders: n.activityReminders === true,
+      events: n.events === true,
+    },
   };
 }
 
@@ -277,6 +325,13 @@ export function sanitizeData(raw: unknown): AppData | null {
           title: str(s.title, 100) || 'بی‌عنوان',
           body: str(s.body, 8000),
           date: typeof s.date === 'string' && isValidDateKey(s.date) ? s.date : todayKey(),
+          tags: Array.isArray(s.tags)
+            ? s.tags
+                .filter((t): t is string => typeof t === 'string')
+                .map((t) => t.trim().slice(0, 24))
+                .filter((t) => t.length > 0)
+                .slice(0, 8)
+            : undefined,
           createdAt: typeof s.createdAt === 'string' ? s.createdAt : new Date().toISOString(),
           updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt : undefined,
         }))
@@ -306,6 +361,7 @@ export function sanitizeData(raw: unknown): AppData | null {
     stories,
     memories,
     ai: sanitizeAi(r.ai),
+    prefs: sanitizePrefs(r.prefs),
     sampleActive: r.sampleActive === true,
   };
 }

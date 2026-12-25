@@ -1,22 +1,22 @@
-import type { Activity, AppData, Category, Importance } from '../types';
+import type { Activity, AppData, Importance, Lang } from '../types';
 import { addDays, todayKey } from './date';
-import { CATEGORIES, categoryOf } from './game';
+import { categoryOf } from './game';
 import { scoreActivity } from './scoring';
 import { emptyData, emptyPlanet } from './storage';
 
-const SAMPLE_IDEAS: { title: string; category: string; note?: string }[] = [
-  { title: 'مطالعهٔ کتاب', category: 'learn', note: 'بیست صفحه از کتاب تازه' },
-  { title: 'کمک به یک دوست', category: 'kindness' },
-  { title: 'پیاده‌روی صبحگاهی', category: 'health' },
-  { title: 'طراحی و نوشتن', category: 'art' },
-  { title: 'جمع کردن زباله‌های حیاط', category: 'environment' },
-  { title: 'مرتب کردن میز کار', category: 'responsibility' },
-  { title: 'یادگیری زبان', category: 'learn' },
-  { title: 'ورزش خانگی', category: 'health' },
-  { title: 'تماس با خانواده', category: 'kindness' },
-  { title: 'نوشتن خاطرهٔ روز', category: 'art' },
-  { title: 'آبیاری گیاهان', category: 'environment' },
-  { title: 'برنامه‌ریزی هفته', category: 'responsibility' },
+const SAMPLE_IDEAS: { title: string; titleEn: string; category: string; note?: string; noteEn?: string }[] = [
+  { title: 'مطالعهٔ کتاب', titleEn: 'Reading a book', category: 'learn', note: 'بیست صفحه از کتاب تازه', noteEn: 'Twenty pages of a new book' },
+  { title: 'کمک به یک دوست', titleEn: 'Helping a friend', category: 'kindness' },
+  { title: 'پیاده‌روی صبحگاهی', titleEn: 'Morning walk', category: 'health' },
+  { title: 'طراحی و نوشتن', titleEn: 'Design and writing', category: 'art' },
+  { title: 'جمع کردن زباله‌های حیاط', titleEn: 'Cleaning up the yard', category: 'environment' },
+  { title: 'مرتب کردن میز کار', titleEn: 'Tidying the desk', category: 'responsibility' },
+  { title: 'یادگیری زبان', titleEn: 'Learning a language', category: 'learn' },
+  { title: 'ورزش خانگی', titleEn: 'Home workout', category: 'health' },
+  { title: 'تماس با خانواده', titleEn: 'Calling family', category: 'kindness' },
+  { title: 'نوشتن خاطرهٔ روز', titleEn: 'Writing a journal entry', category: 'art' },
+  { title: 'آبیاری گیاهان', titleEn: 'Watering the plants', category: 'environment' },
+  { title: 'برنامه‌ریزی هفته', titleEn: 'Planning the week', category: 'responsibility' },
 ];
 
 function seeded(seed: number): () => number {
@@ -27,7 +27,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-export function makeSampleData(): AppData {
+export function makeSampleData(lang: Lang = 'fa'): AppData {
   const rand = seeded(20261225);
   const today = todayKey();
   const data = emptyData();
@@ -51,8 +51,8 @@ export function makeSampleData(): AppData {
       const pad = (n: number) => String(n).padStart(2, '0');
       activities.push({
         id: `s-${date}-${i}`,
-        title: idea.title,
-        note: idea.note,
+        title: lang === 'en' ? idea.titleEn : idea.title,
+        note: lang === 'en' ? idea.noteEn : idea.note,
         category: idea.category,
         date,
         startTime: `${pad(startHour)}:${pad(startMin)}`,
@@ -74,8 +74,6 @@ export function makeSampleData(): AppData {
 
   // چند سازهٔ نمونه برای اینکه سیاره زنده به نظر برسد
   const dev = { nature: 2, science: 1, infrastructure: 2, exploration: 1 };
-  const sampleCategories: Category[] = CATEGORIES;
-  void sampleCategories;
 
   const planet = emptyPlanet();
   data.activities = activities;
@@ -90,9 +88,9 @@ export function makeSampleData(): AppData {
         id: 'l-sample-1',
         date: addDays(today, -13),
         kind: 'note',
-        text: 'داده نمونه بارگذاری شد؛ سیارهٔ تو سفرش را آغاز کرد',
+        text: lang === 'en' ? 'Sample data loaded; your planet started its journey' : 'داده نمونه بارگذاری شد؛ سیارهٔ تو سفرش را آغاز کرد',
       },
-      { id: 'l-sample-2', date: addDays(today, -4), kind: 'build', text: 'جنگل‌های نخستین در سیاره شکل گرفت' },
+      { id: 'l-sample-2', date: addDays(today, -4), kind: 'build', text: lang === 'en' ? 'First forests formed on the planet' : 'جنگل‌های نخستین در سیاره شکل گرفت' },
     ],
   };
   data.sampleActive = true;

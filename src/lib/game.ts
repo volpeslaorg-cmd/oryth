@@ -4,12 +4,24 @@ import type {
   BranchId,
   Category,
   Importance,
+  Lang,
   PlanetState,
   ResourceId,
   Resources,
 } from '../types';
-import { addDays, faNum, formatMinutes, todayKey } from './date';
+import { addDays, fmtMinutes, num, todayKey } from './date';
 import { hasResources, ZERO_RESOURCES } from './scoring';
+import { translate, type TKey } from './i18n';
+
+/* ---------- زبان داده‌ها ---------- */
+
+export function langOf(data: AppData): Lang {
+  return data.prefs?.language === 'en' ? 'en' : 'fa';
+}
+
+function joinList(items: string[], lang: Lang): string {
+  return items.join(lang === 'en' ? ', ' : '، ');
+}
 
 /* ---------- چهار منبع اصلی ---------- */
 
@@ -17,21 +29,44 @@ export interface ResourceInfo {
   id: ResourceId;
   name: string;
   icon: string;
+  /** نام آیکون برداری */
+  iconName: string;
   color: string;
   hint: string;
 }
 
 export const RESOURCES: ResourceInfo[] = [
-  { id: 'knowledge', name: 'دانش', icon: '✦', color: '#5aa9ff', hint: 'یادگیری و دانستن' },
-  { id: 'life', name: 'زندگی', icon: '❀', color: '#ff7eb6', hint: 'کارهای سازنده و معنادار' },
-  { id: 'energy', name: 'انرژی', icon: '⚡', color: '#ffc857', hint: 'تلاش، نظم و پیوستگی' },
-  { id: 'matter', name: 'ماده', icon: '◆', color: '#7be0a8', hint: 'منبع ساخت‌وساز سیاره' },
+  { id: 'knowledge', name: 'دانش', icon: '✦', iconName: 'book', color: '#5aa9ff', hint: 'یادگیری و دانستن' },
+  { id: 'life', name: 'زندگی', icon: '❀', iconName: 'heart', color: '#ff7eb6', hint: 'کارهای سازنده و معنادار' },
+  { id: 'energy', name: 'انرژی', icon: '⚡', iconName: 'bolt', color: '#ffc857', hint: 'تلاش، نظم و پیوستگی' },
+  { id: 'matter', name: 'ماده', icon: '◆', iconName: 'cube', color: '#7be0a8', hint: 'منبع ساخت‌وساز سیاره' },
 ];
 
 export const RESOURCE_IDS: ResourceId[] = ['knowledge', 'life', 'energy', 'matter'];
 
 export function resourceInfo(id: ResourceId): ResourceInfo {
   return RESOURCES.find((r) => r.id === id) ?? RESOURCES[0];
+}
+
+export function resourceName(id: ResourceId, lang: Lang): string {
+  return translate(lang, `res.${id}` as TKey);
+}
+
+export function resourceHint(id: ResourceId, lang: Lang): string {
+  return translate(lang, `res.${id}.hint` as TKey);
+}
+
+export function resourceBalanceText(resources: Resources, lang: Lang): string {
+  return RESOURCE_IDS.map((id) => `${resourceName(id, lang)} ${num(resources[id], lang)}`).join(' · ');
+}
+
+export function resourcesFromPartial(p: Partial<Resources>): Resources {
+  return {
+    knowledge: p.knowledge ?? 0,
+    life: p.life ?? 0,
+    energy: p.energy ?? 0,
+    matter: p.matter ?? 0,
+  };
 }
 
 /* ---------- شش دستهٔ اصلی ---------- */
@@ -91,6 +126,17 @@ export function categoryOf(data: AppData, id: string): Category {
   return allCategories(data).find((c) => c.id === id) ?? CATEGORIES[0];
 }
 
+/** نام دسته با توجه به زبان؛ دسته‌های اصلی ترجمه می‌شوند و دسته‌های دلخواه نام خود کاربر را دارند. */
+export function catName(cat: Category | string, lang: Lang): string {
+  if (typeof cat === 'string') {
+    const builtin = CATEGORIES.find((c) => c.id === cat);
+    if (builtin) return translate(lang, `cat.${builtin.id}` as TKey);
+    return cat;
+  }
+  if (!cat.custom) return translate(lang, `cat.${cat.id}` as TKey);
+  return cat.name;
+}
+
 export function makeCustomCategory(name: string, index: number): Category {
   const slug = `custom-${Date.now().toString(36)}-${index}`;
   return {
@@ -110,6 +156,10 @@ export const IMPORTANCE_LABELS: Record<Importance, string> = {
   4: 'زیاد',
   5: 'خیلی زیاد',
 };
+
+export function importanceLabel(n: Importance, lang: Lang): string {
+  return translate(lang, `imp.${n}` as TKey);
+}
 
 /* ---------- سطح ---------- */
 
@@ -138,19 +188,16 @@ export function levelInfo(totalXp: number): LevelInfo {
 
 /* ---------- شاخه‌های توسعه ---------- */
 
-export type DevEffect = '0' | '1' | '2' | '3' | '4';
-
 export interface BranchInfo {
   id: BranchId;
   name: string;
   icon: string;
+  /** نام آیکون برداری */
+  iconName: string;
   color: string;
   description: string;
-  /** هزینهٔ پایه هر سطح */
   baseCost: Resources;
-  /** نام سازه‌ها/دستاورد هر سطح (۱ تا ۸) */
   levels: string[];
-  /** توضیح کوتاه هر سطح */
   effects: string[];
 }
 
@@ -161,6 +208,7 @@ export const BRANCHES: BranchInfo[] = [
     id: 'nature',
     name: 'طبیعت',
     icon: '🌿',
+    iconName: 'leaf',
     color: '#52d98a',
     description: 'پوشش گیاهی، اکوسیستم‌ها، جنگل‌ها و آب‌ها',
     baseCost: { knowledge: 4, life: 8, energy: 5, matter: 8 },
@@ -180,6 +228,7 @@ export const BRANCHES: BranchInfo[] = [
     id: 'science',
     name: 'علم',
     icon: '🔬',
+    iconName: 'flask',
     color: '#4db8ff',
     description: 'مراکز پژوهش، آزمایشگاه‌ها و فناوری‌های پیشرفته',
     baseCost: { knowledge: 8, life: 3, energy: 6, matter: 6 },
@@ -199,6 +248,7 @@ export const BRANCHES: BranchInfo[] = [
     id: 'infrastructure',
     name: 'زیرساخت',
     icon: '🏙️',
+    iconName: 'building',
     color: '#ffb454',
     description: 'شهرها، ساختمان‌ها، انرژی و حمل‌ونقل',
     baseCost: { knowledge: 3, life: 4, energy: 8, matter: 10 },
@@ -218,6 +268,7 @@ export const BRANCHES: BranchInfo[] = [
     id: 'exploration',
     name: 'کاوش',
     icon: '🚀',
+    iconName: 'compass',
     color: '#b78bff',
     description: 'سرزمین‌های تازه، رصدخانه‌ها و سفر فضایی',
     baseCost: { knowledge: 7, life: 3, energy: 7, matter: 8 },
@@ -230,12 +281,34 @@ export const BRANCHES: BranchInfo[] = [
       'پایگاه دوردست',
       'ارسال کاوشگر',
       'زندگی در مدار',
-      'سفر میان ستارگان'],
+      'سفر میان ستارگان',
+    ],
   },
 ];
 
 export function branchInfo(id: BranchId): BranchInfo {
   return BRANCHES.find((b) => b.id === id) ?? BRANCHES[0];
+}
+
+export function branchName(id: BranchId, lang: Lang): string {
+  return translate(lang, `br.${id}.name` as TKey);
+}
+
+export function branchDesc(id: BranchId, lang: Lang): string {
+  return translate(lang, `br.${id}.desc` as TKey);
+}
+
+/** نام سازهٔ سطح (index از ۰ تا ۷) */
+export function branchLevelName(id: BranchId, index: number, lang: Lang): string {
+  return translate(lang, `br.${id}.l${index + 1}` as TKey);
+}
+
+export function branchEffect(id: BranchId, index: number, lang: Lang): string {
+  return translate(lang, `br.${id}.e${index + 1}` as TKey);
+}
+
+export function branchLevelNameByLevel(id: BranchId, level: number, lang: Lang): string {
+  return branchLevelName(id, Math.max(0, Math.min(MAX_BRANCH_LEVEL - 1, level - 1)), lang);
 }
 
 /** هزینهٔ رسیدن به سطح level (۱ تا ۸) در یک شاخه. */
@@ -250,7 +323,7 @@ export function upgradeCost(branch: BranchId, level: number): Resources {
   };
 }
 
-/** کمینهٔ مرحلهٔ تمدن برای ارتقای یک شاخه به سطح داده‌شده. */
+/** کمینهٔ سطح توسعهٔ سیاره برای ارتقای یک شاخه به سطح داده‌شده. */
 export function requiredStageFor(branch: BranchId, level: number): number {
   if (level <= 2) return 1;
   if (level <= 4) return 2;
@@ -267,19 +340,34 @@ export interface UpgradeCheck {
   maxed: boolean;
 }
 
-export function checkUpgrade(planet: PlanetState, branch: BranchId, stageIndex: number): UpgradeCheck {
+export function checkUpgrade(planet: PlanetState, branch: BranchId, stageIndex: number, lang: Lang = 'fa'): UpgradeCheck {
   const current = planet.dev[branch];
   const nextLevel = current + 1;
   const cost = upgradeCost(branch, nextLevel);
   if (current >= MAX_BRANCH_LEVEL) {
-    return { ok: false, reason: 'این شاخه به بالاترین سطح رسیده است.', cost: ZERO_RESOURCES, nextLevel: current, maxed: true };
+    return { ok: false, reason: translate(lang, 'dev.reason.maxed'), cost: ZERO_RESOURCES, nextLevel: current, maxed: true };
   }
   const needStage = requiredStageFor(branch, nextLevel);
   if (stageIndex < needStage) {
-    return { ok: false, reason: `برای سطح ${faNum(nextLevel)} به مرحلهٔ ${faNum(needStage)} تمدن نیاز است.`, cost, nextLevel, maxed: false };
+    const req = STAGES.find((s) => s.index === needStage) ?? STAGES[0];
+    const parts: string[] = [];
+    if (req.minXp > 0) parts.push(translate(lang, 'dev.needXp', { n: num(req.minXp, lang) }));
+    if (req.minDev > 0) parts.push(translate(lang, 'dev.needDev', { n: num(req.minDev, lang) }));
+    if (req.need) {
+      for (const [bid, lv] of Object.entries(req.need) as [BranchId, number][]) {
+        parts.push(translate(lang, 'dev.needBranch', { n: num(lv, lang), branch: branchName(bid, lang) }));
+      }
+    }
+    return {
+      ok: false,
+      reason: translate(lang, 'dev.reason.stage', { list: joinList(parts, lang) }),
+      cost,
+      nextLevel,
+      maxed: false,
+    };
   }
   if (!hasResources(planet.resources, cost)) {
-    return { ok: false, reason: 'منابع کافی نداری.', cost, nextLevel, maxed: false };
+    return { ok: false, reason: translate(lang, 'dev.reason.resources'), cost, nextLevel, maxed: false };
   }
   return { ok: true, cost, nextLevel, maxed: false };
 }
@@ -288,74 +376,87 @@ export function totalDev(planet: PlanetState): number {
   return BRANCHES.reduce((s, b) => s + planet.dev[b.id], 0);
 }
 
-/* ---------- مراحل تکامل تمدن ---------- */
+/* ---------- رشد درونی سیاره ----------
+   سطوح رشد درونی (۰ تا ۵) فقط برای گating و منطق برنامه است
+   و نام یا برچسب داستانی در رابط کاربری نشان داده نمی‌شود. */
 
-export interface Stage {
+export interface GrowthTier {
   index: number;
-  name: string;
-  title: string;
-  description: string;
   minXp: number;
   minDev: number;
-  /** نیازهای اختصاصی هر شاخه */
   need?: Partial<Record<BranchId, number>>;
-  unlocks: string[];
 }
 
-export const STAGES: Stage[] = [
-  {
-    index: 1,
-    name: 'سیارهٔ خفته',
-    title: 'سکوتی سنگی',
-    description: 'جهانی سرد و آرام. نخستین کارهای تو گرما و نور را به آن می‌آورند.',
-    minXp: 0,
-    minDev: 0,
-    unlocks: ['ثبت فعالیت', 'ساخت نخستین سازه‌ها'],
-  },
-  {
-    index: 2,
-    name: 'بیداری',
-    title: 'نخستین نشانه‌های حیات',
-    description: 'سطح سیاره گرم شده و نخستین لکه‌های سبز و سازه‌ها پدید آمده‌اند.',
-    minXp: 200,
-    minDev: 2,
-    unlocks: ['سازه‌های سطح ۲', 'جنگل‌ها و رودخانه‌ها', 'مأموریت‌های سیاره‌ای تازه'],
-  },
-  {
-    index: 3,
-    name: 'جهان در حال رشد',
-    title: 'شهرها و جنگل‌ها',
-    description: 'زندگی در سیاره گسترده شده است؛ شهرها روشن می‌شوند و ابرها می‌بارند.',
-    minXp: 600,
-    minDev: 6,
-    need: { nature: 2 },
-    unlocks: ['سازه‌های سطح ۴', 'چراغ‌های شهر در شب', 'رصدخانه‌ها'],
-  },
-  {
-    index: 4,
-    name: 'تمدن پیشرفته',
-    title: 'دانش، شهر و شبکه',
-    description: 'جامعه‌ای سازمان‌یافته با پژوهش، راه و انرژی پایدار شکل گرفته است.',
-    minXp: 1500,
-    minDev: 14,
-    need: { science: 3, infrastructure: 3 },
-    unlocks: ['سازه‌های سطح ۶', 'فناوری پیشرفته', 'پایگاه‌های قطب'],
-  },
-  {
-    index: 5,
-    name: 'تمدن فضایی',
-    title: 'فراتر از آسمان',
-    description: 'این جهان اکنون به ستاره‌ها می‌رسد؛ آینهٔ تلاش و کنجکاوی توست.',
-    minXp: 3000,
-    minDev: 26,
-    need: { exploration: 4 },
-    unlocks: ['ایستگاه فضایی', 'ناوگان ستاره‌ای', 'کاوشگر منظومه'],
-  },
+const GROWTH_TIERS: GrowthTier[] = [
+  { index: 1, minXp: 0, minDev: 0 },
+  { index: 2, minXp: 200, minDev: 2 },
+  { index: 3, minXp: 600, minDev: 6, need: { nature: 2 } },
+  { index: 4, minXp: 1500, minDev: 14, need: { science: 3, infrastructure: 3 } },
+  { index: 5, minXp: 3000, minDev: 26, need: { exploration: 4 } },
 ];
+
+/** سازگاری با کدهای قبلی؛ محتوای داستانی در رابط کاربری نمایش داده نمی‌شود. */
+export interface Stage {
+  index: number;
+  minXp: number;
+  minDev: number;
+  need?: Partial<Record<BranchId, number>>;
+}
+
+export const STAGES: Stage[] = GROWTH_TIERS;
+
+export interface GrowthGap {
+  xp: number;
+  dev: number;
+  branches: { id: BranchId; need: number }[];
+}
+
+export function growthGap(planet: PlanetState, target: Stage): GrowthGap {
+  const dev = totalDev(planet);
+  const gap: GrowthGap = {
+    xp: Math.max(0, target.minXp - planet.totalXp),
+    dev: Math.max(0, target.minDev - dev),
+    branches: [],
+  };
+  if (target.need) {
+    for (const [bid, lv] of Object.entries(target.need) as [BranchId, number][]) {
+      if (planet.dev[bid] < lv) gap.branches.push({ id: bid, need: lv });
+    }
+  }
+  return gap;
+}
+
+/** بخش‌های لازم برای رسیدن به سطح رشد داده‌شده، به زبان کاربر */
+export function stageNeedsText(stageIndex: number, lang: Lang): string[] {
+  const tier = STAGES.find((s) => s.index === stageIndex) ?? STAGES[0];
+  const parts: string[] = [];
+  if (tier.minXp > 0) parts.push(translate(lang, 'dev.needXp', { n: num(tier.minXp, lang) }));
+  if (tier.minDev > 0) parts.push(translate(lang, 'dev.needDev', { n: num(tier.minDev, lang) }));
+  if (tier.need) {
+    for (const [bid, lv] of Object.entries(tier.need) as [BranchId, number][]) {
+      parts.push(translate(lang, 'dev.needBranch', { n: num(lv, lang), branch: branchName(bid, lang) }));
+    }
+  }
+  return parts;
+}
+
+export function gapText(gap: GrowthGap, lang: Lang): string[] {
+  const parts: string[] = [];
+  if (gap.xp > 0) parts.push(translate(lang, 'dev.needXp', { n: num(gap.xp, lang) }));
+  if (gap.dev > 0) parts.push(translate(lang, 'dev.needDev', { n: num(gap.dev, lang) }));
+  for (const b of gap.branches) {
+    parts.push(translate(lang, 'dev.needBranch', { n: num(b.need, lang), branch: branchName(b.id, lang) }));
+  }
+  return parts;
+}
+
+export function formatGap(gap: GrowthGap, lang: Lang): string {
+  return joinList(gapText(gap, lang), lang);
+}
 
 export interface StageStatus {
   stage: Stage;
-  /** پیشرفت ۰ تا ۱ به سمت مرحلهٔ بعد */
+  /** پیشرفت ۰ تا ۱ به سمت سطح رشد بعد */
   progress: number;
   next: Stage | null;
   missing: string[];
@@ -367,25 +468,21 @@ export function stageOf(planet: PlanetState): StageStatus {
     if (meetsStage(planet, s)) current = s;
   }
   const next = STAGES[current.index] ?? null;
-  const missing: string[] = [];
   let progress = 1;
+  let missing: string[] = [];
   if (next) {
     const dev = totalDev(planet);
     const parts: number[] = [
       Math.min(1, planet.totalXp / next.minXp),
       Math.min(1, dev / next.minDev),
     ];
-    if (planet.totalXp < next.minXp) missing.push(`${faNum(next.minXp - planet.totalXp)} XP بیشتر`);
-    if (dev < next.minDev) missing.push(`${faNum(next.minDev - dev)} سطح توسعه`);
     if (next.need) {
       for (const [bid, lv] of Object.entries(next.need) as [BranchId, number][]) {
         parts.push(Math.min(1, planet.dev[bid] / lv));
-        if (planet.dev[bid] < lv) {
-          missing.push(`سطح ${faNum(lv)} ${branchInfo(bid).name}`);
-        }
       }
     }
     progress = Math.min(...parts);
+    missing = gapText(growthGap(planet, next), 'fa');
   }
   return { stage: current, progress, next, missing };
 }
@@ -420,7 +517,6 @@ export type DailyMissionType = 'minutes' | 'count' | 'category' | 'importance' |
 export interface DailyMissionTemplate {
   id: string;
   icon: string;
-  title: string;
   type: DailyMissionType;
   target: number;
   category?: string;
@@ -428,21 +524,24 @@ export interface DailyMissionTemplate {
 }
 
 const DAILY_TEMPLATES: DailyMissionTemplate[] = [
-  { id: 'min30', icon: '⏱️', title: 'نیم‌ساعت حرکت', type: 'minutes', target: 30, reward: { xp: 30, resources: { energy: 4, life: 2 } } },
-  { id: 'min60', icon: '🌠', title: 'یک ساعت برای خودت', type: 'minutes', target: 60, reward: { xp: 45, resources: { energy: 5, life: 3 } } },
-  { id: 'count3', icon: '🧭', title: 'سه قدم در روز', type: 'count', target: 3, reward: { xp: 30, resources: { life: 3, matter: 3 } } },
-  { id: 'learn1', icon: '📚', title: 'یک درس تازه', type: 'category', target: 1, category: 'learn', reward: { xp: 25, resources: { knowledge: 5 } } },
-  { id: 'kind1', icon: '🤝', title: 'دست مهربان', type: 'category', target: 1, category: 'kindness', reward: { xp: 25, resources: { life: 5 } } },
-  { id: 'health1', icon: '🏃', title: 'به بدن برس', type: 'category', target: 1, category: 'health', reward: { xp: 25, resources: { energy: 5 } } },
-  { id: 'art1', icon: '🎨', title: 'جرقهٔ خلاقیت', type: 'category', target: 1, category: 'art', reward: { xp: 25, resources: { life: 2, knowledge: 3 } } },
-  { id: 'env1', icon: '🌿', title: 'مهربانی با زمین', type: 'category', target: 1, category: 'environment', reward: { xp: 25, resources: { matter: 5 } } },
-  { id: 'resp1', icon: '🛠️', title: 'یک قدم سازنده', type: 'category', target: 1, category: 'responsibility', reward: { xp: 25, resources: { matter: 3, energy: 2 } } },
-  { id: 'important', icon: '💎', title: 'کار مهم', type: 'importance', target: 1, reward: { xp: 35, resources: { knowledge: 2, life: 2, energy: 2, matter: 2 } } },
+  { id: 'min30', icon: 'clock', type: 'minutes', target: 30, reward: { xp: 30, resources: { energy: 4, life: 2 } } },
+  { id: 'min60', icon: 'star', type: 'minutes', target: 60, reward: { xp: 45, resources: { energy: 5, life: 3 } } },
+  { id: 'count3', icon: 'route', type: 'count', target: 3, reward: { xp: 30, resources: { life: 3, matter: 3 } } },
+  { id: 'learn1', icon: 'category', type: 'category', target: 1, category: 'learn', reward: { xp: 25, resources: { knowledge: 5 } } },
+  { id: 'kind1', icon: 'category', type: 'category', target: 1, category: 'kindness', reward: { xp: 25, resources: { life: 5 } } },
+  { id: 'health1', icon: 'category', type: 'category', target: 1, category: 'health', reward: { xp: 25, resources: { energy: 5 } } },
+  { id: 'art1', icon: 'category', type: 'category', target: 1, category: 'art', reward: { xp: 25, resources: { life: 2, knowledge: 3 } } },
+  { id: 'env1', icon: 'category', type: 'category', target: 1, category: 'environment', reward: { xp: 25, resources: { matter: 5 } } },
+  { id: 'resp1', icon: 'category', type: 'category', target: 1, category: 'responsibility', reward: { xp: 25, resources: { matter: 3, energy: 2 } } },
+  { id: 'important', icon: 'diamond', type: 'importance', target: 1, reward: { xp: 35, resources: { knowledge: 2, life: 2, energy: 2, matter: 2 } } },
 ];
 
 export interface Mission {
   key: string;
+  /** نام آیکون برداری */
   icon: string;
+  /** اگر icon == 'category' باشد، شناسهٔ دسته اینجاست */
+  category?: string;
   title: string;
   description: string;
   progress: number;
@@ -463,6 +562,7 @@ function seedOf(text: string): number {
 }
 
 export function dailyMissions(data: AppData, date: string): Mission[] {
+  const lang = langOf(data);
   const acts = data.activities.filter((a) => a.date === date && a.completed);
   const seed = seedOf(date);
   const pool = [...DAILY_TEMPLATES];
@@ -484,8 +584,9 @@ export function dailyMissions(data: AppData, date: string): Mission[] {
     return {
       key,
       icon: tpl.icon,
-      title: tpl.title,
-      description: missionDescription(tpl, data),
+      category: tpl.type === 'category' ? tpl.category : undefined,
+      title: translate(lang, `mt.${tpl.id}.title` as TKey),
+      description: missionDescription(tpl, lang),
       progress: p,
       target: tpl.target,
       done: progress >= tpl.target,
@@ -496,11 +597,14 @@ export function dailyMissions(data: AppData, date: string): Mission[] {
   });
 }
 
-function missionDescription(tpl: DailyMissionTemplate, data: AppData): string {
-  if (tpl.type === 'minutes') return `دست‌کم ${faNum(tpl.target)} دقیقه فعالیت کامل ثبت کن.`;
-  if (tpl.type === 'count') return `${faNum(tpl.target)} فعالیت کامل در روز ثبت کن.`;
-  if (tpl.type === 'category') return `یک فعالیت کامل در دستهٔ «${categoryOf(data, tpl.category ?? '').name}» ثبت کن.`;
-  return 'یک فعالیت مهم (اهمیت ۴ یا ۵) کامل ثبت کن.';
+function missionDescription(tpl: DailyMissionTemplate, lang: Lang): string {
+  if (tpl.type === 'minutes') return translate(lang, 'md.minutes', { target: num(tpl.target, lang) });
+  if (tpl.type === 'count') return translate(lang, 'md.count', { target: num(tpl.target, lang) });
+  if (tpl.type === 'category') {
+    const name = CATEGORIES.find((c) => c.id === tpl.category);
+    return translate(lang, 'md.category', { name: name ? catName(name, lang) : '' });
+  }
+  return translate(lang, 'md.importance');
 }
 
 export function personalMissionProgress(data: AppData, id: string): number {
@@ -519,13 +623,14 @@ export function personalMissionProgress(data: AppData, id: string): number {
 }
 
 export function personalMissions(data: AppData): Mission[] {
+  const lang = langOf(data);
   return data.personalMissions.map((m) => {
     const progress = personalMissionProgress(data, m.id);
     return {
       key: `personal|${m.id}`,
-      icon: '🎯',
+      icon: 'target',
       title: m.title,
-      description: m.description || 'هدف شخصی تو',
+      description: m.description || translate(lang, 'm.personalDefault'),
       progress,
       target: m.target,
       done: progress >= m.target,
@@ -542,8 +647,8 @@ export function personalReward(target: number, metric: 'count' | 'minutes'): Rew
   return { xp, resources: { knowledge: 3, life: 3, energy: 3, matter: 3 } };
 }
 
-/** مأموریت‌های سیاره‌ای: هدف‌های بعدی توسعه که مستقیم به تمدن کمک می‌کنند. */
-export function planetaryMissions(planet: PlanetState): Mission[] {
+/** مأموریت‌های سیاره‌ای: هدف‌های بعدی توسعه که مستقیم به رشد سیاره کمک می‌کنند. */
+export function planetaryMissions(planet: PlanetState, lang: Lang = 'fa'): Mission[] {
   const list: Mission[] = [];
   for (const b of BRANCHES) {
     const cur = planet.dev[b.id];
@@ -552,9 +657,12 @@ export function planetaryMissions(planet: PlanetState): Mission[] {
     const key = `planet|${b.id}|${target}`;
     list.push({
       key,
-      icon: b.icon,
-      title: `${b.name} را به سطح ${faNum(target)} برسان`,
-      description: `سازهٔ «${b.levels[target - 1]}» را در شاخهٔ ${b.name} بساز.`,
+      icon: b.iconName,
+      title: translate(lang, 'm.planet.title', { branch: branchName(b.id, lang), n: num(target, lang) }),
+      description: translate(lang, 'm.planet.desc', {
+        branch: branchName(b.id, lang),
+        structure: branchLevelName(b.id, target - 1, lang),
+      }),
       progress: cur,
       target,
       done: true,
@@ -634,10 +742,17 @@ export function lastNDates(today: string, n: number): string[] {
   return out;
 }
 
-/** خلاصهٔ کوتاه وضعیت سیاره برای نمایش */
-export function stageProgressText(status: StageStatus): string {
-  if (!status.next) return 'به بالاترین مرحله رسیده‌ای';
-  return status.missing.length > 0 ? `برای «${status.next.name}»: ${status.missing.join('، ')}` : 'آمادهٔ مرحلهٔ بعد';
+/** متن پیشرفت رشد سیاره (بدون برچسب داستانی) */
+export function growthProgressText(status: StageStatus, lang: Lang = 'fa'): string {
+  if (!status.next) return translate(lang, 'dev.allMaxed');
+  return translate(lang, 'dev.needMore', { list: status.missing.join(lang === 'en' ? ', ' : '، ') });
 }
 
-export { formatMinutes };
+/** آخرین فعالیت‌های ثبت‌شده */
+export function recentActivities(activities: Activity[], limit = 4): Activity[] {
+  return [...activities]
+    .sort((a, b) => (b.date + (b.startTime ?? '99:99') + b.createdAt).localeCompare(a.date + (a.startTime ?? '99:99') + a.createdAt))
+    .slice(0, limit);
+}
+
+export { fmtMinutes };

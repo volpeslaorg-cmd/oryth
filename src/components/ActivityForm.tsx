@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Activity, Importance, TimeMode } from '../types';
 import { useApp } from '../state';
-import { categoryOf, IMPORTANCE_LABELS } from '../lib/game';
+import { catName, categoryOf, importanceLabel } from '../lib/game';
 import { effectiveMinutes, scoreActivity } from '../lib/scoring';
-import { faClock, faNum, minutesBetween, todayKey } from '../lib/date';
+import { clockText, minutesBetween, num, todayKey } from '../lib/date';
 import { parseActivityText } from '../lib/ai';
+import { useT } from '../lib/useT';
+import type { TKey } from '../lib/i18n';
 import Sheet from './Sheet';
 import CategoryIcon from './CategoryIcon';
+import Icon from './Icon';
 import { RewardPills } from './Common';
 
 interface Props {
@@ -19,8 +22,15 @@ interface Props {
 
 const IMPORTANCE_OPTIONS: Importance[] = [1, 2, 3, 4, 5];
 
+const TIME_MODES: { id: TimeMode; key: TKey }[] = [
+  { id: 'none', key: 'af.mode.none' },
+  { id: 'manual', key: 'af.mode.manual' },
+  { id: 'timer', key: 'af.mode.timer' },
+];
+
 export default function ActivityForm({ open, onClose, editing, defaultDate, defaultAiOpen }: Props) {
   const app = useApp();
+  const { t, lang } = useT();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('learn');
   const [date, setDate] = useState(todayKey());
@@ -103,7 +113,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
   const applyAi = () => {
     if (!aiText.trim()) {
-      app.notify('اول بنویس چه کاری انجام دادی.');
+      app.notify(t('cs.needText'));
       return;
     }
     const draft = parseActivityText(aiText, app.data);
@@ -118,17 +128,17 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     setImportance(draft.importance);
     setAiAssisted(true);
     setAiOpen(false);
-    app.notify('پیش‌نویس آماده شد. بازبینی کن و ذخیره کن.');
+    app.notify(t('af.aiReady'));
   };
 
   const save = () => {
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      app.notify('عنوان فعالیت را بنویس.');
+      app.notify(t('af.needTitle'));
       return;
     }
     if (timeMode === 'manual' && (!startTime || !endTime)) {
-      app.notify('ساعت شروع و پایان را کامل کن یا حالت زمان را عوض کن.');
+      app.notify(t('af.needTimes'));
       return;
     }
     const input = {
@@ -146,10 +156,10 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     };
     if (editing) {
       app.updateActivity(editing.id, input);
-      app.notify('فعالیت ویرایش شد و پاداش‌ها دوباره حساب شد.');
+      app.notify(t('act.updated'));
     } else {
       app.addActivity(input);
-      app.notify(completed ? `ثبت شد! +${faNum(preview.xp)} XP` : 'فعالیت برنامه‌ریزی شد.');
+      app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
     }
     onClose();
   };
@@ -160,9 +170,9 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       setCategory(id);
       setNewCat('');
       setShowNewCat(false);
-      app.notify('دستهٔ تازه ساخته شد.');
+      app.notify(t('af.catCreated'));
     } else if (newCat.trim()) {
-      app.notify('این دسته از قبل وجود دارد.');
+      app.notify(t('af.catExists'));
     }
   };
 
@@ -171,35 +181,36 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   return (
     <Sheet
       open={open}
-      title={editing ? 'ویرایش فعالیت' : 'ثبت فعالیت'}
+      title={editing ? t('af.titleEdit') : t('af.titleNew')}
       onClose={onClose}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            انصراف
+            {t('c.cancel')}
           </button>
           <button type="button" className="btn btn-primary" onClick={save}>
-            {editing ? 'ذخیرهٔ تغییرات' : 'ثبت فعالیت'}
+            {editing ? t('c.saveChanges') : t('af.titleNew')}
           </button>
         </>
       }
     >
       {!editing && (
         <div className="card card-tight" style={{ padding: 11 }}>
-          <button type="button" className="link-btn" onClick={() => setAiOpen((v) => !v)}>
-            ✨ {aiOpen ? 'بستن ثبت با همراه' : 'ثبت سریع با همراه هوشمند'}
+          <button type="button" className="link-btn row" style={{ gap: 6 }} onClick={() => setAiOpen((v) => !v)}>
+            <Icon name="sparkles" size={15} />
+            {aiOpen ? t('af.aiClose') : t('af.aiOpen')}
           </button>
           {aiOpen && (
             <div className="field" style={{ marginTop: 9 }}>
               <textarea
                 className="textarea"
                 style={{ minHeight: 62 }}
-                placeholder="مثال: امروز ۴۵ دقیقه کتاب خواندم"
+                placeholder={t('af.aiPlaceholder')}
                 value={aiText}
                 onChange={(e) => setAiText(e.target.value)}
               />
               <button type="button" className="btn btn-sm btn-primary" onClick={applyAi}>
-                تحلیل متن و پر کردن فرم
+                {t('af.aiApply')}
               </button>
             </div>
           )}
@@ -208,20 +219,20 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       <div className="field">
         <label className="field-label" htmlFor="act-title">
-          عنوان
+          {t('af.fieldTitle')}
         </label>
         <input
           id="act-title"
           className="input"
           value={title}
           maxLength={80}
-          placeholder="چه کاری انجام دادی؟"
+          placeholder={t('af.titlePlaceholder')}
           onChange={(e) => setTitle(e.target.value)}
         />
       </div>
 
       <div className="field">
-        <span className="field-label">دسته</span>
+        <span className="field-label">{t('af.fieldCategory')}</span>
         <div className="chip-row">
           {activeCats.map((c) => (
             <button
@@ -230,12 +241,12 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
               className={category === c.id ? 'chip active' : 'chip'}
               onClick={() => setCategory(c.id)}
             >
-              <span><CategoryIcon categoryId={c.id} color={c.color} /></span>
-              {c.name}
+              <span><CategoryIcon categoryId={c.id} color={c.color} size={15} /></span>
+              {catName(c, lang)}
             </button>
           ))}
           <button type="button" className="chip" onClick={() => setShowNewCat((v) => !v)}>
-            + دستهٔ تازه
+            {t('af.newCategory')}
           </button>
         </div>
         {showNewCat && (
@@ -244,11 +255,11 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
               className="input grow"
               value={newCat}
               maxLength={30}
-              placeholder="نام دستهٔ دلخواه"
+              placeholder={t('af.newCategoryPlaceholder')}
               onChange={(e) => setNewCat(e.target.value)}
             />
             <button type="button" className="btn btn-sm" onClick={createCategory}>
-              بساز
+              {t('af.create')}
             </button>
           </div>
         )}
@@ -257,16 +268,16 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       <div className="two-col">
         <div className="field">
           <label className="field-label" htmlFor="act-date">
-            تاریخ
+            {t('af.fieldDate')}
           </label>
           <input id="act-date" type="date" className="input ltr" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="field">
-          <span className="field-label">اهمیت</span>
+          <span className="field-label">{t('af.fieldImportance')}</span>
           <select className="select" value={importance} onChange={(e) => setImportance(Number(e.target.value) as Importance)}>
             {IMPORTANCE_OPTIONS.map((n) => (
               <option key={n} value={n}>
-                {IMPORTANCE_LABELS[n]}
+                {importanceLabel(n, lang)}
               </option>
             ))}
           </select>
@@ -274,27 +285,21 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       </div>
 
       <div className="field">
-        <span className="field-label">زمان (اختیاری)</span>
-        <div className="segmented" role="tablist" aria-label="حالت زمان">
-          {(
-            [
-              ['none', 'بدون زمان'],
-              ['manual', 'ساعت دستی'],
-              ['timer', 'تایمر'],
-            ] as [TimeMode, string][]
-          ).map(([id, label]) => (
+        <span className="field-label">{t('af.fieldTime')}</span>
+        <div className="segmented" role="tablist" aria-label={t('af.timeAria')}>
+          {TIME_MODES.map((mode) => (
             <button
-              key={id}
+              key={mode.id}
               type="button"
               role="tab"
-              aria-selected={timeMode === id}
-              className={timeMode === id ? 'seg active' : 'seg'}
+              aria-selected={timeMode === mode.id}
+              className={timeMode === mode.id ? 'seg active' : 'seg'}
               onClick={() => {
-                setTimeMode(id);
-                if (id !== 'timer') setTimerRunning(false);
+                setTimeMode(mode.id);
+                if (mode.id !== 'timer') setTimerRunning(false);
               }}
             >
-              {label}
+              {t(mode.key)}
             </button>
           ))}
         </div>
@@ -303,26 +308,30 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
           <div className="two-col" style={{ marginTop: 6 }}>
             <div className="field">
               <label className="field-label" htmlFor="act-start">
-                شروع
+                {t('af.start')}
               </label>
               <input id="act-start" type="time" className="input ltr" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             </div>
             <div className="field">
               <label className="field-label" htmlFor="act-end">
-                پایان
+                {t('af.end')}
               </label>
               <input id="act-end" type="time" className="input ltr" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
-            {startTime && endTime && <p className="small muted" style={{ gridColumn: '1 / -1' }}>مدت: {faNum(minutes)} دقیقه</p>}
+            {startTime && endTime && (
+              <p className="small muted" style={{ gridColumn: '1 / -1' }}>
+                {t('af.duration', { m: num(minutes, lang) })}
+              </p>
+            )}
           </div>
         )}
 
         {timeMode === 'timer' && (
           <div className="card card-tight" style={{ marginTop: 6, textAlign: 'center' }}>
-            <div className="timer-display">{faClock(timerSeconds + timerMinutes * 60)}</div>
+            <div className="timer-display">{clockText(timerSeconds + timerMinutes * 60, lang)}</div>
             <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
               <button type="button" className="btn btn-sm" onClick={() => setTimerRunning((v) => !v)}>
-                {timerRunning ? 'توقف' : 'شروع'}
+                {timerRunning ? t('af.timerStop') : t('af.timerStart')}
               </button>
               <button
                 type="button"
@@ -333,11 +342,11 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
                   setTimerMinutes(0);
                 }}
               >
-                صفر
+                {t('af.timerReset')}
               </button>
             </div>
             <p className="tiny muted" style={{ marginTop: 6 }}>
-              زمان ثبت‌شده: {faNum(minutes)} دقیقه
+              {t('af.timerRecorded', { m: num(minutes, lang) })}
             </p>
           </div>
         )}
@@ -345,14 +354,14 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       <div className="field">
         <label className="field-label" htmlFor="act-note">
-          یادداشت
+          {t('af.fieldNote')}
         </label>
         <textarea
           id="act-note"
           className="textarea"
           style={{ minHeight: 62 }}
           maxLength={400}
-          placeholder="جزئیات دلخواه (اختیاری)"
+          placeholder={t('af.notePlaceholder')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -360,19 +369,19 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
 
       <label className="row" style={{ gap: 8, fontSize: 13 }}>
         <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} />
-        این فعالیت را انجام داده‌ام
+        {t('af.completed')}
       </label>
 
       <div className="reward-preview">
         {completed ? (
           minutes === 0 ? (
-            <span className="small muted">بدون زمان هم می‌شود ثبت کرد؛ پاداش با مدت پیش‌فرض ۱۵ دقیقه حساب می‌شود.</span>
+            <span className="small muted">{t('af.noTimeHint')}</span>
           ) : null
         ) : (
-          <span className="small muted">فعالیت ناتمام پاداشی ندارد.</span>
+          <span className="small muted">{t('af.pendingHint')}</span>
         )}
         <RewardPills xp={preview.xp} resources={preview.resources} />
-        <span className="tiny dim">محاسبه با موتور امتیازدهی · {faNum(effectiveMinutes(minutes))} دقیقه</span>
+        <span className="tiny dim">{t('af.engineHint', { m: num(effectiveMinutes(minutes), lang) })}</span>
       </div>
     </Sheet>
   );

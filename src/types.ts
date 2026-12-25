@@ -3,6 +3,11 @@ export type BranchId = 'nature' | 'science' | 'infrastructure' | 'exploration';
 export type Importance = 1 | 2 | 3 | 4 | 5;
 export type TimeMode = 'timer' | 'manual' | 'none';
 
+export type Lang = 'fa' | 'en';
+export type ThemeId = 'cosmic' | 'midnight';
+export type MotionPref = 'full' | 'reduced';
+export type QualityPref = 'auto' | 'high' | 'low';
+
 export type Resources = Record<ResourceId, number>;
 
 /** یک دستهٔ فعالیت. شش دستهٔ اصلی از پیش تعریف شده‌اند و کاربر می‌تواند دستهٔ دلخواه بسازد. */
@@ -39,7 +44,7 @@ export interface Activity {
   updatedAt?: string;
 }
 
-export type LogKind = 'level' | 'stage' | 'mission' | 'lesson' | 'note' | 'build' | 'story';
+export type LogKind = 'level' | 'mission' | 'lesson' | 'note' | 'build' | 'story';
 
 /** یک رویداد در تاریخچهٔ تکامل سیاره. */
 export interface PlanetLog {
@@ -99,6 +104,7 @@ export interface Story {
   title: string;
   body: string;
   date: string;
+  tags?: string[];
   createdAt: string;
   updatedAt?: string;
 }
@@ -112,12 +118,33 @@ export interface Memory {
   createdAt: string;
 }
 
+/**
+ * تنظیمات همراه هوشمند.
+ * - provider = local: دستیار محلی بدون اینترنت.
+ * - provider = openai با via = direct: کلید کاربر روی همین دستگاه می‌ماند و درخواست مستقیم به سرویس می‌رود.
+ * - provider = openai با via = proxy: فقط نشانی یک سرور واسط ذخیره می‌شود؛ کلید سرویس روی سرور می‌ماند.
+ */
 export interface AiSettings {
-  /** local = دستیار محلی بدون اینترنت؛ openai = سرویس سازگار با OpenAI */
   provider: 'local' | 'openai';
+  via: 'direct' | 'proxy';
   endpoint: string;
   apiKey: string;
   model: string;
+}
+
+export interface NotificationPrefs {
+  missionReminders: boolean;
+  dailySummary: boolean;
+  activityReminders: boolean;
+  events: boolean;
+}
+
+export interface Prefs {
+  language: Lang;
+  theme: ThemeId;
+  motion: MotionPref;
+  quality: QualityPref;
+  notifications: NotificationPrefs;
 }
 
 export interface AppData {
@@ -131,5 +158,6 @@ export interface AppData {
   stories: Story[];
   memories: Memory[];
   ai: AiSettings;
+  prefs: Prefs;
   sampleActive: boolean;
 }

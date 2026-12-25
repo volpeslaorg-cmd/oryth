@@ -1301,7 +1301,7 @@ input, textarea, select {
   border-radius: var(--r-md);
   background: linear-gradient(160deg, rgba(20, 36, 66, 0.6), rgba(9, 17, 34, 0.72));
   border: 1px solid var(--line);
-  text-align: right;
+  text-align: start;
   color: var(--text);
   transition: transform 0.14s, border-color 0.2s;
 }
@@ -1339,7 +1339,7 @@ input, textarea, select {
   border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
-  text-align: right;
+  text-align: start;
   color: var(--text);
   font-size: 13.5px;
 }
@@ -1358,7 +1358,7 @@ input, textarea, select {
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: rgba(10, 20, 40, 0.6);
-  text-align: right;
+  text-align: start;
   color: var(--text);
 }
 
@@ -1376,7 +1376,7 @@ input, textarea, select {
 
 .quiz-q { display: flex; flex-direction: column; gap: 7px; }
 .quiz-opt {
-  text-align: right;
+  text-align: start;
   padding: 9px 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -1482,3 +1482,214 @@ input, textarea, select {
   scrollbar-width: none;
 }
 .scroll-x::-webkit-scrollbar { display: none; }
+
+/* ============================================================
+   افزوده‌های نسخهٔ ۲٫۱ — آیکون‌ها، تنظیمات، دو زبان، پوسته‌ها
+   ============================================================ */
+
+/* پوستهٔ نیمه‌شب: تیره‌تر و کم‌نورتر */
+:root[data-theme='midnight'] {
+  --bg: #010309;
+  --bg-2: #04070f;
+  --panel: rgba(6, 11, 22, 0.84);
+  --panel-solid: #060c18;
+  --panel-2: rgba(10, 18, 34, 0.7);
+  --line: rgba(110, 150, 235, 0.11);
+  --line-strong: rgba(110, 165, 245, 0.26);
+  --text: #dfe9fb;
+  --muted: #8293b3;
+  --dim: #5a6985;
+}
+
+:root[data-theme='midnight'] body {
+  background-image:
+    radial-gradient(1100px 700px at 85% -12%, rgba(26, 70, 160, 0.2), transparent 62%),
+    radial-gradient(1000px 700px at 50% 115%, rgba(40, 30, 100, 0.16), transparent 62%),
+    radial-gradient(1.5px 1.5px at 68% 9%, rgba(220, 235, 255, 0.32), transparent 60%),
+    radial-gradient(1.5px 1.5px at 30% 58%, rgba(220, 235, 255, 0.22), transparent 60%);
+}
+
+/* حالت انیمیشن کم */
+:root[data-motion='reduced'] {
+  scroll-behavior: auto;
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.12s !important;
+}
+
+/* آیکون‌های برداری داخل دکمه‌ها و برچسب‌ها */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; }
+.mini-btn svg, .icon-back svg, .sheet-close svg { display: block; }
+.mini-btn { display: inline-flex; align-items: center; justify-content: center; }
+.icon-back { display: inline-flex; align-items: center; justify-content: center; }
+.sheet-close { display: inline-flex; align-items: center; justify-content: center; }
+.send-btn:disabled { opacity: 0.55; }
+.ai-avatar { display: inline-flex; align-items: center; justify-content: center; }
+
+/* گرید میان‌برهای خانه */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(10, 20, 40, 0.6);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: transform 0.14s, border-color 0.2s, color 0.2s;
+}
+
+.quick-tile:active { transform: scale(0.97); }
+.quick-tile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* بخش کارت‌های تنظیمات */
+.settings-card { display: flex; flex-direction: column; gap: 12px; }
+.settings-card .field { gap: 6px; }
+
+.settings-list { display: flex; flex-direction: column; }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.toggle-row:last-child { border-bottom: 0; }
+.toggle-text { flex: 1; min-width: 0; }
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.07);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #bfd4f2;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.switch:checked {
+  background: linear-gradient(135deg, #2f8fe0, #57bdf5);
+  border-color: rgba(130, 200, 255, 0.55);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+  background: #f2fbff;
+}
+
+:root[dir='ltr'] .switch:checked::after { transform: translateX(18px); }
+:root[dir='rtl'] .switch:checked::after { transform: translateX(-18px); }
+
+/* برچسب روایت‌ها */
+.pill-tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(124, 200, 255, 0.08);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* کارت فعالیت فشرده در خانه */
+.act-card.compact { padding: 9px 10px; }
+.act-card.compact .act-title { font-size: 13px; }
+
+/* بخش‌های صفحهٔ بیشتر */
+.more-section { display: flex; flex-direction: column; gap: 9px; }
+
+/* تصویر درس نجوم */
+.lesson-figure {
+  position: relative;
+  height: 128px;
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(220px 140px at 50% 45%, rgba(60, 130, 230, 0.28), transparent 70%),
+    radial-gradient(160px 100px at 80% 10%, rgba(140, 90, 220, 0.22), transparent 70%);
+  border: 1px solid var(--line);
+}
+
+.lesson-orbit {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: 1px dashed rgba(130, 190, 255, 0.35);
+}
+
+.lesson-orbit::after {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  border: 1px solid rgba(130, 190, 255, 0.12);
+}
+
+.lesson-figure svg { position: relative; z-index: 1; }
+
+/* حباب‌های گفتگو با گوشه‌های منطقی راست‌به‌چپ / چپ‌به‌راست */
+.bubble.user {
+  border-start-start-radius: 5px;
+  border-start-end-radius: 16px;
+  border-end-start-radius: 16px;
+  border-end-end-radius: 16px;
+}
+
+.bubble.ai {
+  border-start-start-radius: 16px;
+  border-start-end-radius: 5px;
+  border-end-start-radius: 16px;
+  border-end-end-radius: 16px;
+}
+
+/* صفحه‌های باریک */
+@media (max-width: 340px) {
+  .quick-grid { gap: 6px; }
+  .quick-tile { padding: 9px 2px; font-size: 10px; }
+}
+
+/* اسپلش و چیدمان لاتین: متن‌های عددی و آدرس‌ها در LTR درست بمانند */
+html[dir='ltr'] .bubble.user { align-self: flex-end; }
+html[dir='ltr'] .bubble.ai { align-self: flex-start; }
+html[dir='ltr'] .explorer-top { flex-direction: row; }
+

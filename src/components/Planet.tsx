@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { BranchId } from '../types';
+import { structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
   /** پیشرفت کلی سیاره از ۰ تا ۱ (روی رنگ، درخشش، ابر، شفق و چراغ‌های شب اثر می‌گذارد). */
   evolution: number;
   /** خانه: کوچک با چرخش و بزرگ‌نمایی لمسی؛ کاوش: بزرگ با کنترل چرخش. */
   variant?: 'home' | 'explorer';
+  /** کیفیت سه‌بعدی: خودکار، بالا یا کم (برای گوشی‌های ضعیف‌تر) */
+  quality?: 'auto' | 'high' | 'low';
+  /** حالت کم، حرکت را آرام‌تر می‌کند */
+  motion?: 'full' | 'reduced';
+  /** سطح توسعهٔ شاخه‌ها برای نمایش سازه‌ها روی سطح سیاره */
+  dev?: Record<BranchId, number>;
+  /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
+  focusBranch?: BranchId | null;
+  /** وقتی کاربر روی یک سازه در حالت کاوش بزند */
+  onPickBranch?: (branch: BranchId) => void;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
@@ -372,9 +384,19 @@ function makeMeteorTexture(): THREE.CanvasTexture {
    کامپوننت سیاره
    ============================================================ */
 
-export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
+export default function Planet({
+  evolution,
+  variant = 'home',
+  quality = 'auto',
+  motion: motionPref = 'full',
+  dev,
+  focusBranch = null,
+  onPickBranch,
+}: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const evoRef = useRef(clamp01(evolution));
+  const focusRef = useRef<BranchId | null>(focusBranch);
+  const pickRef = useRef(onPickBranch);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -382,13 +404,27 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
   }, [evolution]);
 
   useEffect(() => {
+    focusRef.current = focusBranch;
+  }, [focusBranch]);
+
+  useEffect(() => {
+    pickRef.current = onPickBranch;
+  }, [onPickBranch]);
+
+  const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+
+    const lowPower =
+      quality === 'low' ||
+      (quality === 'auto' && typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 8) <= 2);
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !lowPower,
         alpha: true,
         powerPreference: 'high-performance',
       });
@@ -450,7 +486,7 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = variant === 'explorer' ? 1100 : 750;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 420 : 320) : variant === 'explorer' ? 1100 : 750;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -580,8 +616,8 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = variant === 'explorer' ? 112 : 84;
-    const segH = variant === 'explorer' ? 80 : 60;
+    const segW = lowPower ? (variant === 'explorer' ? 64 : 52) : variant === 'explorer' ? 112 : 84;
+    const segH = lowPower ? (variant === 'explorer' ? 44 : 36) : variant === 'explorer' ? 80 : 60;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -636,6 +672,95 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
     atmosphere.renderOrder = 3;
     scene.add(atmosphere);
 
+    /* ---------- سازه‌های توسعه روی سطح سیاره ---------- */
+
+    const structureMeshes: THREE.Mesh[] = [];
+    const structureDisposables: { dispose(): void }[] = [];
+    const branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
+    if (dev) {
+      const { spots, anchorDirs } = structureSpots(dev);
+      for (const [bid, dir] of Object.entries(anchorDirs) as [BranchId, Vec3][]) {
+        branchDirs[bid] = new THREE.Vector3(dir[0], dir[1], dir[2]);
+      }
+      const ambient = new THREE.AmbientLight(0x9fb8ff, 1.1);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+      keyLight.position.copy(sun).multiplyScalar(5);
+      scene.add(ambient, keyLight);
+
+      const mat = (color: number, emissive = 0, emissiveIntensity = 0) =>
+        new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.15, emissive, emissiveIntensity });
+      const mats: Record<string, THREE.Material> = {
+        nature: mat(0x2f9d5b, 0x0d3a1e, 0.4),
+        science: mat(0x4aa3e8, 0x12436b, 0.7),
+        infrastructure: mat(0xd99a4a, 0x6b3c0c, 0.5),
+        exploration: mat(0xa985f0, 0x3d2a6b, 0.7),
+        trunk: mat(0x6b4a2e),
+        glow: mat(0xffe8a8, 0xffd27a, 1.4),
+      };
+      structureDisposables.push(...Object.values(mats));
+      const geos: Record<string, THREE.BufferGeometry> = {
+        trunk: new THREE.CylinderGeometry(0.007, 0.009, 0.05, 6),
+        cone: new THREE.ConeGeometry(0.034, 0.085, 7),
+        dome: new THREE.SphereGeometry(0.05, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        box: new THREE.BoxGeometry(0.05, 1, 0.05),
+        mast: new THREE.CylinderGeometry(0.006, 0.006, 0.075, 5),
+        dish: new THREE.ConeGeometry(0.045, 0.038, 10, 1, true),
+        sphere: new THREE.SphereGeometry(0.016, 8, 6),
+      };
+      structureDisposables.push(...Object.values(geos));
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const spot of spots) {
+        const dir = new THREE.Vector3(spot.dir[0], spot.dir[1], spot.dir[2]).normalize();
+        const group = new THREE.Group();
+        if (spot.branch === 'nature') {
+          const trunk = new THREE.Mesh(geos.trunk, mats.trunk);
+          trunk.position.y = 0.025;
+          const leaves = new THREE.Mesh(geos.cone, mats.nature);
+          leaves.position.y = 0.075;
+          group.add(trunk, leaves);
+          group.scale.setScalar(1 + spot.level * 0.06);
+        } else if (spot.branch === 'science') {
+          const dome = new THREE.Mesh(geos.dome, mats.science);
+          const mast = new THREE.Mesh(geos.mast, mats.science);
+          mast.position.y = 0.038;
+          group.add(dome, mast);
+          if (spot.level >= 3) {
+            const orb = new THREE.Mesh(geos.sphere, mats.glow);
+            orb.position.y = 0.08;
+            group.add(orb);
+          }
+          group.scale.setScalar(1 + spot.level * 0.08);
+        } else if (spot.branch === 'infrastructure') {
+          const body = new THREE.Mesh(geos.box, mats.infrastructure);
+          const h = 0.075 + spot.level * 0.024;
+          body.scale.y = h;
+          body.position.y = h / 2;
+          const cap = new THREE.Mesh(geos.sphere, mats.glow);
+          cap.position.y = h + 0.014;
+          group.add(body, cap);
+          group.scale.setScalar(1 + spot.level * 0.03);
+        } else {
+          const mast = new THREE.Mesh(geos.mast, mats.exploration);
+          mast.position.y = 0.038;
+          const dish = new THREE.Mesh(geos.dish, mats.exploration);
+          dish.position.y = 0.08;
+          dish.rotation.x = Math.PI + 0.55;
+          group.add(mast, dish);
+          group.scale.setScalar(1 + spot.level * 0.08);
+        }
+        group.position.copy(dir);
+        group.quaternion.setFromUnitVectors(up, dir);
+        group.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mesh = obj as THREE.Mesh;
+            mesh.userData.branch = spot.branch;
+            structureMeshes.push(mesh);
+          }
+        });
+        world.add(group);
+      }
+    }
+
     /* ---------- کنترل‌ها ---------- */
 
     let controls: OrbitControls | null = null;
@@ -649,6 +774,34 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
       controls.target.set(0, 0, 0);
+    }
+
+    // انتخاب سازه با لمس/کلیک در حالت کاوش
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+    let downT = 0;
+    const onExplorerDown = (ev: PointerEvent) => {
+      downX = ev.clientX;
+      downY = ev.clientY;
+      downT = performance.now();
+    };
+    const onExplorerUp = (ev: PointerEvent) => {
+      if (variant !== 'explorer') return;
+      if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 7 || performance.now() - downT > 500) return;
+      if (!structureMeshes.length || !pickRef.current) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(structureMeshes, false);
+      const branch = hits[0]?.object.userData.branch as BranchId | undefined;
+      if (branch) pickRef.current(branch);
+    };
+    if (variant === 'explorer') {
+      canvas.addEventListener('pointerdown', onExplorerDown);
+      canvas.addEventListener('pointerup', onExplorerUp);
     }
 
     // کنترل لمسی خانه: کشیدن برای چرخش، دو انگشت برای بزرگ‌نمایی، چرخ ماوس برای زوم
@@ -753,7 +906,7 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.3);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.3);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -780,8 +933,9 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
     window.addEventListener('resize', resize);
 
     const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      motionPref === 'reduced' ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const motion = reduceMotion ? 0.3 : 1;
 
     const clock = new THREE.Clock();
@@ -830,7 +984,18 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
         zoomCurrent += (zoomTarget - zoomCurrent) * Math.min(1, dt * 6);
         camera.position.z = baseDist * zoomCurrent;
       } else {
-        world.rotation.y += dt * 0.06 * motion;
+        const focus = focusRef.current;
+        const focusDir = focus ? branchDirs[focus] : undefined;
+        if (focusDir) {
+          // چرخش نرم سیاره تا سازه‌های شاخهٔ انتخاب‌شده روبه‌روی دوربین بیایند
+          const targetAngle = Math.atan2(focusDir.x, focusDir.z);
+          let delta = targetAngle - world.rotation.y;
+          while (delta > Math.PI) delta -= Math.PI * 2;
+          while (delta < -Math.PI) delta += Math.PI * 2;
+          if (Math.abs(delta) > 0.008) world.rotation.y += delta * Math.min(1, dt * 2.4);
+        } else {
+          world.rotation.y += dt * 0.06 * motion;
+        }
         if (controls) controls.update();
       }
 
@@ -883,6 +1048,11 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
         canvas.removeEventListener('pointercancel', onPointerUp);
         canvas.removeEventListener('wheel', onWheel);
       }
+      if (variant === 'explorer') {
+        canvas.removeEventListener('pointerdown', onExplorerDown);
+        canvas.removeEventListener('pointerup', onExplorerUp);
+      }
+      for (const d of structureDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
       surfaceGeo.dispose();
@@ -908,7 +1078,8 @@ export default function Planet({ evolution, variant = 'home' }: PlanetProps) {
       renderer.dispose();
       canvas.remove();
     };
-  }, [variant]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant, quality, motionPref, devKey]);
 
   return (
     <div

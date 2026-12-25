@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state';
-import { buildInsights, cloudReply, isCloudConfigured, localReply } from '../lib/ai';
-import { faNum } from '../lib/date';
+import { activeProvider, buildInsights, isCloudConfigured, localReply } from '../lib/ai';
+import { num } from '../lib/date';
+import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
+import Icon from '../components/Icon';
 import type { Page } from '../routes';
 
 interface Message {
@@ -13,7 +15,7 @@ interface Message {
 }
 
 const CHAT_KEY = 'oryth:chat:v1';
-const QUICK = ['خلاصهٔ امروز', 'پیشنهاد مأموریت', 'وضعیت سیاره‌ام چطور است؟', 'انگیزه می‌خواهم'];
+const QUICK_KEYS = ['ai.quick.summary', 'ai.quick.mission', 'ai.quick.planet', 'ai.quick.motivation'] as const;
 
 function loadChat(): Message[] {
   try {
@@ -28,6 +30,7 @@ function loadChat(): Message[] {
 
 export default function AI({ onBack, go }: { onBack: () => void; go: (page: Page) => void }) {
   const app = useApp();
+  const { t, lang } = useT();
   const cloud = isCloudConfigured(app.data);
   const [messages, setMessages] = useState<Message[]>(() => loadChat());
   const [input, setInput] = useState('');
@@ -56,19 +59,20 @@ export default function AI({ onBack, go }: { onBack: () => void; go: (page: Page
     setBusy(true);
     let reply: Message;
     try {
-      if (cloud) {
+      const provider = activeProvider(app.data.ai);
+      if (provider.id !== 'local') {
         const history = messages.slice(-8).map((m) => ({ role: m.role, content: m.content }));
-        const content = await cloudReply(clean, app.data, history);
+        const content = await provider.chat({ message: clean, data: app.data, history });
         reply = { id: `a-${Date.now()}`, role: 'assistant', content };
       } else {
-        await new Promise((r) => setTimeout(r, 250));
-        reply = { id: `a-${Date.now()}`, role: 'assistant', content: localReply(clean, app.data), local: true };
+        const content = await provider.chat({ message: clean, data: app.data, history: [] });
+        reply = { id: `a-${Date.now()}`, role: 'assistant', content, local: true };
       }
     } catch {
       reply = {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: `اتصال به سرویس ممکن نشد؛ پاسخ محلی:\n${localReply(clean, app.data)}`,
+        content: `${t('ai.errorFallback')}\n${localReply(clean, app.data)}`,
         local: true,
       };
     }
@@ -79,45 +83,58 @@ export default function AI({ onBack, go }: { onBack: () => void; go: (page: Page
   return (
     <div className="page">
       <PageHeader
-        title="همراه هوشمند"
-        sub={cloud ? 'متصل به سرویس · در صورت خطا حالت محلی' : 'حالت محلی · بدون نیاز به اینترنت'}
+        title={t('ai.title')}
+        sub={cloud ? t('ai.sub.cloud') : t('ai.sub.local')}
         onBack={onBack}
         action={
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => go('memory')}>
-            حافظه
+            <Icon name="brain" size={15} />
+            {t('ai.memoryBtn')}
           </button>
         }
       />
 
+      {!cloud && (
+        <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="row" style={{ alignItems: 'flex-start' }}>
+            <Icon name="info" size={17} color="var(--accent)" />
+            <div className="grow">
+              <p className="strong small">{t('ai.notConfiguredTitle')}</p>
+              <p className="tiny muted" style={{ lineHeight: 1.8 }}>{t('ai.notConfiguredText')}</p>
+            </div>
+          </div>
+          <button type="button" className="btn btn-sm btn-block" onClick={() => go('settings')}>
+            <Icon name="settings" size={15} />
+            {t('ai.configure')}
+          </button>
+        </section>
+      )}
+
       <div className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="row between">
-          <span className="strong small">تحلیل الگوها</span>
-          <span className={cloud ? 'badge' : 'badge badge-local'}>{cloud ? 'سرویس متصل' : 'دستیار محلی'}</span>
+          <span className="strong small">{t('ai.patterns')}</span>
+          <span className={cloud ? 'badge' : 'badge badge-local'}>{cloud ? t('ai.badge.cloud') : t('ai.badge.local')}</span>
         </div>
         {insights.slice(0, 3).map((i, idx) => (
-          <p key={idx} className="tiny muted" style={{ lineHeight: 1.8 }}>
-            <span style={{ marginInlineEnd: 5 }}>{i.icon}</span>
-            <span className="strong" style={{ color: 'var(--text)' }}>{i.title}:</span> {i.text}
+          <p key={idx} className="tiny muted row" style={{ lineHeight: 1.8, alignItems: 'flex-start', gap: 6 }}>
+            <Icon name={i.icon} size={15} style={{ marginTop: 3 }} />
+            <span>
+              <span className="strong" style={{ color: 'var(--text)' }}>{i.title}:</span> {i.text}
+            </span>
           </p>
         ))}
-        <p className="tiny dim">
-          ذخیرهٔ {faNum(app.data.memories.length)} خاطره؛ همراه فقط از همین داده‌ها استفاده می‌کند. موتور امتیازدهی جدا از همراه است.
-        </p>
+        <p className="tiny dim">{t('ai.memoryInfo', { n: num(app.data.memories.length, lang) })}</p>
       </div>
 
       <div className="scroll-x">
-        {QUICK.map((q) => (
-          <button key={q} type="button" className="chip" onClick={() => send(q)}>
-            {q}
+        {QUICK_KEYS.map((key) => (
+          <button key={key} type="button" className="chip" onClick={() => void send(t(key))}>
+            {t(key)}
           </button>
         ))}
       </div>
 
-      {messages.length === 0 && (
-        <div className="empty">
-          سلام! من همراه ORYTH هستم. از من خلاصهٔ روز، تحلیل الگوها یا پیشنهاد مأموریت بپرس. برای شروع یکی از دکمه‌های بالا را بزن.
-        </div>
-      )}
+      {messages.length === 0 && <div className="empty">{t('ai.empty')}</div>}
 
       <div className="chat">
         {messages.map((m) => (
@@ -125,20 +142,18 @@ export default function AI({ onBack, go }: { onBack: () => void; go: (page: Page
             {m.content}
           </div>
         ))}
-        {busy && <div className="bubble ai pending">در حال فکر کردن…</div>}
+        {busy && <div className="bubble ai pending">{t('ai.thinking')}</div>}
         <div ref={endRef} />
       </div>
 
-      {messages.length > 0 && !cloud && (
-        <p className="tiny dim center">پاسخ‌ها در حالت محلی و بر اساس قاعده‌های شفاف ساخته می‌شوند.</p>
-      )}
+      {messages.length > 0 && !cloud && <p className="tiny dim center">{t('ai.localNote')}</p>}
 
       <div className="chat-input-row">
         <textarea
           className="textarea grow"
           value={input}
-          placeholder="پیامت را بنویس…"
-          aria-label="پیام به همراه"
+          placeholder={t('ai.placeholder')}
+          aria-label={t('ai.placeholder')}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -147,8 +162,8 @@ export default function AI({ onBack, go }: { onBack: () => void; go: (page: Page
             }
           }}
         />
-        <button type="button" className="send-btn" aria-label="ارسال" disabled={busy} onClick={() => void send(input)}>
-          ↑
+        <button type="button" className="send-btn" aria-label={t('ai.sendAria')} disabled={busy} onClick={() => void send(input)}>
+          <Icon name="send" size={20} color="#031020" strokeWidth={2.1} />
         </button>
       </div>
     </div>

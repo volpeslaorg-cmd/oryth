@@ -1,13 +1,35 @@
-import type { Activity, AppData, Category, Importance, ResourceId, TimeMode } from '../types';
-import { allCategories, categoryOf, BRANCHES, RESOURCE_IDS, activeStreak, dailyMissions, levelInfo, stageOf, summarizeDay, totalDev } from './game';
-import { addDays, faNum, formatMinutes, minutesBetween, todayKey } from './date';
+import type { Activity, AiSettings, AppData, Category, Importance, Lang, ResourceId, TimeMode } from '../types';
+import {
+  allCategories,
+  categoryOf,
+  catName,
+  BRANCHES,
+  MAX_BRANCH_LEVEL,
+  RESOURCE_IDS,
+  activeStreak,
+  branchName,
+  dailyMissions,
+  formatGap,
+  growthGap,
+  langOf,
+  levelInfo,
+  personalMissions,
+  stageOf,
+  summarizeDay,
+  totalDev,
+} from './game';
+import { addDays, fmtMinutes, minutesBetween, num, todayKey } from './date';
+import { translate, type TKey } from './i18n';
 
 /* ============================================================
-   همراه هوشمند ORYTH
-   - حالت محلی: تحلیل قاعده‌محور روی داده‌های خود کاربر، بدون اینترنت.
-   - حالت سرویس: اگر کاربر کلید سرویس سازگار با OpenAI را وارد کند،
-     پاسخ‌ها از آن سرویس می‌آید و در صورت خطا به حالت محلی برمی‌گردیم.
-   هوش مصنوعی هیچ‌وقت XP یا منبع تعیین نمی‌کند؛ فقط تحلیل و پیشنهاد می‌دهد.
+   همراه هوشمند ORYTH — معماری ارائه‌دهندهٔ قابل تنظیم
+
+   - localProvider: تحلیل قاعده‌محور روی داده‌های واقعی کاربر، بدون اینترنت.
+   - openAICompatibleProvider: سرویس سازگار با OpenAI.
+       * via = direct: کلید کاربر روی دستگاه می‌ماند و درخواست مستقیم می‌رود.
+       * via = proxy : فقط نشانی سرور واسط ذخیره می‌شود؛ کلید سمت سرور می‌ماند.
+   - در نبود تنظیمات معتبر، همیشه حالت محلی استفاده می‌شود.
+   - هوش مصنوعی هیچ‌وقت XP یا منبع تعیین نمی‌کند؛ فقط تحلیل و پیشنهاد می‌دهد.
    ============================================================ */
 
 export interface ActivityDraft {
@@ -24,16 +46,16 @@ export interface ActivityDraft {
 }
 
 const CATEGORY_KEYWORDS: Record<string, string[]> = {
-  learn: ['مطالعه', 'کتاب', 'درس', 'یادگیری', 'زبان', 'کلاس', 'آموزش', 'تمرین', 'مقاله', 'پژوهش', 'تحقیق', 'جزوه', 'امتحان', 'study', 'read', 'learn', 'course'],
-  kindness: ['کمک', 'مهربانی', 'دوست', 'خانواده', 'هدیه', 'دلداری', 'کمک کردن', 'بخشش', 'حمایت', 'visit', 'help', 'kind', 'donate', 'صدقه', 'احترام'],
-  health: ['ورزش', 'پیاده', 'دویدن', 'باشگاه', 'تمرین', 'خواب', 'سلامت', 'غذا', 'آب', 'یوگا', 'مدیتیشن', 'شنا', 'run', 'walk', 'gym', 'sleep', 'مدیتیشن'],
-  art: ['نوشتن', 'نقاشی', 'طراحی', 'موسیقی', 'ساز', 'شعر', 'داستان', 'عکس', 'فیلم', 'خلاقیت', 'ساخت', 'draw', 'write', 'music', 'design'],
-  environment: ['طبیعت', 'محیط', 'بازیافت', 'زباله', 'درخت', 'کاشت', 'تمیز', 'آب', 'انرژی', 'باغ', 'گیاه', 'recycle', 'plant', 'چمن'],
-  responsibility: ['کار', 'پروژه', 'نظم', 'تمیز کردن', 'مرتب', 'برنامه', 'جلسه', 'مسئولیت', 'پرداخت', 'حساب', 'work', 'plan', 'clean', 'کد', 'اداری'],
+  learn: ['مطالعه', 'کتاب', 'درس', 'یادگیری', 'زبان', 'کلاس', 'آموزش', 'مقاله', 'پژوهش', 'تحقیق', 'جزوه', 'امتحان', 'study', 'studied', 'read', 'reading', 'learn', 'learned', 'course', 'book', 'lesson', 'class'],
+  kindness: ['کمک', 'مهربانی', 'دوست', 'خانواده', 'هدیه', 'دلداری', 'بخشش', 'حمایت', 'صدقه', 'احترام', 'کمک کردن', 'help', 'helped', 'kind', 'donate', 'donated', 'gift', 'family', 'friend', 'support', 'volunteer'],
+  health: ['ورزش', 'پیاده', 'دویدن', 'باشگاه', 'خواب', 'سلامت', 'غذا', 'آب', 'یوگا', 'مدیتیشن', 'شنا', 'run', 'ran', 'walk', 'walked', 'gym', 'sleep', 'slept', 'exercise', 'workout', 'yoga', 'swim', 'meditation', 'water', 'healthy'],
+  art: ['نوشتن', 'نقاشی', 'طراحی', 'موسیقی', 'ساز', 'شعر', 'داستان', 'عکس', 'فیلم', 'خلاقیت', 'draw', 'drawing', 'write', 'wrote', 'writing', 'music', 'design', 'paint', 'painting', 'photo', 'poem', 'story'],
+  environment: ['طبیعت', 'محیط', 'بازیافت', 'زباله', 'درخت', 'کاشت', 'تمیز', 'انرژی', 'باغ', 'گیاه', 'چمن', 'recycle', 'recycled', 'plant', 'planted', 'tree', 'nature', 'garden', 'cleanup', 'environment'],
+  responsibility: ['کار', 'پروژه', 'نظم', 'تمیز کردن', 'مرتب', 'برنامه', 'جلسه', 'مسئولیت', 'پرداخت', 'حساب', 'اداری', 'work', 'project', 'plan', 'meeting', 'clean', 'cleaned', 'code', 'coding', 'office', 'responsible', 'discipline', 'chores'],
 };
 
-const IMPORTANCE_HIGH = ['خیلی مهم', 'مهم', 'ضروری', 'فوری', 'حیاتی'];
-const IMPORTANCE_LOW = ['کوچک', 'سبک', 'کوتاه', 'ساده'];
+const IMPORTANCE_HIGH = ['خیلی مهم', 'مهم', 'ضروری', 'فوری', 'حیاتی', 'important', 'urgent', 'critical', 'essential', 'very important'];
+const IMPORTANCE_LOW = ['کوچک', 'سبک', 'کوتاه', 'ساده', 'small', 'light', 'short', 'simple', 'easy'];
 
 const PERSIAN_DIGITS: Record<string, string> = { '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
 
@@ -42,7 +64,7 @@ export function normalizeDigits(text: string): string {
 }
 
 /** تبدیل متن آزاد کاربر به پیش‌نویس فعالیت. فقط پیشنهاد است؛ کاربر تأیید می‌کند. */
-export function parseActivityText(text: string, data: AppData): ActivityDraft {
+export function parseActivityText(text: string, data: AppData, today = todayKey()): ActivityDraft {
   const raw = text.trim();
   const normalized = normalizeDigits(raw);
   const lower = normalized.toLowerCase();
@@ -58,19 +80,25 @@ export function parseActivityText(text: string, data: AppData): ActivityDraft {
   }
 
   let minutes = 0;
-  const hourMatch = normalized.match(/(\d+(?:\.\d+)?)\s*(?:ساعت|ساعته|hour|h\b)/i);
-  const minMatch = normalized.match(/(\d+)\s*(?:دقیقه|دقيقه|min|m\b)/i);
-  if (hourMatch) minutes += Math.round(parseFloat(hourMatch[1]) * 60);
+  const hourMatch = normalized.match(/(\d+(?:[.,]\d+)?)\s*(?:ساعت|ساعته|hours?|hrs?|h\b)/i);
+  const minMatch = normalized.match(/(\d+)\s*(?:دقیقه|دقيقه|minutes?|mins?|m\b)/i);
+  if (hourMatch) minutes += Math.round(parseFloat(hourMatch[1].replace(',', '.')) * 60);
   if (minMatch) minutes += parseInt(minMatch[1], 10);
 
   let startTime: string | undefined;
   let endTime: string | undefined;
-  const range = normalized.match(/(\d{1,2})[:.](\d{2})\s*(?:تا|-|الی)\s*(\d{1,2})[:.](\d{2})/);
+  const range = normalized.match(/(\d{1,2})[:.](\d{2})\s*(?:تا|-|الی|to|–|—)\s*(\d{1,2})[:.](\d{2})/i);
   if (range) {
     const pad = (n: string) => n.padStart(2, '0');
-    startTime = `${pad(range[1])}:${range[2]}`;
-    endTime = `${pad(range[3])}:${range[4]}`;
-    if (minutes <= 0) minutes = minutesBetween(startTime, endTime);
+    const sh = Number(range[1]);
+    const sm = Number(range[2]);
+    const eh = Number(range[3]);
+    const em = Number(range[4]);
+    if (sh <= 23 && eh <= 23 && sm <= 59 && em <= 59) {
+      startTime = `${pad(range[1])}:${range[2]}`;
+      endTime = `${pad(range[3])}:${range[4]}`;
+      if (minutes <= 0) minutes = minutesBetween(startTime, endTime);
+    }
   }
 
   const timeMode: TimeMode = startTime ? 'manual' : minutes > 0 ? 'timer' : 'none';
@@ -78,20 +106,26 @@ export function parseActivityText(text: string, data: AppData): ActivityDraft {
   if (IMPORTANCE_HIGH.some((w) => lower.includes(w))) importance = 4;
   if (IMPORTANCE_LOW.some((w) => lower.includes(w))) importance = 2;
 
+  let date = today;
+  if (/(?:^|\s)(دیروز|yesterday)(?:\s|$)/i.test(normalized)) date = addDays(today, -1);
+  else if (/(?:^|\s)(فردا|tomorrow)(?:\s|$)/i.test(normalized)) date = addDays(today, 1);
+
   // عنوان: متن تمیزشده بدون عبارت‌های زمان
   const NUM = '[0-9۰-۹٠-٩]';
   let title = raw
-    .replace(new RegExp(`(${NUM}+(?:[.,]${NUM}+)?\\s*(?:ساعت|ساعته|دقیقه|hour|min))`, 'gi'), '')
-    .replace(new RegExp(`(${NUM}{1,2}[:.]${NUM}{2}\\s*(?:تا|-|الی)\\s*${NUM}{1,2}[:.]${NUM}{2})`, 'g'), '')
-    .replace(/^(امروز|دیروز|فردا)\s*/u, '')
-    .replace(/[،,.]+\s*$/, '')
+    .replace(new RegExp(`((?:for\\s+|به\\s+مدت\\s+|به\\s+)?${NUM}+(?:[.,]${NUM}+)?\\s*(?:ساعت|ساعته|دقیقه|hours?|hrs?|minutes?|mins?|min|h|m))(?![a-z])`, 'gi'), '')
+    .replace(new RegExp(`(${NUM}{1,2}[:.]${NUM}{2}\\s*(?:تا|-|الی|to|–|—)\\s*${NUM}{1,2}[:.]${NUM}{2})`, 'gi'), '')
+    .replace(/^(امروز|دیروز|فردا|today|yesterday|tomorrow)\s*/iu, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+(for|به مدت|به)\s*$/iu, '')
+    .replace(/[،,.\-\s]+$/u, '')
     .trim();
   if (!title) title = raw.slice(0, 60);
 
   return {
     title: title.slice(0, 80),
     category,
-    date: todayKey(),
+    date,
     minutes,
     timeMode,
     startTime,
@@ -109,6 +143,8 @@ export interface Insight {
 
 /** تحلیل الگوها از روی فعالیت‌ها. */
 export function buildInsights(data: AppData, today = todayKey()): Insight[] {
+  const lang = langOf(data);
+  const t = (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const out: Insight[] = [];
   const acts = data.activities.filter((a) => a.completed);
   const week = acts.filter((a) => a.date >= addDays(today, -6));
@@ -117,11 +153,7 @@ export function buildInsights(data: AppData, today = todayKey()): Insight[] {
   const planet = data.planet;
 
   if (acts.length === 0) {
-    out.push({
-      icon: '🌱',
-      title: 'شروع سفر',
-      text: 'هنوز فعالیتی ثبت نکرده‌ای. یک کار کوچک امروز ثبت کن تا سیاره‌ات گرم شود.',
-    });
+    out.push({ icon: 'leaf', title: t('ins.empty.title'), text: t('ins.empty.text') });
     return out;
   }
 
@@ -137,10 +169,11 @@ export function buildInsights(data: AppData, today = todayKey()): Insight[] {
     }
   }
   if (topCat) {
+    const cat = categoryOf(data, topCat);
     out.push({
-      icon: categoryOf(data, topCat).icon,
-      title: 'تمرکز این هفته',
-      text: `بیشترین وقتت را صرف «${categoryOf(data, topCat).name}» کرده‌ای. اگر دسته‌ای هست که از آن جا مانده، فردا برایش وقت بگذار.`,
+      icon: 'chart',
+      title: t('ins.top.title'),
+      text: t('ins.top.text', { cat: catName(cat, lang) }),
     });
   }
 
@@ -148,167 +181,265 @@ export function buildInsights(data: AppData, today = todayKey()): Insight[] {
   const present = new Set(week.map((a) => a.category));
   const missing = allCategories(data).filter((c) => !present.has(c.id));
   if (missing.length >= 2 && week.length >= 2) {
+    const names = missing
+      .slice(0, 2)
+      .map((c) => `“${catName(c, lang)}”`)
+      .join(t('ins.balance.and'));
     out.push({
-      icon: '⚖️',
-      title: 'تعادل رشد',
-      text: `در ۷ روز اخیر از «${missing[0].name}»${missing[1] ? ` و «${missing[1].name}»` : ''} خبری نبوده. یک کار کوچک در یکی از این‌ها تعادل را بهتر می‌کند.`,
+      icon: 'scale',
+      title: t('ins.balance.title'),
+      text: t('ins.balance.text', { list: names }),
     });
   }
 
   // عادت پیوسته
   if (streak >= 3) {
     out.push({
-      icon: '🔥',
-      title: `${faNum(streak)} روز پیوسته`,
-      text: 'ریتم خوبی داری. پیوستگی مهم‌تر از شدت است؛ حتی یک فعالیت کوتاه امروز زنجیره را نگه می‌دارد.',
+      icon: 'flame',
+      title: t('ins.streak.title', { n: num(streak, lang) }),
+      text: t('ins.streak.text'),
     });
   } else if (week.length > 0) {
-    out.push({
-      icon: '📈',
-      title: 'زنجیرهٔ فعالیت',
-      text: 'اگر هر روز حتی یک فعالیت کوتاه ثبت کنی، انرژی سیاره پایدارتر می‌شود.',
-    });
+    out.push({ icon: 'chart', title: t('ins.chain.title'), text: t('ins.chain.text') });
   }
 
   // توسعهٔ سیاره در برابر منابع
   const dev = totalDev(planet);
-  if (dev === 0 && planet.resources.knowledge + planet.resources.life + planet.resources.energy + planet.resources.matter >= 20) {
-    out.push({
-      icon: '🏗️',
-      title: 'منابع بی‌استفاده',
-      text: 'منابع کافی برای ساخت نخستین سازه داری. در بخش «توسعه» یکی از شاخه‌ها را ارتقا بده تا سیاره‌ات شکل بگیرد.',
-    });
+  if (
+    dev === 0 &&
+    planet.resources.knowledge + planet.resources.life + planet.resources.energy + planet.resources.matter >= 20
+  ) {
+    out.push({ icon: 'building', title: t('ins.idle.title'), text: t('ins.idle.text') });
   } else if (dev > 0) {
     const low = BRANCHES.map((b) => ({ b, lv: planet.dev[b.id] })).sort((a, b) => a.lv - b.lv)[0];
     if (low.lv <= 1) {
       out.push({
-        icon: low.b.icon,
-        title: `شاخهٔ ${low.b.name}`,
-        text: `شاخهٔ «${low.b.name}» عقب‌تر است. ارتقای آن ظاهر سیاره و مرحلهٔ تمدن را جلو می‌برد.`,
+        icon: low.b.iconName,
+        title: t('ins.branch.title', { branch: branchName(low.b.id, lang) }),
+        text: t('ins.branch.text', { branch: branchName(low.b.id, lang) }),
       });
     }
   }
 
   // خستگی / تعادل روز
   if (day.completed.length >= 4 && day.minutes >= 180) {
-    out.push({
-      icon: '🌙',
-      title: 'روز پرمشغله',
-      text: 'امروز زیاد فعالیت کردی. کمی استراحت هم بخشی از رشد است.',
-    });
+    out.push({ icon: 'moon', title: t('ins.busy.title'), text: t('ins.busy.text') });
   }
 
   const level = levelInfo(planet.totalXp);
   const stage = stageOf(planet);
-  out.push({
-    icon: '🪐',
-    title: `سطح ${faNum(level.level)} · ${stage.stage.name}`,
-    text: stage.next
-      ? `برای رسیدن به «${stage.next.name}» به ${stage.missing.join('، ')} نیاز داری.`
-      : 'سیاره‌ات به بالاترین مرحله رسیده است؛ حالا وقت لذت بردن از دنیایی است که ساخته‌ای.',
-  });
+  if (stage.next) {
+    const gap = growthGap(planet, stage.next);
+    out.push({
+      icon: 'planet',
+      title: t('ins.level.title', { level: num(level.level, lang) }),
+      text: t('ins.level.text', { list: formatGap(gap, lang) }),
+    });
+  } else {
+    out.push({ icon: 'planet', title: t('ins.level.title', { level: num(level.level, lang) }), text: t('ins.level.max') });
+  }
   return out.slice(0, 5);
 }
 
 /** پیام کوتاه همراه برای کارت خانه. */
 export function companionMessage(data: AppData, today = todayKey()): string {
+  const lang = langOf(data);
   const day = summarizeDay(data.activities, today);
-  const insights = buildInsights(data, today);
   if (day.completed.length === 0) {
-    if (insights[0]?.text) return insights[0].text;
-    return 'امروز هنوز چیزی ثبت نکرده‌ای. یک کار کوچک هم کافی است تا سیاره‌ات جان بگیرد.';
+    const insights = buildInsights(data, today);
+    if (data.activities.length > 0 && insights[0]?.text) return insights[0].text;
+    return translate(lang, day.completed.length === 0 && data.activities.length === 0 ? 'reply.summaryEmpty' : 'comp.none');
   }
   if (day.completed.length >= 3 || day.minutes >= 90) {
-    return `امروز ${faNum(day.completed.length)} فعالیت با ${formatMinutes(day.minutes)} ثبت کردی. سیاره‌ات امشب روشن‌تر می‌درخشد.`;
+    return translate(lang, 'comp.busy', {
+      n: num(day.completed.length, lang),
+      time: fmtMinutes(day.minutes, lang),
+    });
   }
-  return `امروز ${formatMinutes(day.minutes)} برای رشدت وقت گذاشتی. یک قدم کوچک دیگر هم می‌توانی اضافه کنی.`;
+  return translate(lang, 'comp.some', { time: fmtMinutes(day.minutes, lang) });
 }
 
-/** پاسخ حالت محلی به پیام کاربر. */
+/** پاسخ حالت محلی به پیام کاربر (فارسی و انگلیسی). */
 export function localReply(message: string, data: AppData, today = todayKey()): string {
+  const lang = langOf(data);
+  const t = (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const text = normalizeDigits(message.trim());
-  const day = summarizeDay(data.activities, today);
   const lower = text.toLowerCase();
+  const day = summarizeDay(data.activities, today);
 
-  if (/سلام|درود|وقت بخیر|hi|hello/.test(lower)) {
-    return `سلام! من همراه ORYTH هستم. امروز ${faNum(day.completed.length)} فعالیت ثبت کرده‌ای. از من می‌توانی خلاصهٔ روز، تحلیل الگوها یا پیشنهاد مأموریت بخواهی.`;
+  const isGreeting = /سلام|درود|وقت بخیر|^hi\b|^hello\b|hey\b/.test(lower);
+  if (isGreeting && text.length < 40) {
+    return t('reply.greeting', { n: num(day.completed.length, lang) });
   }
-  if (/خلاصه|گزارش|امروز/.test(lower)) {
-    if (day.completed.length === 0) return 'امروز هنوز فعالیتی ثبت نشده. یک کار کوچک را همین حالا ثبت کن تا سیاره گرم شود.';
-    const resText = RESOURCE_IDS.map((id) => `${faNum(day.resources[id])}`).join(' / ');
-    return `خلاصهٔ امروز: ${faNum(day.completed.length)} فعالیت کامل، ${formatMinutes(day.minutes)}، ${faNum(day.xp)} XP. منابع امروز (دانش/زندگی/انرژی/ماده): ${resText}.`;
+  if (/خلاصه|گزارش|امروز|summary|today|report/.test(lower)) {
+    if (day.completed.length === 0) return t('reply.summaryEmpty');
+    const resText = RESOURCE_IDS.map((id) => num(day.resources[id], lang)).join(' / ');
+    return t('reply.summary', {
+      n: num(day.completed.length, lang),
+      time: fmtMinutes(day.minutes, lang),
+      xp: num(day.xp, lang),
+      res: resText,
+    });
   }
-  if (/مأموریت|ماموریت|هدف/.test(lower)) {
-    const ms = dailyMissions(data, today);
-    const nextMs = ms.find((m) => !m.done);
-    if (nextMs) return `مأموریت پیشنهادی: «${nextMs.title}» — ${nextMs.description} (${faNum(nextMs.progress)} از ${faNum(nextMs.target)}).`;
-    return 'مأموریت‌های امروز را کامل کرده‌ای. یک هدف شخصی تازه در بخش مأموریت‌ها بساز.';
+  if (/مأموریت|ماموریت|هدف|mission|goal/.test(lower)) {
+    const ms = [...dailyMissions(data, today), ...personalMissions(data)];
+    const nextMs = ms.find((m) => !m.done) ?? ms.find((m) => m.done && !m.claimed);
+    if (nextMs) {
+      return t('reply.missionFind', {
+        title: nextMs.title,
+        desc: nextMs.description,
+        p: num(nextMs.progress, lang),
+        t: num(nextMs.target, lang),
+      });
+    }
+    return t('reply.missionDone');
   }
-  if (/سیاره|تمدن|مرحله|توسعه/.test(lower)) {
+  if (/سیاره|تمدن|توسعه|سطح|planet|level|develop/.test(lower)) {
+    const level = levelInfo(data.planet.totalXp);
     const stage = stageOf(data.planet);
-    const next = stage.next;
-    return next
-      ? `سیارهٔ تو در مرحلهٔ «${stage.stage.name}» است. برای «${next.name}» به ${stage.missing.join('، ')} نیاز داری.`
-      : 'سیارهٔ تو به مرحلهٔ «تمدن فضایی» رسیده است.';
+    const dev = totalDev(data.planet);
+    if (stage.next) {
+      return t('reply.planetNext', {
+        level: num(level.level, lang),
+        dev: num(dev, lang),
+        list: formatGap(growthGap(data.planet, stage.next), lang),
+      });
+    }
+    return t('reply.planetMax', { dev: num(dev, lang) });
   }
-  if (/انگیزه|خسته|بی‌انگیزه|ناراحت|سخت/.test(lower)) {
+  if (/انگیزه|خسته|بی‌انگیزه|ناراحت|سخت|motivat|tired|hard|sad|stuck/.test(lower)) {
     const streak = activeStreak(data.activities, today);
-    return streak > 0
-      ? `${faNum(streak)} روز است که پیوسته پیش می‌روی. روزهای سخت هم بخشی از مسیرند؛ امروز فقط یک کار کوچک انجام بده.`
-      : 'روزهای بی‌انگیزه طبیعی‌اند. یک فعالیت ۵ دقیقه‌ای انتخاب کن؛ شروع کردن از خود کار ساده‌تر است.';
+    return streak > 0 ? t('reply.motivateStreak', { n: num(streak, lang) }) : t('reply.motivate');
   }
-  if (/یادت باشه|به خاطر بسپار|یادداشت کن/.test(lower)) {
-    return 'این جمله را در بخش «حافظهٔ همراه» ذخیره کن تا در تحلیل‌های بعدی از آن استفاده کنم.';
+  if (/یادت باشه|به خاطر بسپار|یادداشت کن|remember|memorize/.test(lower)) {
+    return t('reply.memoryHint');
+  }
+  if (/کمک|چیکار|چه کار|help|what can you/.test(lower)) {
+    return t('reply.help');
   }
   const insights = buildInsights(data, today);
-  const picked = insights[Math.floor(text.length) % Math.max(1, insights.length)];
-  return picked ? `${picked.title}: ${picked.text}` : 'من اینجا هستم تا actividad‌هایت را تحلیل کنم و پیشنهاد بدهم.';
+  const picked = insights[text.length % Math.max(1, insights.length)];
+  return picked ? `${picked.title}: ${picked.text}` : t('reply.fallback');
+}
+
+/* ---------- ارائه‌دهنده‌های هوش ---------- */
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiProvider {
+  id: string;
+  label: string;
+  isConfigured(settings: AiSettings): boolean;
+  chat(input: { message: string; data: AppData; history: ChatMessage[]; today?: string }): Promise<string>;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** حالت محلی: همیشه در دسترس، بدون شبکه؛ پاسخ‌ها قاعده‌محور و شفاف هستند. */
+export const localProvider: AiProvider = {
+  id: 'local',
+  label: 'Local',
+  isConfigured: () => true,
+  async chat({ message, data, today }) {
+    await sleep(160);
+    return localReply(message, data, today ?? todayKey());
+  },
+};
+
+function buildSystemPrompt(data: AppData, today: string): string {
+  const lang = langOf(data);
+  const day = summarizeDay(data.activities, today);
+  const stage = stageOf(data.planet);
+  const level = levelInfo(data.planet.totalXp);
+  const memories = data.memories.map((m) => `- ${m.text}`).join('\n') || '- (empty)';
+  const nextNeed = stage.next ? formatGap(growthGap(data.planet, stage.next), lang) : 'none';
+  const replyLang = lang === 'en' ? 'English' : 'Persian (فارسی)';
+  return [
+    'You are the calm, realistic and supportive AI companion inside ORYTH, a personal-growth app that turns real-life actions into a living planet.',
+    `Always reply in ${replyLang}. Keep answers short (max ~120 words), warm and practical.`,
+    'Never invent numbers about the user. Use only the data below.',
+    'Never decide XP or resource rewards; the deterministic scoring engine does that. If asked for rewards, explain that the app scoring engine calculates them.',
+    'If the user asks to remember something, suggest saving it in Companion Memory.',
+    `Today: ${day.completed.length} completed activities, ${day.minutes} minutes, ${day.xp} XP.`,
+    `Planet level ${level.level}, total XP ${data.planet.totalXp}, structures built ${totalDev(data.planet)} of ${MAX_BRANCH_LEVEL * 4}.`,
+    `To grow further: ${nextNeed}.`,
+    `Resources: knowledge ${data.planet.resources.knowledge}, life ${data.planet.resources.life}, energy ${data.planet.resources.energy}, matter ${data.planet.resources.matter}.`,
+    `Development: nature ${data.planet.dev.nature}, science ${data.planet.dev.science}, infrastructure ${data.planet.dev.infrastructure}, exploration ${data.planet.dev.exploration}.`,
+    `User memories:\n${memories}`,
+  ].join('\n');
+}
+
+/** سرویس سازگار با OpenAI. در حالت proxy کلیدی از دستگاه فرستاده نمی‌شود. */
+export const openAICompatibleProvider: AiProvider = {
+  id: 'openai-compatible',
+  label: 'OpenAI-compatible',
+  isConfigured(settings) {
+    return (
+      settings.provider === 'openai' &&
+      settings.endpoint.trim().length > 0 &&
+      (settings.via === 'proxy' || settings.apiKey.trim().length > 0)
+    );
+  },
+  async chat({ message, data, history, today }) {
+    const ai = data.ai;
+    const day = today ?? todayKey();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (ai.via !== 'proxy' && ai.apiKey.trim()) headers.Authorization = `Bearer ${ai.apiKey.trim()}`;
+    const res = await fetch(ai.endpoint.trim(), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: ai.model.trim() || 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: buildSystemPrompt(data, day) },
+          ...history.slice(-8),
+          { role: 'user', content: message },
+        ],
+        temperature: 0.7,
+        max_tokens: 400,
+      }),
+    });
+    if (!res.ok) throw new Error(`AI service error ${res.status}`);
+    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const content = json.choices?.[0]?.message?.content?.trim();
+    if (!content) throw new Error('Empty AI response');
+    return content;
+  },
+};
+
+/** ارائه‌دهندهٔ فعال بر اساس تنظیمات؛ اگر سرویس تنظیم نشده باشد، حالت محلی. */
+export function activeProvider(settings: AiSettings): AiProvider {
+  return openAICompatibleProvider.isConfigured(settings) ? openAICompatibleProvider : localProvider;
 }
 
 export async function cloudReply(
   message: string,
   data: AppData,
-  history: { role: 'user' | 'assistant'; content: string }[],
+  history: ChatMessage[],
   today = todayKey(),
 ): Promise<string> {
-  const ai = data.ai;
-  const day = summarizeDay(data.activities, today);
-  const stage = stageOf(data.planet);
-  const level = levelInfo(data.planet.totalXp);
-  const memories = data.memories.map((m) => `- ${m.text}`).join('\n') || '- (خالی)';
-  const system = `تو همراه مهربان و واقع‌بین اپلیکیشن ORYTH هستی. کاربر فارسی صحبت می‌کند و فارسی پاسخ بده.
-داده‌های امروز: ${day.completed.length} فعالیت کامل، ${day.minutes} دقیقه، ${day.xp} XP.
-سطح ${level.level}، مرحلهٔ تمدن «${stage.stage.name}»، مجموع XP ${data.planet.totalXp}.
-منابع: دانش ${data.planet.resources.knowledge}، زندگی ${data.planet.resources.life}، انرژی ${data.planet.resources.energy}، ماده ${data.planet.resources.matter}.
-توسعه: طبیعت ${data.planet.dev.nature}، علم ${data.planet.dev.science}، زیرساخت ${data.planet.dev.infrastructure}، کاوش ${data.planet.dev.exploration}.
-حافظهٔ کاربر:
-${memories}
-کوتاه، صمیمی و کاربردی پاسخ بده. هیچ‌وقت عدد XP یا پاداش تعیین نکن؛ موتور امتیازدهی این کار را می‌کند.`;
-  const res = await fetch(ai.endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ai.apiKey}` },
-    body: JSON.stringify({
-      model: ai.model,
-      messages: [{ role: 'system', content: system }, ...history.slice(-8), { role: 'user', content: message }],
-      temperature: 0.7,
-      max_tokens: 400,
-    }),
-  });
-  if (!res.ok) throw new Error(`AI service error ${res.status}`);
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = json.choices?.[0]?.message?.content?.trim();
-  if (!content) throw new Error('Empty AI response');
-  return content;
+  return openAICompatibleProvider.chat({ message, data, history, today });
 }
 
 export function isCloudConfigured(data: AppData): boolean {
-  return data.ai.provider === 'openai' && data.ai.apiKey.trim().length > 0 && data.ai.endpoint.trim().length > 0;
+  return openAICompatibleProvider.isConfigured(data.ai);
 }
 
-export function activityTimeText(a: Activity): string {
-  if (a.startTime && a.endTime) return `${a.startTime} تا ${a.endTime}`;
-  if (a.minutes > 0) return formatMinutes(a.minutes);
-  return 'بدون زمان';
+export function aiStatusText(data: AppData): { mode: 'local' | 'cloud'; proxy: boolean } {
+  const cloud = isCloudConfigured(data);
+  return { mode: cloud ? 'cloud' : 'local', proxy: cloud && data.ai.via === 'proxy' };
+}
+
+export function activityTimeText(a: Activity, lang: Lang = 'fa'): string {
+  if (a.startTime && a.endTime) {
+    if (lang === 'en') return `${a.startTime} – ${a.endTime}`;
+    return `${a.startTime} تا ${a.endTime}`;
+  }
+  if (a.minutes > 0) return fmtMinutes(a.minutes, lang);
+  return translate(lang, 'c.noTime');
 }
 
 export { allCategories, categoryOf };
