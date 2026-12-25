@@ -481,7 +481,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = 'none';
+    canvas.style.touchAction = 'pan-y';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));
@@ -705,6 +705,64 @@ export default function Planet({
     aurora.renderOrder = 2;
     world.add(aurora);
 
+    // نِبی سه‌بعدی: همراه زنده‌ای که گاهی در مدار سیاره می‌چرخد.
+    const buddyOrbit = new THREE.Group();
+    world.add(buddyOrbit);
+    const buddy = new THREE.Group();
+    buddy.scale.setScalar(0.235);
+    buddy.position.set(1.34, 0.06, 0.02);
+    buddyOrbit.add(buddy);
+    const buddyBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x75d5d4, roughness: 0.26, metalness: 0.06, clearcoat: 0.95, clearcoatRoughness: 0.16 });
+    const buddyBellyMat = new THREE.MeshPhysicalMaterial({ color: 0xc3f5e9, roughness: 0.38, clearcoat: 0.65 });
+    const buddyDarkMat = new THREE.MeshPhysicalMaterial({ color: 0x17213b, roughness: 0.12, clearcoat: 1 });
+    const buddyWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const buddyGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd47e, emissive: 0x9b5b13, emissiveIntensity: 1.25, metalness: 0.25, roughness: 0.25 });
+    const buddyBodyGeo = new THREE.SphereGeometry(0.42, 28, 22);
+    const buddyBody = new THREE.Mesh(buddyBodyGeo, buddyBodyMat);
+    buddyBody.scale.set(0.94, 1.06, 0.78);
+    buddy.add(buddyBody);
+    const buddyBelly = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 18), buddyBellyMat);
+    buddyBelly.position.set(0, -0.13, 0.25);
+    buddyBelly.scale.set(0.9, 0.72, 0.32);
+    buddy.add(buddyBelly);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), buddyBodyMat);
+      ear.position.set(side * 0.34, 0.28, 0.02);
+      ear.scale.set(0.58, 1.3, 0.48);
+      ear.rotation.z = side * -0.55;
+      buddy.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 18, 14), buddyDarkMat);
+      eye.position.set(side * 0.145, 0.035, 0.33);
+      eye.scale.set(0.82, 1.18, 0.45);
+      buddy.add(eye);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), buddyWhiteMat);
+      shine.position.set(side * 0.145 - 0.018, 0.063, 0.36);
+      buddy.add(shine);
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 10), buddyBodyMat);
+      foot.position.set(side * 0.2, -0.39, 0.12);
+      foot.scale.set(1.1, 0.62, 0.9);
+      buddy.add(foot);
+    }
+    const buddyAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.22, 10), buddyBodyMat);
+    buddyAntenna.position.set(0, 0.5, 0.02);
+    buddyAntenna.rotation.z = -0.16;
+    buddy.add(buddyAntenna);
+    const buddyStar = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), buddyGoldMat);
+    buddyStar.position.set(-0.02, 0.63, 0.02);
+    buddy.add(buddyStar);
+    const buddyTail = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 8, 20, Math.PI * 1.45), buddyBodyMat);
+    buddyTail.position.set(0.36, -0.23, -0.08);
+    buddyTail.rotation.set(0.3, 0.2, -0.8);
+    buddy.add(buddyTail);
+    const buddyOrbitGeo = new THREE.TorusGeometry(1.34, 0.004, 5, 96);
+    const buddyOrbitMat = new THREE.MeshBasicMaterial({ color: 0x9de8ef, transparent: true, opacity: 0.22 });
+    const buddyTrack = new THREE.Mesh(buddyOrbitGeo, buddyOrbitMat);
+    buddyTrack.rotation.x = Math.PI * 0.34;
+    world.add(buddyTrack);
+    const buddyLight = new THREE.PointLight(0x71dce5, 0.7, 2.2);
+    buddyLight.position.set(1.34, 0.25, 0.2);
+    buddyOrbit.add(buddyLight);
+
     // پوستهٔ نازک جو با درخشش لبه
     const atmoGeo = new THREE.SphereGeometry(1.06, 64, 48);
     const atmoMat = new THREE.ShaderMaterial({
@@ -865,6 +923,9 @@ export default function Planet({
     let pinchStartZoom = 1;
     let zoomTarget = 1;
     let zoomCurrent = 1;
+    let gestureMode: 'pending' | 'rotate' | 'scroll' = 'pending';
+    let gestureStartX = 0;
+    let gestureStartY = 0;
     let lastInteraction = 0;
     let autoBlend = 1;
 
@@ -877,6 +938,11 @@ export default function Planet({
     const onPointerDown = (ev: PointerEvent) => {
       if (variant !== 'home') return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 1) {
+        gestureMode = 'pending';
+        gestureStartX = ev.clientX;
+        gestureStartY = ev.clientY;
+      }
       try {
         if (ev.pointerType === 'mouse') canvas.setPointerCapture(ev.pointerId);
       } catch {
@@ -900,15 +966,30 @@ export default function Planet({
       if (variant !== 'home') return;
       if (!pointers.has(ev.pointerId)) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 1 && gestureMode === 'pending') {
+        const totalX = ev.clientX - gestureStartX;
+        const totalY = ev.clientY - gestureStartY;
+        if (Math.hypot(totalX, totalY) > 5) {
+          gestureMode = Math.abs(totalY) > Math.abs(totalX) * 1.12 ? 'scroll' : 'rotate';
+          if (gestureMode === 'scroll') {
+            pointers.delete(ev.pointerId);
+            dragging = false;
+            velYaw = 0;
+            velPitch = 0;
+            return;
+          }
+        }
+      }
+      if (gestureMode === 'scroll') return;
       if (pointers.size === 1 && dragging) {
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
         yaw += dx * 0.006;
-        pitch = clamp(pitch + dy * 0.006, -1.15, 1.15);
+        pitch = clamp(pitch - dy * 0.006, -1.15, 1.15);
         velYaw = dx * 0.006;
-        velPitch = dy * 0.006;
+        velPitch = -dy * 0.006;
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
@@ -920,7 +1001,9 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
+        gestureMode = 'pending';
       } else if (pointers.size === 1) {
+        gestureMode = 'pending';
         const rest = [...pointers.values()][0];
         lastX = rest.x;
         lastY = rest.y;
@@ -1020,6 +1103,10 @@ export default function Planet({
       // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
       surface.rotation.y += dt * 0.02 * motion;
       clouds.rotation.y += dt * 0.055 * motion;
+      buddyOrbit.rotation.y += dt * 0.34 * motion;
+      buddy.position.y = 0.06 + Math.sin(elapsed * 2.1) * 0.035;
+      buddy.rotation.z = Math.sin(elapsed * 1.35) * 0.07;
+      buddyStar.rotation.y = elapsed * 1.15;
       dust.rotation.y -= dt * 0.045 * motion;
       dust.rotation.x = Math.sin(elapsed * 0.15) * 0.12;
       stars.rotation.y = elapsed * 0.004;
