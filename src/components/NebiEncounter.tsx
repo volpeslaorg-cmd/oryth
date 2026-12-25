@@ -7,7 +7,7 @@ import { summarizeDay } from '../lib/game';
 import { todayKey } from '../lib/date';
 
 interface Props { page: Page; data: AppData; onTalk: () => void; }
-interface Visit { line: string; spot: string; motion: string; }
+interface Visit { line: string; spot: string; motion: string; mood: 'calm' | 'curious' | 'excited' | 'shy' | 'sleepy'; }
 
 type SavedMessage = { role?: string; content?: string };
 
@@ -58,10 +58,12 @@ function makeVisit(data: AppData): Visit {
   const line = choices[Math.floor(Math.random() * choices.length)];
   const spots = ['nebi-spot-top-left', 'nebi-spot-top-right', 'nebi-spot-side-left', 'nebi-spot-side-right'];
   const motions = ['nebi-motion-drop', 'nebi-motion-slide', 'nebi-motion-spin', 'nebi-motion-soft'];
+  const moods: Visit['mood'][] = ['calm', 'curious', 'excited', 'shy', 'sleepy'];
   return {
     line,
     spot: spots[Math.floor(Math.random() * spots.length)],
     motion: motions[Math.floor(Math.random() * motions.length)],
+    mood: moods[Math.floor(Math.random() * moods.length)],
   };
 }
 
@@ -98,7 +100,7 @@ export default function NebiEncounter({ page, data, onTalk }: Props) {
   if (!visit || page === 'home') return null;
   return (
     <aside className={`nebi-encounter ${visit.spot} ${visit.motion}`} aria-label={data.prefs.language === 'en' ? 'Nebi wants to talk' : 'نبی می‌خواهد با تو حرف بزند'}>
-      <div className="nebi-encounter-model"><Nebi3D /></div>
+      <div className="nebi-encounter-model"><Nebi3D mood={visit.mood} /></div>
       <div className="nebi-encounter-copy">
         <p>{visit.line}</p>
         <button type="button" className="nebi-encounter-talk" onClick={onTalk}>
