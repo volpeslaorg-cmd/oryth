@@ -43,11 +43,17 @@ function Shell() {
   const app = useApp();
   const lang = app.data.prefs.language;
   const [page, setPage] = useState<Page>('home');
+  const [booting, setBooting] = useState(true);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
 
   useReminders();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setBooting(false), 1350);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
   useEffect(() => {
@@ -100,6 +106,16 @@ function Shell() {
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
       />
+      {booting && (
+        <div className="oryth-loader" role="status" aria-label="ORYTH loading">
+          <div className="oryth-loader-core">
+            <div className="oryth-loader-orbit"><span /></div>
+            <div className="oryth-loader-logo">ORYTH</div>
+            <div className="oryth-loader-caption">{lang === 'fa' ? 'در حال آماده‌سازی جهان تو…' : 'Preparing your world…'}</div>
+            <div className="oryth-loader-track"><span /></div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
