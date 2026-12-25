@@ -94,7 +94,7 @@ export default function AI({
         local: isGuide || provider.id === 'local',
       };
     } catch {
-      reply = { id: 'a-' + Date.now(), role: 'assistant', content: localReply(clean, app.data), local: true };
+      reply = { id: 'a-' + Date.now(), role: 'assistant', content: localReply(clean, app.data, undefined, messages.slice(-8).map((m) => ({ role: m.role, content: m.content }))), local: true };
     }
     setMessages((current) => [...current, reply]);
     setBusy(false);
