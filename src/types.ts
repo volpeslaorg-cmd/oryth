@@ -142,6 +142,7 @@ export interface NotificationPrefs {
 export interface Prefs {
   language: Lang;
   theme: ThemeId;
+  themeChosen?: boolean;
   motion: MotionPref;
   quality: QualityPref;
   notifications: NotificationPrefs;

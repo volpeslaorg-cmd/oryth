@@ -146,7 +146,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
               ['emerald', lang === 'fa' ? 'زمردی' : 'Emerald', '#43ad91'],
               ['solar', lang === 'fa' ? 'خورشیدی' : 'Solar', '#d7b34f'],
             ] as [ThemeId, string, string][]).map(([id, label, color]) => (
-              <button key={id} type="button" className={prefs.theme === id ? 'theme-choice active' : 'theme-choice'} aria-pressed={prefs.theme === id} onClick={() => app.setPrefs({ theme: id })}>
+              <button key={id} type="button" className={prefs.theme === id ? 'theme-choice active' : 'theme-choice'} aria-pressed={prefs.theme === id} onClick={() => app.setPrefs({ theme: id, themeChosen: true })}>
                 <span className="theme-swatch" style={{ background: color }} />
                 <span>{label}</span>
                 {prefs.theme === id && <Icon name="check" size={15} />}

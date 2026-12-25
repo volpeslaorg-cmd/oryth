@@ -38,7 +38,8 @@ export const DEFAULT_AI: AiSettings = {
 
 export const DEFAULT_PREFS: Prefs = {
   language: 'fa',
-  theme: 'cosmic',
+  theme: 'amber',
+  themeChosen: false,
   motion: 'full',
   quality: 'auto',
   notifications: {
@@ -253,12 +254,15 @@ function sanitizePrefs(raw: unknown): Prefs {
   const n = (r.notifications && typeof r.notifications === 'object' ? r.notifications : {}) as Record<string, unknown>;
   const language: Lang = r.language === 'en' ? 'en' : 'fa';
   const themes: ThemeId[] = ['cosmic', 'midnight', 'amber', 'ocean', 'forest', 'violet', 'crimson', 'arctic', 'emerald', 'solar'];
-  const theme: ThemeId = themes.includes(r.theme as ThemeId) ? (r.theme as ThemeId) : 'cosmic';
+  const storedTheme: ThemeId = themes.includes(r.theme as ThemeId) ? (r.theme as ThemeId) : 'amber';
+  const themeChosen = r.themeChosen === true;
+  const theme: ThemeId = !themeChosen && storedTheme === 'cosmic' ? 'amber' : storedTheme;
   const motion: MotionPref = r.motion === 'reduced' ? 'reduced' : 'full';
   const quality: QualityPref = r.quality === 'high' || r.quality === 'low' ? r.quality : 'auto';
   return {
     language,
     theme,
+    themeChosen,
     motion,
     quality,
     notifications: {
