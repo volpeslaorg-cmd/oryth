@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
-import PlanetBuddy from '../components/PlanetBuddy';
+import NebiHomeCompanion from '../components/NebiHomeCompanion';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ResourceCell, MissionIcon } from '../components/Common';
@@ -60,9 +60,8 @@ export default function Home({ go, onAddActivity }: HomeProps) {
         <div className="planet-hero-caption">
           <span className="planet-name">{t('home.planet')}</span>
         </div>
+        <NebiHomeCompanion />
       </section>
-
-      <PlanetBuddy language={lang} todayCount={todaySummary.completed.length} energy={planet.resources.energy} natureLevel={planet.dev.nature} />
 
       <section className="card" aria-label={t('home.statusAria')}>
         <div className="level-card">
