@@ -35,7 +35,7 @@ function makeVisit(data: AppData): Visit {
   const day = summarizeDay(data.activities, today);
   const recent = [...data.activities]
     .filter((a) => a.completed)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
   const topic = recentChatTopic();
   const insights = buildInsights(data, today);
   const insight = insights.find((item) => item.title && item.text);
@@ -68,7 +68,9 @@ function makeVisit(data: AppData): Visit {
 export default function NebiEncounter({ page, data, onTalk }: Props) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const pageRef = useRef(page);
+  const dataRef = useRef(data);
   pageRef.current = page;
+  dataRef.current = data;
 
   useEffect(() => {
     let timer = 0;
@@ -78,7 +80,7 @@ export default function NebiEncounter({ page, data, onTalk }: Props) {
       timer = window.setTimeout(() => {
         if (!alive) return;
         if (document.visibilityState === 'visible' && pageRef.current !== 'home' && !['settings', 'ai'].includes(pageRef.current)) {
-          setVisit(makeVisit(data));
+          setVisit(makeVisit(dataRef.current));
           window.clearTimeout(hideTimer);
           hideTimer = window.setTimeout(() => setVisit(null), 10500);
         }
@@ -91,7 +93,7 @@ export default function NebiEncounter({ page, data, onTalk }: Props) {
       window.clearTimeout(timer);
       window.clearTimeout(hideTimer);
     };
-  }, [data]);
+  }, []);
 
   if (!visit || page === 'home') return null;
   return (
