@@ -159,8 +159,54 @@ const EXTRA_QUESTIONS: Record<string, QuizQuestionText[]> = {
   ],
 };
 
+
+const MORE_QUESTIONS: Record<string, Array<{ fa: QuizQuestion; en: QuizQuestion }>> = {
+  "solar-system": [
+    { fa: { q: "چرا سیاره‌ها به خورشید برخورد نمی‌کنند؟", options: ["سرعت جانبی دارند و پیوسته در سقوط مداری‌اند","گرانش خورشید وجود ندارد","فضا آن‌ها را نگه می‌دارد","مدارها کاملاً بی‌حرکت‌اند"], answer: 0 }, en: { q: "Why do planets not fall straight into the Sun?", options: ["Their sideways motion keeps them in orbit","The Sun has no gravity","Space holds them up","Their orbits are motionless"], answer: 0 } },
+    { fa: { q: "کدام سیاره بیشترین جرم را در منظومهٔ شمسی دارد؟", options: ["زمین","مریخ","مشتری","زهره"], answer: 2 }, en: { q: "Which planet has the greatest mass in the Solar System?", options: ["Earth","Mars","Jupiter","Venus"], answer: 2 } },
+    { fa: { q: "کمربند سیارکی اصلی میان مدار کدام دو سیاره است؟", options: ["عطارد و زهره","مریخ و مشتری","زحل و اورانوس","زمین و مریخ"], answer: 1 }, en: { q: "The main asteroid belt lies between the orbits of which planets?", options: ["Mercury and Venus","Mars and Jupiter","Saturn and Uranus","Earth and Mars"], answer: 1 } },
+    { fa: { q: "یک واحد نجومی تقریباً برابر چیست؟", options: ["فاصلهٔ زمین تا خورشید","فاصلهٔ زمین تا ماه","قطر خورشید","فاصلهٔ خورشید تا مشتری"], answer: 0 }, en: { q: "One astronomical unit is approximately what?", options: ["The Earth–Sun distance","The Earth–Moon distance","The Sun’s diameter","The Sun–Jupiter distance"], answer: 0 } }
+  ],
+  "stars": [
+    { fa: { q: "رنگ یک ستاره بیشتر از همه به چه چیزی وابسته است؟", options: ["فاصله‌اش از زمین","دمای سطحی آن","تعداد سیاره‌هایش","سرعت چرخش زمین"], answer: 1 }, en: { q: "What does a star’s color mainly depend on?", options: ["Its distance from Earth","Its surface temperature","The number of its planets","Earth’s rotation speed"], answer: 1 } },
+    { fa: { q: "ستاره‌ها انرژی خود را در مرحلهٔ اصلی زندگی از چه فرایندی می‌گیرند؟", options: ["سوختن شیمیایی","همجوشی هسته‌ای","بازتاب نور","اصطکاک با فضا"], answer: 1 }, en: { q: "What powers a star during its main lifetime?", options: ["Chemical burning","Nuclear fusion","Reflected light","Friction with space"], answer: 1 } },
+    { fa: { q: "خورشید از نظر ردهٔ طیفی چه نوع ستاره‌ای است؟", options: ["کوتولهٔ سرخ","ستارهٔ نوترونی","کوتولهٔ زردِ ردهٔ G","غول آبی"], answer: 2 }, en: { q: "What spectral type is the Sun?", options: ["Red dwarf","Neutron star","G-type yellow dwarf","Blue giant"], answer: 2 } },
+    { fa: { q: "چرا ستاره‌های پرجرم معمولاً عمر کوتاه‌تری دارند؟", options: ["سوخت خود را سریع‌تر مصرف می‌کنند","نور تولید نمی‌کنند","گرانش ندارند","از ابتدا سردند"], answer: 0 }, en: { q: "Why do massive stars usually have shorter lifetimes?", options: ["They consume their fuel faster","They produce no light","They have no gravity","They start out cold"], answer: 0 } }
+  ],
+  "star-birth": [
+    { fa: { q: "مواد اصلی سحابی‌های مولکولی چیست؟", options: ["گاز و غبار","فلز جامد خالص","سنگ‌های سیاره‌ای","پلاسما بدون اتم"], answer: 0 }, en: { q: "What are molecular nebulae mainly made of?", options: ["Gas and dust","Pure solid metal","Planetary rocks","Plasma with no atoms"], answer: 0 } },
+    { fa: { q: "با فروپاشی گرانشی ابر، دمای مرکز پیش‌ستاره چه می‌شود؟", options: ["کاهش می‌یابد","افزایش می‌یابد","ثابت می‌ماند","به صفر می‌رسد"], answer: 1 }, en: { q: "What happens to a protostar’s central temperature during gravitational collapse?", options: ["It decreases","It increases","It stays constant","It reaches zero"], answer: 1 } },
+    { fa: { q: "دیسک پیش‌سیاره‌ای از چه چیزی تشکیل می‌شود؟", options: ["مواد باقی‌مانده در حال چرخش پیرامون ستارهٔ جوان","فقط نور ستاره","هستهٔ آهنی سیاره","گازهای جو زمین"], answer: 0 }, en: { q: "What forms a protoplanetary disk?", options: ["Leftover material rotating around a young star","Only starlight","A planet’s iron core","Earth’s atmospheric gases"], answer: 0 } },
+    { fa: { q: "همجوشی هیدروژن به هلیوم چه چیزی آزاد می‌کند؟", options: ["انرژی","اکسیژن آزاد","گرانش منفی","غبار"], answer: 0 }, en: { q: "What does hydrogen fusion into helium release?", options: ["Energy","Free oxygen","Negative gravity","Dust"], answer: 0 } }
+  ],
+  "black-holes": [
+    { fa: { q: "مرز بی‌بازگشت سیاه‌چاله چه نام دارد؟", options: ["دیسک غبار","افق رویداد","تاج خورشیدی","مدار پایدار"], answer: 1 }, en: { q: "What is the black hole’s point-of-no-return boundary called?", options: ["Dust disk","Event horizon","Solar corona","Stable orbit"], answer: 1 } },
+    { fa: { q: "آیا سیاه‌چاله از فاصلهٔ دور همه‌چیز را می‌مکد؟", options: ["بله، هر چیزی را از هر فاصله می‌بلعد","نه؛ گرانشش در فاصلهٔ دور مانند جرم هم‌اندازهٔ دیگر است","فقط در روز این کار را می‌کند","فقط نور را می‌کشد"], answer: 1 }, en: { q: "Does a black hole suck in everything from far away?", options: ["Yes, it swallows everything at any distance","No; far away its gravity is like any object of equal mass","Only during daytime","It only pulls light"], answer: 1 } },
+    { fa: { q: "چه چیزی می‌تواند وجود سیاه‌چاله را آشکار کند؟", options: ["اثر گرانشی و تابش گاز داغ پیرامون آن","صدای آن","رنگ سطح جامدش","سایهٔ آن روی زمین"], answer: 0 }, en: { q: "What can reveal a black hole’s presence?", options: ["Its gravitational effects and radiation from hot nearby gas","Its sound","The color of its solid surface","Its shadow on Earth"], answer: 0 } },
+    { fa: { q: "سیاه‌چالهٔ ستاره‌ای معمولاً از چه چیزی شکل می‌گیرد؟", options: ["فروپاشی هستهٔ ستارهٔ بسیار پرجرم","تبخیر یک سیاره","برخورد دو قمر کوچک","خاموش شدن یک کوتولهٔ سفید معمولی"], answer: 0 }, en: { q: "A stellar-mass black hole usually forms from what?", options: ["Collapse of a very massive star’s core","Evaporation of a planet","Collision of two small moons","A normal white dwarf cooling down"], answer: 0 } }
+  ],
+  "galaxies": [
+    { fa: { q: "راه شیری چه نوع کهکشانی است؟", options: ["مارپیچی میله‌ای","بیضوی کامل","نامنظم بدون ساختار","کهکشان حلقوی"], answer: 0 }, en: { q: "What type of galaxy is the Milky Way?", options: ["Barred spiral","Perfectly elliptical","Structureless irregular","Ring galaxy"], answer: 0 } },
+    { fa: { q: "خورشید در کدام بخش راه شیری قرار دارد؟", options: ["مرکز دقیق کهکشان","یکی از بازوهای مارپیچی، در فاصله از مرکز","بیرون کهکشان","هالهٔ بسیار دور"], answer: 1 }, en: { q: "Where is the Sun located in the Milky Way?", options: ["At the exact galactic center","In a spiral arm, away from the center","Outside the galaxy","In the distant halo"], answer: 1 } },
+    { fa: { q: "مادهٔ تاریک را عمدتاً از چه راهی شناسایی می‌کنیم؟", options: ["اثر گرانشی آن","درخشش مرئی آن","صدای آن","بوی آن"], answer: 0 }, en: { q: "How is dark matter mainly detected?", options: ["Through its gravitational effects","By its visible glow","By its sound","By its smell"], answer: 0 } },
+    { fa: { q: "سال نوری واحد اندازه‌گیری چیست؟", options: ["زمان","فاصله","جرم","دما"], answer: 1 }, en: { q: "A light-year is a unit of what?", options: ["Time","Distance","Mass","Temperature"], answer: 1 } }
+  ],
+  "universe": [
+    { fa: { q: "تابش زمینهٔ کیهانی به چه دوره‌ای مربوط است؟", options: ["زمانی که جهان برای نخستین بار برای نور شفاف شد","پایان عمر خورشید","شکل‌گیری زمین","انفجار یک ستاره"], answer: 0 }, en: { q: "The cosmic microwave background comes from which era?", options: ["When the universe first became transparent to light","The end of the Sun’s life","Earth’s formation","A stellar explosion"], answer: 0 } },
+    { fa: { q: "سن تقریبی جهان چقدر است؟", options: ["۱۳٫۸ میلیارد سال","۴٫۵ میلیارد سال","۱۰۰ میلیون سال","یک تریلیون سال"], answer: 0 }, en: { q: "What is the approximate age of the universe?", options: ["13.8 billion years","4.5 billion years","100 million years","One trillion years"], answer: 0 } },
+    { fa: { q: "حفره‌های کیهانی (voids) چه هستند؟", options: ["ناحیه‌های بسیار کم‌تراکم میان رشته‌های کهکشانی","سیاه‌چاله‌های غول‌پیکر","فضای داخل ستاره‌ها","مدار سیاره‌ها"], answer: 0 }, en: { q: "What are cosmic voids?", options: ["Very underdense regions between galaxy filaments","Giant black holes","The interiors of stars","Planetary orbits"], answer: 0 } },
+    { fa: { q: "چرا نور کهکشان‌های دور به سرخ‌گرایی دچار می‌شود؟", options: ["کشیده شدن طول موج نور بر اثر انبساط فضا","کم شدن جرم کهکشان","خاموش شدن ستاره‌ها","بازتاب نور از زمین"], answer: 0 }, en: { q: "Why is light from distant galaxies redshifted?", options: ["Its wavelength is stretched by cosmic expansion","The galaxy loses mass","Its stars switch off","Light reflects from Earth"], answer: 0 } }
+  ],
+  "space-physics": [
+    { fa: { q: "در مدار نزدیک زمین، نیروی اصلی خم‌کنندهٔ مسیر ماهواره چیست؟", options: ["گرانش زمین","نیروی باد","مغناطیس ماه","اصطکاک هوا"], answer: 0 }, en: { q: "What mainly bends a satellite’s path in low Earth orbit?", options: ["Earth’s gravity","Wind force","The Moon’s magnetism","Air friction"], answer: 0 } },
+    { fa: { q: "چرا فضانوردان در ایستگاه فضایی شناور به نظر می‌رسند؟", options: ["ایستگاه و فضانورد با هم در سقوط آزادند","گرانش زمین کاملاً صفر است","فضانوردان جرم ندارند","هوا آن‌ها را بالا می‌برد"], answer: 0 }, en: { q: "Why do astronauts appear to float inside a space station?", options: ["They and the station are in continuous free fall together","Earth’s gravity is exactly zero","Astronauts have no mass","Air pushes them upward"], answer: 0 } },
+    { fa: { q: "سرعت نور در خلأ تقریباً چقدر است؟", options: ["۳۰۰ هزار کیلومتر بر ثانیه","۳۰۰ کیلومتر بر ثانیه","۳۰ میلیون کیلومتر بر ثانیه","۳۰۰۰ متر بر ثانیه"], answer: 0 }, en: { q: "What is the speed of light in vacuum, approximately?", options: ["300,000 kilometers per second","300 kilometers per second","30 million kilometers per second","3,000 meters per second"], answer: 0 } },
+    { fa: { q: "طبق نسبیت خاص، برای ناظری که نسبت به ساعت حرکت می‌کند چه رخ می‌دهد؟", options: ["زمان نسبت به ناظر ساکن می‌تواند کندتر بگذرد","زمان همیشه سریع‌تر می‌شود","جرم ناپدید می‌شود","نور متوقف می‌شود"], answer: 0 }, en: { q: "According to special relativity, what can happen to a moving clock?", options: ["It can run slower relative to a stationary observer","Time always speeds up","Mass disappears","Light stops"], answer: 0 } }
+  ]
+};
+
 export function quizFor(lessonId: string, lang: Lang): QuizQuestion[] {
-  const list = [...(QUIZZES_TEXT[lessonId] ?? []), ...(EXTRA_QUESTIONS[lessonId] ?? [])];
+  const list = [...(QUIZZES_TEXT[lessonId] ?? []), ...(EXTRA_QUESTIONS[lessonId] ?? []), ...(MORE_QUESTIONS[lessonId] ?? [])];
   return list.map((q) => q[lang]);
 }
 
