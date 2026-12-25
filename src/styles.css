@@ -2180,9 +2180,9 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
   background: transparent; overflow: visible; cursor: pointer; pointer-events: auto;
   transform-origin: 60% 75%;
-  animation: nebi-land-on-world 1.55s cubic-bezier(.16,.78,.2,1.05) .45s both;
   filter: drop-shadow(0 10px 15px rgba(0,0,0,.32));
 }
+.nebi-home-companion.nebi-home-enter { animation: nebi-land-on-world 1.55s cubic-bezier(.16,.78,.2,1.05) .45s both; }
 .nebi-home-companion .nebi-3d-host { width: 100%; height: 100%; min-height: 0; }
 .nebi-home-companion .nebi-home-glint {
   position: absolute; top: 5%; right: 15%; color: #ffe2a0;
