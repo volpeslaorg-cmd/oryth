@@ -98,15 +98,14 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   const read = useMemo(() => new Set(app.data.planet.lessonsRead), [app.data.planet.lessonsRead]);
   const lessonIndex = LESSONS.findIndex((item) => item.id === openId);
   const lesson = lessonIndex >= 0 ? LESSONS[lessonIndex] : null;
-  const previous = lessonIndex > 0 ? LESSONS[lessonIndex - 1] : null;
-  const unlocked = (itemIndex: number) => {
+    const unlocked = (itemIndex: number) => {
     if (itemIndex === 0) return true;
     const prior = LESSONS[itemIndex - 1];
     return read.has(prior.id) && (app.data.planet.quizScores[prior.id] ?? 0) >= 70;
   };
   const passed = lesson ? read.has(lesson.id) && (app.data.planet.quizScores[lesson.id] ?? 0) >= 70 : false;
 
-  const openLesson = (id: string, index: number) => {
+  const openLesson = (id: string) => {
     setOpenId(id);
     setPageIndex(0);
     setPreAnswers({});
@@ -175,6 +174,9 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
               title={lang === 'fa' ? 'آزمون آغازین' : 'Entry check'}
               buttonLabel={lang === 'fa' ? 'ثبت پاسخ‌ها و شروع آموزش' : 'Submit and start learning'}
               lang={lang}
+              score={preSubmitted ? Math.round((preScore / Math.max(1, questions.length)) * 100) : undefined}
+              passing={true}
+              resultLabel={lang === 'fa' ? 'آزمون آغازین ثبت شد؛ حالا آموزش را شروع کن.' : 'Entry check saved. You can start learning now.'}
             />
             {preSubmitted && <button className="btn btn-primary btn-block" type="button" onClick={() => { setPhase('reading'); setPageIndex(0); }}>{lang === 'fa' ? 'شروع درس' : 'Start lesson'}</button>}
           </>
@@ -261,7 +263,7 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
           const isDone = read.has(item.id) && (app.data.planet.quizScores[item.id] ?? 0) >= 70;
           const best = app.data.planet.quizScores[item.id];
           return (
-            <button key={item.id} type="button" className={['astro-lesson-row', isUnlocked ? '' : 'locked', isDone ? 'completed' : ''].filter(Boolean).join(' ')} disabled={!isUnlocked} onClick={() => openLesson(item.id, index)}>
+            <button key={item.id} type="button" className={['astro-lesson-row', isUnlocked ? '' : 'locked', isDone ? 'completed' : ''].filter(Boolean).join(' ')} disabled={!isUnlocked} onClick={() => openLesson(item.id)}>
               <span className="astro-lesson-number">{isDone ? <Icon name="check" size={17} /> : isUnlocked ? num(index + 1, lang) : <Icon name="lock" size={16} />}</span>
               <span className="grow astro-lesson-copy">
                 <strong>{itemText.title}</strong>
