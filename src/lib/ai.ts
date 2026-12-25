@@ -113,8 +113,8 @@ export function parseActivityText(text: string, data: AppData, today = todayKey(
   // عنوان: متن تمیزشده بدون عبارت‌های زمان
   const NUM = '[0-9۰-۹٠-٩]';
   let title = raw
-    .replace(new RegExp(`((?:for\\s+|به\\s+مدت\\s+|به\\s+)?${NUM}+(?:[.,]${NUM}+)?\\s*(?:ساعت|ساعته|دقیقه|hours?|hrs?|minutes?|mins?|min|h|m))(?![a-z])`, 'gi'), '')
-    .replace(new RegExp(`(${NUM}{1,2}[:.]${NUM}{2}\\s*(?:تا|-|الی|to|–|—)\\s*${NUM}{1,2}[:.]${NUM}{2})`, 'gi'), '')
+    .replace(new RegExp(`((?:for\s+|به\s+مدت\s+|به\s+)?${NUM}+(?:[.,]${NUM}+)?\s*(?:ساعت|ساعته|دقیقه|hours?|hrs?|minutes?|mins?|min|h|m))(?![a-z])`, 'gi'), '')
+    .replace(new RegExp(`(${NUM}{1,2}[:.]${NUM}{2}\s*(?:تا|-|الی|to|–|—)\s*${NUM}{1,2}[:.]${NUM}{2})`, 'gi'), '')
     .replace(/^(امروز|دیروز|فردا|today|yesterday|tomorrow)\s*/iu, '')
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+(for|به مدت|به)\s*$/iu, '')
@@ -267,7 +267,7 @@ export function localReply(message: string, data: AppData, today = todayKey()): 
   const lower = text.toLowerCase();
   const day = summarizeDay(data.activities, today);
 
-  if (/^(راهنما|راهنمای\\s*(دستورات|کدها)?|guide|commands)$/i.test(text)) {
+  if (/^(راهنما|راهنمای\s*(دستورات|کدها)?|guide|commands)$/i.test(text)) {
     return lang === 'en'
       ? [
           'ORYTH local commands:',
@@ -278,7 +278,7 @@ export function localReply(message: string, data: AppData, today = todayKey()): 
           '• help — a quick response about using the companion.',
           '',
           'Send any command as a message. You can also write naturally. If you need help, send “guide”.',
-        ].join('\\n')
+        ].join('\n')
       : [
           'راهنمای کدهای دستوری ORYTH',
           '• خلاصه‌امروز — فعالیت‌های تکمیل‌شده، زمان، XP و منابع امروز.',
@@ -288,7 +288,7 @@ export function localReply(message: string, data: AppData, today = todayKey()): 
           '• کمک — راهنمایی کوتاه برای استفاده از همراه هوشمند.',
           '',
           'هر کد را به‌تنهایی بفرست تا اجرا شود. می‌توانی عادی هم سؤال بپرسی. اگر کمک خواستی، فقط بنویس «راهنما».',
-        ].join('\\n');
+        ].join('\n');
   }
 
   const isGreeting = /سلام|درود|وقت بخیر|^hi\b|^hello\b|hey\b/.test(lower);
