@@ -1,149 +1,278 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../state';
 import { LESSONS, lessonText } from '../lib/lessons';
-import { quizFor } from '../lib/quizzes';
+import { quizFor, type QuizQuestion } from '../lib/quizzes';
 import { num } from '../lib/date';
 import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
 import Icon from '../components/Icon';
 
+type Phase = 'pretest' | 'reading' | 'final' | 'passed';
+
+function QuizPanel({
+  questions,
+  answers,
+  onAnswer,
+  submitted,
+  onSubmit,
+  title,
+  buttonLabel,
+  lang,
+  score,
+  passing,
+  resultLabel,
+}: {
+  questions: QuizQuestion[];
+  answers: Record<number, number>;
+  onAnswer: (question: number, option: number) => void;
+  submitted: boolean;
+  onSubmit: () => void;
+  title: string;
+  buttonLabel: string;
+  lang: 'fa' | 'en';
+  score?: number;
+  passing?: boolean;
+  resultLabel?: string;
+}) {
+  return (
+    <section className="card astro-quiz">
+      <div className="astro-quiz-head">
+        <span className="astro-step-icon"><Icon name="brain" size={18} /></span>
+        <div className="grow">
+          <p className="strong">{title}</p>
+          <p className="tiny muted">{lang === 'fa' ? 'پاسخ هر سؤال را انتخاب کن؛ انتخابت همان لحظه مشخص می‌شود.' : 'Choose an answer for each question. Your selection is highlighted immediately.'}</p>
+        </div>
+      </div>
+      {questions.map((question, qi) => (
+        <div className="quiz-q astro-question" key={qi}>
+          <p className="small strong">{num(qi + 1, lang)}. {question.q}</p>
+          {question.options.map((option, oi) => {
+            const selected = answers[qi] === oi;
+            const correct = submitted && oi === question.answer;
+            const wrong = submitted && selected && oi !== question.answer;
+            const className = ['quiz-opt', selected ? 'selected' : '', correct ? 'picked-right' : '', wrong ? 'picked-wrong' : ''].filter(Boolean).join(' ');
+            return (
+              <button
+                key={oi}
+                type="button"
+                className={className}
+                aria-pressed={selected}
+                disabled={submitted}
+                onClick={() => onAnswer(qi, oi)}
+              >
+                <span className="astro-option-mark">{selected ? '●' : '○'}</span>
+                <span>{option}</span>
+                {correct && <Icon name="check-circle" size={16} />}
+                {wrong && <Icon name="x-circle" size={16} />}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {!submitted ? (
+        <button type="button" className="btn btn-primary btn-block" disabled={questions.some((_, i) => answers[i] === undefined)} onClick={onSubmit}>
+          {buttonLabel}
+        </button>
+      ) : (
+        <div className={passing ? 'astro-result passed' : 'astro-result retry'}>
+          <strong>{resultLabel}</strong>
+          {score !== undefined && <span>{lang === 'fa' ? 'امتیاز: ' : 'Score: '}{num(score, lang)}٪</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Astronomy({ onBack }: { onBack: () => void }) {
   const app = useApp();
   const { t, lang } = useT();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
+  const [phase, setPhase] = useState<Phase>('pretest');
+  const [pageIndex, setPageIndex] = useState(0);
+  const [preAnswers, setPreAnswers] = useState<Record<number, number>>({});
+  const [finalAnswers, setFinalAnswers] = useState<Record<number, number>>({});
+  const [preSubmitted, setPreSubmitted] = useState(false);
+  const [finalSubmitted, setFinalSubmitted] = useState(false);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
 
-  const lesson = LESSONS.find((l) => l.id === openId) ?? null;
-  const read = new Set(app.data.planet.lessonsRead);
+  const read = useMemo(() => new Set(app.data.planet.lessonsRead), [app.data.planet.lessonsRead]);
+  const lessonIndex = LESSONS.findIndex((item) => item.id === openId);
+  const lesson = lessonIndex >= 0 ? LESSONS[lessonIndex] : null;
+  const previous = lessonIndex > 0 ? LESSONS[lessonIndex - 1] : null;
+  const unlocked = (itemIndex: number) => {
+    if (itemIndex === 0) return true;
+    const prior = LESSONS[itemIndex - 1];
+    return read.has(prior.id) && (app.data.planet.quizScores[prior.id] ?? 0) >= 70;
+  };
+  const passed = lesson ? read.has(lesson.id) && (app.data.planet.quizScores[lesson.id] ?? 0) >= 70 : false;
+
+  const openLesson = (id: string, index: number) => {
+    setOpenId(id);
+    setPageIndex(0);
+    setPreAnswers({});
+    setFinalAnswers({});
+    setPreSubmitted(false);
+    setFinalSubmitted(false);
+    setFinalScore(null);
+    setPhase(read.has(id) && (app.data.planet.quizScores[id] ?? 0) >= 70 ? 'reading' : 'pretest');
+  };
 
   if (lesson) {
     const text = lessonText(lesson, lang);
-    const quiz = quizFor(lesson.id, lang);
-    const isSubmitted = submitted[lesson.id] === true;
-    const correctCount = quiz.filter((q, i) => answers[`${lesson.id}:${i}`] === q.answer).length;
+    const questions = quizFor(lesson.id, lang);
+    const pageCount = text.paragraphs.length + 1;
+    const pageText = pageIndex < text.paragraphs.length ? text.paragraphs[pageIndex] : text.fact;
+    const isFactPage = pageIndex === text.paragraphs.length;
+    const scoreAnswers = (answers: Record<number, number>) =>
+      questions.filter((question, index) => answers[index] === question.answer).length;
+    const preScore = scoreAnswers(preAnswers);
+    const finalCorrect = scoreAnswers(finalAnswers);
+    const finalPct = questions.length ? Math.round((finalCorrect / questions.length) * 100) : 0;
+
+    const backToCourse = () => setOpenId(null);
+    const completeFinal = () => {
+      setFinalSubmitted(true);
+      setFinalScore(finalPct);
+      app.saveQuizScore(lesson.id, finalPct);
+      if (finalPct >= 70) {
+        app.completeLesson(lesson.id, text.title);
+        setPhase('passed');
+        app.notify(lang === 'fa' ? 'آفرین! این درس را با موفقیت گذراندی.' : 'Great work! Lesson completed.');
+      } else {
+        setPhase('final');
+        app.notify(lang === 'fa' ? 'هنوز به حدنصاب نرسیدی؛ درس را دوباره مرور کن.' : 'Not quite there yet. Review the lesson and try again.');
+      }
+    };
+
     return (
-      <div className="page">
+      <div className="page astro-course">
         <PageHeader
           title={text.title}
-          sub={t('ast.subRead', {
-            m: num(lesson.minutes, lang),
-            status: read.has(lesson.id) ? t('ast.readStatus') : t('ast.unreadStatus'),
-          })}
-          onBack={() => setOpenId(null)}
+          sub={lang === 'fa' ? `درس ${num(lessonIndex + 1, lang)} از ${num(LESSONS.length, lang)}` : `Lesson ${lessonIndex + 1} of ${LESSONS.length}`}
+          onBack={backToCourse}
         />
-
-        <section className="card lesson-body">
-          <div className="lesson-figure" aria-hidden="true">
-            <span className="lesson-orbit" />
-            <Icon name={lesson.iconName} size={52} color="var(--accent)" strokeWidth={1.4} />
+        <div className="astro-progress">
+          <div className="row between tiny muted">
+            <span>{phase === 'pretest' ? (lang === 'fa' ? 'آزمون آغازین' : 'Entry check') : phase === 'final' ? (lang === 'fa' ? 'آزمون پایانی' : 'Final exam') : phase === 'passed' ? (lang === 'fa' ? 'درس با موفقیت گذرانده شد' : 'Lesson passed') : (lang === 'fa' ? 'مطالعهٔ درس' : 'Lesson reading')}</span>
+            <span>{phase === 'reading' ? `${num(pageIndex + 1, lang)} / ${num(pageCount, lang)}` : passed ? (lang === 'fa' ? 'قبول‌شده' : 'Passed') : ''}</span>
           </div>
-          {text.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          <div className="fact-box" style={{ marginTop: 10 }}>
-            <span className="strong">{t('ast.fact')}</span>
-            {text.fact}
-          </div>
-        </section>
+          <div className="bar"><span style={{ width: `${phase === 'reading' ? ((pageIndex + 1) / pageCount) * 100 : phase === 'passed' ? 100 : 0}%` }} /></div>
+        </div>
 
-        {quiz.length > 0 && (
-          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p className="strong small">{t('ast.quizTitle')}</p>
-            {quiz.map((q, qi) => {
-              const key = `${lesson.id}:${qi}`;
-              const picked = answers[key];
-              return (
-                <div key={qi} className="quiz-q">
-                  <p className="small strong">{num(qi + 1, lang)}. {q.q}</p>
-                  {q.options.map((opt, oi) => {
-                    let cls = 'quiz-opt';
-                    if (isSubmitted && oi === q.answer) cls += ' picked-right';
-                    else if (isSubmitted && picked === oi && oi !== q.answer) cls += ' picked-wrong';
-                    return (
-                      <button
-                        key={oi}
-                        type="button"
-                        className={cls}
-                        disabled={isSubmitted}
-                        onClick={() => setAnswers((a) => ({ ...a, [key]: oi }))}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })}
-            {!isSubmitted ? (
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                disabled={quiz.some((_, i) => answers[`${lesson.id}:${i}`] === undefined)}
-                onClick={() => {
-                  const score = Math.round((correctCount / quiz.length) * 100);
-                  app.saveQuizScore(lesson.id, score);
-                  setSubmitted((s) => ({ ...s, [lesson.id]: true }));
-                  app.notify(t('ast.notifyResult', { c: num(correctCount, lang), t: num(quiz.length, lang) }));
-                }}
-              >
-                {t('ast.showResult')}
-              </button>
-            ) : (
-              <p className="small" style={{ color: correctCount === quiz.length ? 'var(--good)' : 'var(--warn)' }}>
-                {t('ast.correct', { c: num(correctCount, lang), t: num(quiz.length, lang) })}
-                {correctCount === quiz.length ? t('ast.perfect') : t('ast.retry')}
-              </p>
-            )}
+        {phase === 'pretest' && (
+          <>
+            <section className="card astro-intro">
+              <span className="astro-kicker">{lang === 'fa' ? 'قبل از شروع یادگیری' : 'BEFORE YOU LEARN'}</span>
+              <h2>{lang === 'fa' ? 'ببینیم از این موضوع چه می‌دانی' : 'Let’s see what you already know'}</h2>
+              <p>{lang === 'fa' ? 'این آزمون برای سنجش اولیه است و نمره‌اش مانع یادگیری تو نمی‌شود. بعد از آموزش، آزمون پایانی تعیین می‌کند که درس را گذرانده‌ای یا نه.' : 'This is a diagnostic check, not a gate. After the lesson, the final exam decides whether you pass.'}</p>
+            </section>
+            <QuizPanel
+              questions={questions}
+              answers={preAnswers}
+              onAnswer={(q, a) => setPreAnswers((current) => ({ ...current, [q]: a }))}
+              submitted={preSubmitted}
+              onSubmit={() => setPreSubmitted(true)}
+              title={lang === 'fa' ? 'آزمون آغازین' : 'Entry check'}
+              buttonLabel={lang === 'fa' ? 'ثبت پاسخ‌ها و شروع آموزش' : 'Submit and start learning'}
+              lang={lang}
+            />
+            {preSubmitted && <button className="btn btn-primary btn-block" type="button" onClick={() => { setPhase('reading'); setPageIndex(0); }}>{lang === 'fa' ? 'شروع درس' : 'Start lesson'}</button>}
+          </>
+        )}
+
+        {phase === 'reading' && (
+          <>
+            <section className="card astro-reading">
+              <div className="astro-reading-top">
+                <span className="astro-kicker">{isFactPage ? (lang === 'fa' ? 'نکتهٔ تکمیلی' : 'A useful fact') : (lang === 'fa' ? `بخش ${num(pageIndex + 1, lang)}` : `Part ${pageIndex + 1}`)}</span>
+                <span className="tiny muted">{lang === 'fa' ? `صفحهٔ ${num(pageIndex + 1, lang)} از ${num(pageCount, lang)}` : `Page ${pageIndex + 1} of ${pageCount}`}</span>
+              </div>
+              <div className="lesson-figure" aria-hidden="true">
+                <span className="lesson-orbit" />
+                <Icon name={lesson.iconName} size={48} color="var(--accent)" strokeWidth={1.4} />
+              </div>
+              <h2 className="astro-reading-title">{isFactPage ? (lang === 'fa' ? 'این را هم به خاطر بسپار' : 'Remember this') : text.title}</h2>
+              <p className="astro-reading-text">{pageText}</p>
+              {!isFactPage && <p className="astro-teacher-note">{lang === 'fa' ? 'با دقت بخوان و سعی کن مفهوم را با زبان خودت توضیح بدهی. وقتی آماده بودی، به صفحهٔ بعد برو.' : 'Read carefully and try to explain the idea in your own words. Continue when you are ready.'}</p>}
+            </section>
+            <div className="row">
+              <button type="button" className="btn btn-ghost grow" disabled={pageIndex === 0} onClick={() => setPageIndex((v) => Math.max(0, v - 1))}>{lang === 'fa' ? 'صفحهٔ قبل' : 'Previous'}</button>
+              {pageIndex < pageCount - 1 ? (
+                <button type="button" className="btn btn-primary grow" onClick={() => setPageIndex((v) => Math.min(pageCount - 1, v + 1))}>{lang === 'fa' ? 'صفحهٔ بعد' : 'Next page'}</button>
+              ) : (
+                <button type="button" className="btn btn-primary grow" onClick={() => { setPhase('final'); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'شروع آزمون پایانی' : 'Start final exam'}</button>
+              )}
+            </div>
+          </>
+        )}
+
+        {phase === 'final' && (
+          <>
+            <section className="card astro-intro">
+              <span className="astro-kicker">{lang === 'fa' ? 'پایان آموزش' : 'END OF LESSON'}</span>
+              <h2>{lang === 'fa' ? 'حالا دانسته‌هایت را امتحان کن' : 'Now test what you learned'}</h2>
+              <p>{lang === 'fa' ? 'برای قبولی باید دست‌کم ۷۰٪ پاسخ‌ها درست باشد. اگر قبول نشوی، دوباره درس را مرور می‌کنی و آزمون را تکرار می‌کنی.' : 'You need at least 70% to pass. If you do not pass, review the lesson and try the exam again.'}</p>
+            </section>
+            <QuizPanel
+              questions={questions}
+              answers={finalAnswers}
+              onAnswer={(q, a) => setFinalAnswers((current) => ({ ...current, [q]: a }))}
+              submitted={finalSubmitted}
+              onSubmit={completeFinal}
+              title={lang === 'fa' ? 'آزمون پایانی' : 'Final exam'}
+              buttonLabel={lang === 'fa' ? 'ثبت آزمون' : 'Submit exam'}
+              lang={lang}
+              score={finalScore ?? undefined}
+              passing={finalScore !== null && finalScore >= 70}
+              resultLabel={finalScore === null ? undefined : finalScore >= 70 ? (lang === 'fa' ? 'قبول شدی! درس بعدی باز شد.' : 'Passed! The next lesson is unlocked.') : (lang === 'fa' ? 'قبول نشدی؛ ابتدا درس را دوباره بخوان.' : 'Not passed. Review the lesson before retrying.')}
+            />
+            {finalSubmitted && finalScore !== null && finalScore < 70 && <button type="button" className="btn btn-primary btn-block" onClick={() => { setPhase('reading'); setPageIndex(0); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'مرور دوبارهٔ درس' : 'Review lesson again'}</button>}
+            {finalSubmitted && finalScore !== null && finalScore >= 70 && <button type="button" className="btn btn-primary btn-block" onClick={backToCourse}>{lang === 'fa' ? 'بازگشت به مسیر یادگیری' : 'Back to learning path'}</button>}
+          </>
+        )}
+
+        {phase === 'passed' && (
+          <section className="card astro-success">
+            <Icon name="trophy" size={34} color="var(--good)" />
+            <h2>{lang === 'fa' ? 'عالی بود! این درس را گذراندی.' : 'Excellent! You passed this lesson.'}</h2>
+            <p>{lang === 'fa' ? 'می‌توانی این درس را هر زمان خواستی مرور کنی. پیشرفتت حفظ می‌شود.' : 'You can review this lesson whenever you like. Your progress is saved.'}</p>
+            <button type="button" className="btn btn-primary btn-block" onClick={backToCourse}>{lang === 'fa' ? 'ادامهٔ مسیر' : 'Continue path'}</button>
           </section>
         )}
 
-        {!read.has(lesson.id) && (
-          <button
-            type="button"
-            className="btn btn-primary btn-block"
-            onClick={() => {
-              app.completeLesson(lesson.id, text.title);
-              app.notify(t('ast.marked'));
-            }}
-          >
-            {t('ast.markRead')}
-          </button>
-        )}
-        {read.has(lesson.id) && (
-          <p className="tiny dim center">
-            {t('ast.done', { n: num(app.data.planet.quizScores[lesson.id] ?? 0, lang) })}
-          </p>
+        {passed && phase === 'reading' && (
+          <p className="tiny dim center">{lang === 'fa' ? 'حالت مرور؛ پیشرفت قبلی تو حفظ شده است.' : 'Review mode. Your previous progress is preserved.'}</p>
         )}
       </div>
     );
   }
 
   return (
-    <div className="page">
+    <div className="page astro-course">
       <PageHeader title={t('ast.title')} sub={t('ast.sub', { n: num(read.size, lang), total: num(LESSONS.length, lang) })} onBack={onBack} />
-      <p className="tiny muted">{t('ast.hint')}</p>
-      {LESSONS.map((l) => {
-        const lt = lessonText(l, lang);
-        const done = read.has(l.id);
-        const score = app.data.planet.quizScores[l.id];
-        return (
-          <button key={l.id} type="button" className="lesson-row" onClick={() => setOpenId(l.id)}>
-            <span className="act-icon">
-              <Icon name={l.iconName} size={20} color="var(--accent)" />
-            </span>
-            <span className="grow">
-              <span className="strong" style={{ fontSize: 13.5, display: 'block' }}>{lt.title}</span>
-              <span className="tiny muted">{lt.summary}</span>
-              <span className="tiny dim" style={{ display: 'block', marginTop: 3 }}>
-                {t('ast.minutes', { m: num(l.minutes, lang) })}
-                {score !== undefined ? t('ast.quizScore', { n: num(score, lang) }) : ''}
+      <section className="card astro-path-intro">
+        <h2>{lang === 'fa' ? 'مسیر یادگیری نجوم' : 'Astronomy learning path'}</h2>
+        <p>{lang === 'fa' ? 'درس‌ها به‌ترتیب باز می‌شوند. برای رفتن به درس بعدی، باید آموزش را کامل کنی و در آزمون پایانی حداقل ۷۰٪ بگیری.' : 'Lessons unlock in order. Complete each lesson and score at least 70% on its final exam to continue.'}</p>
+      </section>
+      <div className="astro-path">
+        {LESSONS.map((item, index) => {
+          const itemText = lessonText(item, lang);
+          const isUnlocked = unlocked(index);
+          const isDone = read.has(item.id) && (app.data.planet.quizScores[item.id] ?? 0) >= 70;
+          const best = app.data.planet.quizScores[item.id];
+          return (
+            <button key={item.id} type="button" className={['astro-lesson-row', isUnlocked ? '' : 'locked', isDone ? 'completed' : ''].filter(Boolean).join(' ')} disabled={!isUnlocked} onClick={() => openLesson(item.id, index)}>
+              <span className="astro-lesson-number">{isDone ? <Icon name="check" size={17} /> : isUnlocked ? num(index + 1, lang) : <Icon name="lock" size={16} />}</span>
+              <span className="grow astro-lesson-copy">
+                <strong>{itemText.title}</strong>
+                <span>{itemText.summary}</span>
+                <small>{lang === 'fa' ? `${num(item.minutes, lang)} دقیقه مطالعه` : `${item.minutes} min read`}{best !== undefined ? ` · ${lang === 'fa' ? 'بهترین نمره' : 'Best score'}: ${num(best, lang)}٪` : ''}</small>
               </span>
-            </span>
-            <span className={done ? 'badge' : 'badge badge-local'}>{done ? t('ast.read') : t('ast.start')}</span>
-          </button>
-        );
-      })}
+              <span className="astro-lesson-status">{isDone ? (lang === 'fa' ? 'مرور' : 'Review') : isUnlocked ? (lang === 'fa' ? 'شروع' : 'Start') : (lang === 'fa' ? 'قفل' : 'Locked')}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
