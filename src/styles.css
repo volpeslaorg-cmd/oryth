@@ -2486,3 +2486,135 @@ html, body { -webkit-overflow-scrolling: touch; }
 .planet-hero .planet-stage-home { position: relative; overflow: hidden; }
 .planet-stage-home .planet-rotate-hit-area { touch-action: none !important; -webkit-user-select: none; user-select: none; }
 .planet-stage-home .planet-canvas { touch-action: pan-y !important; pointer-events: none !important; }
+
+
+/* ORYTH interaction fixes: native vertical home scrolling, stable chat composer and pickers. */
+.planet-stage-home .planet-rotate-hit-area {
+  touch-action: pan-y !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.planet-stage-home .planet-canvas { pointer-events: none !important; }
+
+.importance-picker-trigger {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  color: var(--text);
+  background: var(--panel-solid);
+  font: inherit;
+  text-align: start;
+}
+.importance-picker-trigger svg { color: var(--accent-2); flex: none; }
+.importance-picker-list { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 8px; }
+.importance-picker-option {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--text);
+  background: var(--panel-solid);
+  font: inherit;
+  text-align: start;
+}
+.importance-picker-option.selected {
+  border-color: var(--accent-2);
+  background: rgba(84,184,245,.12);
+}
+.importance-picker-option > svg { margin-inline-start: auto; color: var(--accent-2); }
+.importance-picker-level {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  flex: none; border-radius: 10px; background: rgba(84,184,245,.12);
+  color: var(--accent-2); font-weight: 800;
+}
+
+/* Chat layout uses normal flex flow; only history scrolls. Composer is not fixed-positioned,
+   so RTL/LTR direction and Android keyboard resizing cannot shift it sideways. */
+body:has(.app-shell.ai-shell) { overflow: hidden !important; }
+.app-shell.ai-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: calc(8px + var(--safe-t)) 16px calc(var(--nav-h) + 14px + var(--safe-b)) !important;
+}
+.ai-shell > .route-main {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+.ai-chat-page {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  gap: 7px !important;
+}
+.ai-chat-page > .page-head { flex: 0 0 auto !important; }
+.ai-chat-only {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.ai-chat-composer {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 7px !important;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 17px;
+  background: var(--panel-solid);
+}
+.ai-chat-composer .textarea { flex: 1 1 auto; min-width: 0; width: 0; }
+.ai-shell .bottom-nav {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(6px + var(--safe-b)) !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  z-index: 50 !important;
+  width: min(568px, calc(100vw - 32px)) !important;
+}
+@media (max-height: 560px) {
+  .app-shell.ai-shell { padding-bottom: calc(var(--nav-h) + 10px + var(--safe-b)) !important; }
+  .ai-chat-page > .page-head { min-height: 32px; }
+}
