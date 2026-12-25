@@ -292,6 +292,19 @@ export function localReply(message: string, data: AppData, today = todayKey(), h
         ].join('\n');
   }
 
+  if (/(ادامه بده|ادامه.?اش|همون موضوع|حرف قبلیم|گفتگوی قبلی|یادت هست|continue|previous topic|what we discussed)/i.test(text) && lastUserMessage) {
+    const previous = lastUserMessage.length > 150 ? lastUserMessage.slice(0, 147) + '…' : lastUserMessage;
+    return lang === 'en'
+      ? `Yes — the last thing you brought up was: “${previous}”. Would you like to continue from there, or has something changed?`
+      : `آره، آخرین موضوعی که مطرح کردی این بود: «${previous}». دوست داری از همون‌جا ادامه بدیم یا چیزی تغییر کرده؟`;
+  }
+
+  if (/(دلم گرفته|حالم خوب نیست|خیلی ناراحتم|تنها هستم|می.?ترسم|نگرانم|استرس دارم|خسته شدم|sad|lonely|afraid|anxious|overwhelmed|feeling down)/i.test(text)) {
+    return lang === 'en'
+      ? 'I’m here with you. We don’t have to rush into fixing anything. What part of this is weighing on you the most right now?'
+      : 'من اینجام و گوش می‌دم. لازم نیست همین الان دنبال راه‌حل بگردیم. الان کدوم بخش این موضوع بیشتر از همه فشارت می‌ده؟';
+  }
+
   const isGreeting = /سلام|درود|وقت بخیر|^hi\b|^hello\b|hey\b/.test(lower);
   if (isGreeting && text.length < 40) {
     return t('reply.greeting', { n: num(day.completed.length, lang) });
