@@ -34,7 +34,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
     <div className="page">
       <header className="home-top">
         <div className="brand">
-          <img className="brand-mark" src="/assets/icon.svg" alt="" aria-hidden="true" />
+          <img className="brand-mark" src="/oryth-mark.svg" alt="" aria-hidden="true" />
           <div>
             <h1 className="brand-name ltr">Oryth</h1>
           </div>
