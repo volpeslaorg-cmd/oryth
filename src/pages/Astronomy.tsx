@@ -27,7 +27,7 @@ const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: s
     alt: { fa: 'ستون‌های آفرینش؛ ابرهای گاز و غبار در ناحیهٔ ستاره‌زایی', en: 'Pillars of Creation, clouds of gas and dust in a star-forming region' },
   },
   'black-holes': {
-    src: 'https://science.nasa.gov/image-detail/nustar150108a-2/',
+    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/nustar150108a-1.jpg',
     caption: 'Tale of Two Black Holes · NASA/NuSTAR/Hubble',
     alt: { fa: 'تصویر چندطول‌موجی از دو سیاه‌چالهٔ کلان‌جرم در کهکشان‌های در حال برخورد', en: 'Multiwavelength view of two supermassive black holes in colliding galaxies' },
   },
