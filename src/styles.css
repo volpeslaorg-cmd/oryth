@@ -1821,3 +1821,36 @@ html { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .quick-tile, .more-tile, .nav-item, .chip, .mini-btn, .home-icon-action { transition: none; }
 }
+
+
+/* Compact activity entry and reliable confirm dialog */
+.activity-entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(235,174,82,.2);
+  background: linear-gradient(155deg, rgba(55,39,23,.72), rgba(17,15,13,.82));
+}
+.activity-time-card {
+  padding: 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(235,174,82,.16);
+  background: rgba(32,24,16,.55);
+}
+.timer-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+.timer-control strong { font-size: 24px; letter-spacing: 1.5px; color: #ffdda0; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  isolation: isolate;
+}
+.sheet-backdrop { z-index: 250; }

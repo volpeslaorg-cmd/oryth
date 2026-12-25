@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import type { Resources } from '../types';
 import { RESOURCES, categoryOf, resourceName } from '../lib/game';
@@ -80,7 +81,7 @@ export function ConfirmModal({
 }) {
   const { t } = useT();
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onCancel}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>{title}</h3>
@@ -94,7 +95,8 @@ export function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
