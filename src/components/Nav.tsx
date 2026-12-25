@@ -10,9 +10,9 @@ interface NavProps {
 }
 
 const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
-  { id: 'home', labelKey: 'nav.home', icon: 'home' },
-  { id: 'calendar', labelKey: 'nav.calendar', icon: 'calendar' },
   { id: 'activities', labelKey: 'nav.activities', icon: 'plus' },
+  { id: 'calendar', labelKey: 'nav.calendar', icon: 'calendar' },
+  { id: 'home', labelKey: 'nav.home', icon: 'orbit' },
   { id: 'inner', labelKey: 'nav.inner', icon: 'inner' },
   { id: 'more', labelKey: 'nav.more', icon: 'more' },
 ];
@@ -25,7 +25,7 @@ export default function Nav({ tab, onChange }: NavProps) {
         <button
           key={item.id}
           type="button"
-          className={tab === item.id ? 'nav-item active' : 'nav-item'}
+          className={`nav-item${tab === item.id ? ' active' : ''}${item.id === 'home' ? ' nav-home' : ''}`}
           aria-current={tab === item.id ? 'page' : undefined}
           onClick={() => onChange(item.id)}
         >

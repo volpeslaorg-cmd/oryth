@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './state';
 import Nav from './components/Nav';
 import Home from './pages/Home';
@@ -47,6 +47,7 @@ function Shell() {
   const [page, setPage] = useState<Page>('home');
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
+  const nextScrollPos = useRef(0);
 
   useReminders();
 
@@ -66,9 +67,12 @@ function Shell() {
       lastMain.current = page;
       scrollPos.current = window.scrollY;
     }
+    nextScrollPos.current = isTab(next) && next === lastMain.current ? scrollPos.current : 0;
     setPage(next);
-    // فقط هنگام تغییر صفحه به بالا برو؛ نه هنگام بازگشت به تب اصلی
-    window.scrollTo({ top: isTab(next) && next === lastMain.current ? scrollPos.current : 0 });
+  }, [page]);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, nextScrollPos.current);
   }, [page]);
 
   useEffect(() => {

@@ -22,7 +22,7 @@ export function effectiveMinutes(minutes: number): number {
 export function calcXp(minutes: number, importance: Importance): number {
   const eff = effectiveMinutes(minutes);
   const multiplier = 0.6 + importance * 0.2;
-  return Math.max(5, Math.round((eff * 0.8 + 12) * multiplier));
+  return Math.max(2, Math.round((eff * 0.25 + 4) * multiplier));
 }
 
 /** پاداش منابع: ۷۰٪ XP به نسبت وزن‌های دسته بین چهار منبع پخش می‌شود. */

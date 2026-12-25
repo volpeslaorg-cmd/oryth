@@ -314,7 +314,7 @@ export function branchLevelNameByLevel(id: BranchId, level: number, lang: Lang):
 /** هزینهٔ رسیدن به سطح level (۱ تا ۸) در یک شاخه. */
 export function upgradeCost(branch: BranchId, level: number): Resources {
   const b = branchInfo(branch);
-  const f = (n: number) => Math.max(1, Math.round(n * level));
+  const f = (n: number) => Math.max(1, Math.round(n * level * 6));
   return {
     knowledge: f(b.baseCost.knowledge),
     life: f(b.baseCost.life),
@@ -500,7 +500,7 @@ function meetsStage(planet: PlanetState, s: Stage): boolean {
 
 /** پیشرفت کلی سیاره (۰ تا ۱) برای ظاهر سه‌بعدی */
 export function evolutionOf(planet: PlanetState): number {
-  const xpPart = Math.min(1, planet.totalXp / 3000) * 0.45;
+  const xpPart = Math.min(1, planet.totalXp / 24000) * 0.45;
   const devPart = (totalDev(planet) / (MAX_BRANCH_LEVEL * 4)) * 0.55;
   return Math.max(0, Math.min(1, xpPart + devPart));
 }

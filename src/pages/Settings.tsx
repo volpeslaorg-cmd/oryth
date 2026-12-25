@@ -1,10 +1,8 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { useApp } from '../state';
 import type { Page } from '../routes';
 import type { Lang, MotionPref, NotificationPrefs, QualityPref, ThemeId } from '../types';
-import { num } from '../lib/date';
 import { catName } from '../lib/game';
-import { exportBackup, parseBackup } from '../lib/storage';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
 import {
@@ -14,7 +12,7 @@ import {
   statusKeyFrom,
   type PermissionState,
 } from '../lib/reminders';
-import { ConfirmModal, PageHeader, Toggle } from '../components/Common';
+import { PageHeader, Toggle } from '../components/Common';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 
@@ -31,10 +29,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   const [model, setModel] = useState(app.data.ai.model);
   const [apiKey, setApiKey] = useState(app.data.ai.apiKey);
   const [newCat, setNewCat] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmSample, setConfirmSample] = useState(false);
   const [perm, setPerm] = useState<PermissionState>(() => notificationSupport());
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const saveAi = () => {
     if (provider === 'openai') {
@@ -49,50 +44,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
     }
     app.setAi({ provider, via, endpoint: endpoint.trim(), model: model.trim(), apiKey: via === 'proxy' ? '' : apiKey.trim() });
     app.notify(provider === 'openai' ? t('set.ai.savedCloud') : t('set.ai.savedLocal'));
-  };
-
-  const downloadBackup = () => {
-    try {
-      const text = exportBackup(app.data);
-      const blob = new Blob([text], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `oryth-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      app.notify(t('set.backupDone'));
-    } catch {
-      app.notify(t('set.backupFail'));
-    }
-  };
-
-  const copyBackup = async () => {
-    try {
-      await navigator.clipboard.writeText(exportBackup(app.data));
-      app.notify(t('set.copied'));
-    } catch {
-      app.notify(t('set.copyFail'));
-    }
-  };
-
-  const onImport = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const parsed = parseBackup(await file.text());
-      if (!parsed) {
-        app.notify(t('set.badBackup'));
-        return;
-      }
-      app.replaceAll(parsed);
-      app.notify(t('set.restoreDone'));
-    } catch {
-      app.notify(t('set.readFail'));
-    }
   };
 
   const updateNotif = (patch: Partial<NotificationPrefs>) => {
@@ -134,14 +85,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
     if (!shown) app.notify(`${title} — ${body}`);
     app.notify(t('set.notif.testSent'));
   };
-
-  const dataSize = (() => {
-    try {
-      return Math.round(new Blob([JSON.stringify(app.data)]).size / 1024);
-    } catch {
-      return 0;
-    }
-  })();
 
   const seg = <T extends string>(options: { id: T; label: string }[], value: T, onChange: (next: T) => void, aria: string) => (
     <div className="segmented" role="tablist" aria-label={aria}>
@@ -275,49 +218,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </button>
       </section>
 
-      {/* داده‌ها */}
-      <section className="card settings-card">
-        <div className="section-head">
-          <h2 className="section-title row" style={{ gap: 7 }}>
-            <Icon name="database" size={16} color="var(--accent)" />
-            {t('set.data')}
-          </h2>
-        </div>
-        <p className="tiny muted">
-          {t('set.dataSize', {
-            kb: num(dataSize, lang),
-            acts: num(app.data.activities.length, lang),
-            stories: num(app.data.stories.length, lang),
-            notes: num(app.data.innerNotes.length, lang),
-          })}
-        </p>
-        <div className="row wrap">
-          <button type="button" className="btn btn-sm" onClick={downloadBackup}>
-            <Icon name="download" size={15} />
-            {t('set.backup')}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => void copyBackup()}>
-            <Icon name="copy" size={15} />
-            {t('set.copy')}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => fileRef.current?.click()}>
-            <Icon name="upload" size={15} />
-            {t('set.restore')}
-          </button>
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onImport} />
-        </div>
-        <div className="row wrap">
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmSample(true)}>
-            {t('set.sample')}
-          </button>
-          <button type="button" className="btn btn-sm btn-danger" onClick={() => setConfirmReset(true)}>
-            <Icon name="trash" size={15} />
-            {t('set.reset')}
-          </button>
-        </div>
-        <p className="tiny dim">{t('set.privacy')}</p>
-      </section>
-
       {/* دسته‌ها */}
       <section className="card settings-card">
         <div className="section-head">
@@ -446,32 +346,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <p className="tiny dim">{t('set.about.credits')}</p>
       </section>
 
-      <ConfirmModal
-        open={confirmReset}
-        title={t('set.resetTitle')}
-        text={t('set.resetText')}
-        confirmLabel={t('set.resetBtn')}
-        danger
-        onCancel={() => setConfirmReset(false)}
-        onConfirm={() => {
-          app.resetAll();
-          setConfirmReset(false);
-          app.notify(t('set.resetDone'));
-        }}
-      />
-
-      <ConfirmModal
-        open={confirmSample}
-        title={t('set.sampleTitle')}
-        text={t('set.sampleText')}
-        confirmLabel={t('set.sampleBtn')}
-        onCancel={() => setConfirmSample(false)}
-        onConfirm={() => {
-          app.loadSample();
-          setConfirmSample(false);
-          app.notify(t('set.sampleDone'));
-        }}
-      />
     </div>
   );
 }

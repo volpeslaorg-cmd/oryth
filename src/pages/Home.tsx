@@ -7,7 +7,6 @@ import Icon from '../components/Icon';
 import { ResourceCell, MissionIcon } from '../components/Common';
 import { RESOURCES, activeStreak, catName, categoryOf, dailyMissions, evolutionOf, levelInfo, recentActivities, summarizeDay } from '../lib/game';
 import { fmtMinutes, num, relativeDay, todayKey } from '../lib/date';
-import { isCloudConfigured, companionMessage } from '../lib/ai';
 import { useT } from '../lib/useT';
 import type { Page } from '../routes';
 
@@ -26,11 +25,9 @@ export default function Home({ go }: HomeProps) {
   const todaySummary = useMemo(() => summarizeDay(app.data.activities, today), [app.data.activities, today]);
   const missions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
   const activeMissions = missions.filter((m) => !m.claimed).slice(0, 2);
-  const message = useMemo(() => companionMessage(app.data, today), [app.data, today]);
   const streak = useMemo(() => activeStreak(app.data.activities, today), [app.data.activities, today]);
   const recent = useMemo(() => recentActivities(app.data.activities, 4), [app.data.activities]);
   const hasAnyActivity = app.data.activities.length > 0;
-  const cloud = isCloudConfigured(app.data);
 
   return (
     <div className="page">
@@ -42,34 +39,16 @@ export default function Home({ go }: HomeProps) {
             <p className="brand-sub">{t('app.tagline')}</p>
           </div>
         </div>
-        <span className="stage-pill">{t('c.level', { n: num(level.level, lang) })}</span>
+        <div className="home-actions">
+          <button type="button" className="home-icon-action ai-action" aria-label={t('ai.title')} onClick={() => go('ai')}>
+            <Icon name="sparkles" size={21} />
+          </button>
+          <button type="button" className="home-icon-action" aria-label={t('set.title')} onClick={() => go('settings')}>
+            <Icon name="settings" size={20} />
+          </button>
+          <span className="stage-pill">{t('c.level', { n: num(level.level, lang) })}</span>
+        </div>
       </header>
-
-      <section className="card ai-card" aria-label={t('home.companion')}>
-        <div className="ai-head">
-          <span className="ai-avatar ai-avatar-pulse" aria-hidden="true">
-            <Icon name="sparkles" size={18} color="#dff3ff" />
-          </span>
-          <div className="grow">
-            <p className="strong" style={{ fontSize: 14 }}>{t('home.companion')}</p>
-            <p className="tiny muted">{cloud ? t('home.companionCloud') : t('home.companionLocal')}</p>
-          </div>
-          <button type="button" className="mini-btn" aria-label={t('ai.title')} onClick={() => go('ai')}>
-            <Icon name="next" size={18} />
-          </button>
-        </div>
-        <p className="small" style={{ lineHeight: 1.85 }}>{message}</p>
-        <div className="row">
-          <button type="button" className="btn btn-sm btn-primary grow" onClick={() => go('ai')}>
-            <Icon name="sparkles" size={15} />
-            {t('home.chat')}
-          </button>
-          <button type="button" className="btn btn-sm grow" onClick={() => go('activities')}>
-            <Icon name="plus" size={15} />
-            {t('home.addWithCompanion')}
-          </button>
-        </div>
-      </section>
 
       <section className="planet-hero" aria-label={t('home.planet')}>
         <Planet
@@ -225,24 +204,11 @@ export default function Home({ go }: HomeProps) {
       )}
 
       {!hasAnyActivity && (
-        <section className="card">
-          <h2 className="section-title">{t('home.welcomeTitle')}</h2>
-          <p className="small muted" style={{ marginTop: 6, lineHeight: 1.9 }}>{t('home.welcomeText')}</p>
-          <div className="row wrap" style={{ marginTop: 11 }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              onClick={() => {
-                app.loadSample();
-                app.notify(t('home.sampleLoaded'));
-              }}
-            >
-              {t('home.loadSample')}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setFormOpen(true)}>
-              {t('home.firstActivity')}
-            </button>
-          </div>
+        <section className="card first-activity-card">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setFormOpen(true)}>
+            <Icon name="plus" size={15} />
+            {t('home.firstActivity')}
+          </button>
         </section>
       )}
 
