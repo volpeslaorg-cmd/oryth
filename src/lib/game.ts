@@ -651,26 +651,48 @@ export function personalReward(target: number, metric: 'count' | 'minutes'): Rew
 export function planetaryMissions(planet: PlanetState, lang: Lang = 'fa'): Mission[] {
   const list: Mission[] = [];
   for (const b of BRANCHES) {
-    const cur = planet.dev[b.id];
-    if (cur >= MAX_BRANCH_LEVEL) continue;
-    const target = cur + 1;
-    const key = `planet|${b.id}|${target}`;
-    list.push({
-      key,
-      icon: b.iconName,
-      title: translate(lang, 'm.planet.title', { branch: branchName(b.id, lang), n: num(target, lang) }),
-      description: translate(lang, 'm.planet.desc', {
-        branch: branchName(b.id, lang),
-        structure: branchLevelName(b.id, target - 1, lang),
-      }),
-      progress: cur,
-      target,
-      done: true,
-      claimed: planet.missionsDone.includes(key),
-      reward: { xp: 20 + target * 10, resources: {} },
-    });
+    const currentLevel = Math.max(0, Math.min(MAX_BRANCH_LEVEL, planet.dev[b.id] ?? 0));
+
+    // هر سطح ساخته‌شده یک پاداش مستقل دارد؛ سطح بعدی تا زمان ساخت واقعاً کامل نیست.
+    for (let level = 1; level <= currentLevel; level++) {
+      const key = `planet|${b.id}|${level}`;
+      if (planet.missionsDone.includes(key)) continue;
+      list.push({
+        key,
+        icon: b.iconName,
+        title: translate(lang, 'm.planet.title', { branch: branchName(b.id, lang), n: num(level, lang) }),
+        description: translate(lang, 'm.planet.desc', {
+          branch: branchName(b.id, lang),
+          structure: branchLevelName(b.id, level - 1, lang),
+        }),
+        progress: level,
+        target: level,
+        done: true,
+        claimed: false,
+        reward: { xp: 20 + level * 10, resources: {} },
+      });
+    }
+
+    if (currentLevel < MAX_BRANCH_LEVEL) {
+      const target = currentLevel + 1;
+      const key = `planet|${b.id}|${target}`;
+      list.push({
+        key,
+        icon: b.iconName,
+        title: translate(lang, 'm.planet.title', { branch: branchName(b.id, lang), n: num(target, lang) }),
+        description: translate(lang, 'm.planet.desc', {
+          branch: branchName(b.id, lang),
+          structure: branchLevelName(b.id, target - 1, lang),
+        }),
+        progress: currentLevel,
+        target,
+        done: false,
+        claimed: false,
+        reward: { xp: 20 + target * 10, resources: {} },
+      });
+    }
   }
-  return list.slice(0, 3);
+  return list;
 }
 
 export function missionReward(key: string, data: AppData): Reward {
