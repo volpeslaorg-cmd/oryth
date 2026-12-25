@@ -2545,3 +2545,6 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 .astro-image-fallback-stars { font-size: 30px; letter-spacing: 8px; color: #9dc9ff; }
 .astro-image-fallback-title { font-size: 13px; font-weight: 700; }
 .astro-image-fallback-caption { font-size: 11px; opacity: .7; }
+
+.nebi-3d-canvas { pointer-events: auto; cursor: grab; }
+.nebi-3d-canvas:active { cursor: grabbing; }
