@@ -6,45 +6,9 @@ import { dailyMissions, langOf, summarizeDay } from './game';
 import type { AppData } from '../types';
 
 /* ============================================================
-   یادآوری‌ها — ساده، محلی و بدون سرور
-   یادآوری‌ها فقط وقتی برنامه باز است بررسی می‌شوند. اگر مرورگر
-   یا WebView اجازهٔ Notification بدهد، اعلان سیستمی نمایش داده
-   می‌شود؛ در غیر این صورت پیام درون برنامه نشان داده می‌شود.
+   یادآوری‌ها — فقط درون برنامه و بدون اعلان سیستمی
+   یادآوری‌ها تا زمانی که ORYTH باز است بررسی می‌شوند.
    ============================================================ */
-
-export type PermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
-
-export function notificationSupport(): PermissionState {
-  try {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') return 'unsupported';
-    const p = Notification.permission;
-    if (p === 'granted' || p === 'denied') return p;
-    return 'default';
-  } catch {
-    return 'unsupported';
-  }
-}
-
-export async function requestNotificationPermission(): Promise<PermissionState> {
-  try {
-    if (typeof Notification === 'undefined') return 'unsupported';
-    const res = await Notification.requestPermission();
-    if (res === 'granted' || res === 'denied') return res;
-    return 'default';
-  } catch {
-    return 'unsupported';
-  }
-}
-
-export function showSystemNotification(title: string, body: string): boolean {
-  try {
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
-    new Notification(title, { body, tag: 'oryth' });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const SENT_KEY = 'oryth:reminders:v1';
 
@@ -142,8 +106,7 @@ export function useReminders(): void {
         dirty = true;
         const title = translate(lang, r.titleKey, r.vars);
         const body = translate(lang, r.bodyKey, r.vars);
-        const shown = showSystemNotification(title, body);
-        if (!shown) current.notify(`${title} — ${body}`);
+        current.notify(`${title} — ${body}`);
       }
       if (dirty) saveSent(sent);
     };
@@ -153,9 +116,3 @@ export function useReminders(): void {
   }, []);
 }
 
-export function statusKeyFrom(state: PermissionState): TKey {
-  if (state === 'granted') return 'set.notif.status.granted';
-  if (state === 'denied') return 'set.notif.status.denied';
-  if (state === 'unsupported') return 'set.notif.status.unsupported';
-  return 'set.notif.status.default';
-}

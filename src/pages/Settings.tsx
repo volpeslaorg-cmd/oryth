@@ -5,13 +5,6 @@ import type { Lang, MotionPref, NotificationPrefs, QualityPref, ThemeId } from '
 import { catName } from '../lib/game';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
-import {
-  notificationSupport,
-  requestNotificationPermission,
-  showSystemNotification,
-  statusKeyFrom,
-  type PermissionState,
-} from '../lib/reminders';
 import { PageHeader, Toggle } from '../components/Common';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
@@ -29,7 +22,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   const [model, setModel] = useState(app.data.ai.model);
   const [apiKey, setApiKey] = useState(app.data.ai.apiKey);
   const [newCat, setNewCat] = useState('');
-  const [perm, setPerm] = useState<PermissionState>(() => notificationSupport());
   const [section, setSection] = useState<string | null>(null);
 
   const saveAi = () => {
@@ -51,40 +43,13 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
     app.setPrefs({ notifications: { ...prefs.notifications, ...patch } });
   };
 
-  const onToggleNotif = async (key: keyof NotificationPrefs, next: boolean) => {
+  const onToggleNotif = (key: keyof NotificationPrefs, next: boolean) => {
     updateNotif({ [key]: next });
-    if (next) {
-      if (perm === 'default') {
-        const result = await requestNotificationPermission();
-        setPerm(result);
-        if (result === 'denied') app.notify(t('set.notif.permDenied'));
-        else if (result === 'unsupported') app.notify(t('set.notif.unsupportedMsg'));
-      } else if (perm === 'denied') {
-        app.notify(t('set.notif.permDenied'));
-      } else if (perm === 'unsupported') {
-        app.notify(t('set.notif.unsupportedMsg'));
-      } else {
-        app.notify(t('set.notif.enabledToast'));
-      }
-    } else {
-      app.notify(t('set.notif.notNow'));
-    }
-  };
-
-  const requestPerm = async () => {
-    const result = await requestNotificationPermission();
-    setPerm(result);
-    if (result === 'denied') app.notify(t('set.notif.permDenied'));
-    else if (result === 'unsupported') app.notify(t('set.notif.unsupportedMsg'));
-    else if (result === 'granted') app.notify(t('set.notif.enabledToast'));
+    app.notify(next ? t('set.notif.enabledToast') : t('set.notif.notNow'));
   };
 
   const testReminder = () => {
-    const title = t('notify.testTitle');
-    const body = t('notify.testBody');
-    const shown = showSystemNotification(title, body);
-    if (!shown) app.notify(`${title} — ${body}`);
-    app.notify(t('set.notif.testSent'));
+    app.notify(`${t('notify.testTitle')} — ${t('notify.testBody')}`);
   };
 
   const seg = <T extends string>(options: { id: T; label: string }[], value: T, onChange: (next: T) => void, aria: string) => (
@@ -226,9 +191,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           </h2>
         </div>
         <p className="tiny muted" style={{ lineHeight: 1.8 }}>{t('set.notifHint')}</p>
-        <p className="tiny" style={{ color: perm === 'granted' ? 'var(--good)' : perm === 'denied' ? 'var(--warn)' : 'var(--muted)' }}>
-          {t('set.notif.permission', { status: t(statusKeyFrom(perm)) })}
-        </p>
         <div className="settings-list">
           <Toggle
             id="nf-missions"
@@ -255,11 +217,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             label={t('set.notif.events')}
           />
         </div>
-        {perm !== 'granted' && perm !== 'unsupported' && (
-          <button type="button" className="btn btn-sm" onClick={() => void requestPerm()}>
-            {t('set.notif.enable')}
-          </button>
-        )}
         <button type="button" className="btn btn-sm btn-ghost" onClick={testReminder}>
           {t('set.notif.test')}
         </button>
