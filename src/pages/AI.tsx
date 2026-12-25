@@ -85,9 +85,7 @@ export default function AI({
         : await provider.chat({
           message: clean,
           data: app.data,
-          history: provider.id === 'local'
-            ? []
-            : messages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+          history: messages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
         });
       reply = {
         id: 'a-' + Date.now(),
