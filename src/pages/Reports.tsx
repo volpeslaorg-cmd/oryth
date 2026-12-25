@@ -1,284 +1,251 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../state';
-import { addDays, faNum, faShort, formatMinutes, relativeDay, toJalali, todayKey } from '../lib/date';
 import {
-  CATEGORIES,
-  STAGES,
-  dailyFeedback,
+  RESOURCES,
+  RESOURCE_IDS,
+  activeStreak,
+  categoryOf,
+  dailyMissions,
+  evolutionOf,
   levelInfo,
-  overallStatus,
+  rangeSummary,
   stageOf,
-} from '../lib/planet';
-import type { LogKind } from '../types';
+} from '../lib/game';
+import { addDays, faNum, faShort, formatMinutes, todayKey } from '../lib/date';
+import { buildInsights } from '../lib/ai';
+import { PageHeader, ResourcePills } from '../components/Common';
 
-const RANGES = [7, 14, 30] as const;
-type Range = (typeof RANGES)[number];
+type Mode = 'daily' | 'weekly' | 'monthly';
 
-const LOG_ICONS: Record<LogKind, string> = {
-  level: '⬆️',
-  stage: '🪐',
-  mission: '🎯',
-  lesson: '📖',
-  note: '✨',
-};
+interface Bucket {
+  label: string;
+  xp: number;
+  minutes: number;
+  count: number;
+}
 
-export default function Reports() {
+export default function Reports({ onBack }: { onBack: () => void }) {
   const app = useApp();
   const today = todayKey();
-  const [range, setRange] = useState<Range>(7);
+  const [mode, setMode] = useState<Mode>('daily');
 
-  const status = useMemo(() => overallStatus(app.activities, today), [app.activities, today]);
-  const level = useMemo(() => levelInfo(app.data.planet.totalXp), [app.data.planet.totalXp]);
-  const stageInfo = useMemo(() => stageOf(app.data.planet.totalXp), [app.data.planet.totalXp]);
-  const todayActs = useMemo(() => app.activities.filter((a) => a.date === today), [app.activities, today]);
-  const feedback = useMemo(() => dailyFeedback(todayActs), [todayActs]);
+  const completed = useMemo(() => app.data.activities.filter((a) => a.completed), [app.data.activities]);
 
-  const rangeActs = useMemo(() => {
-    const from = addDays(today, -(range - 1));
-    return app.activities.filter((a) => a.date >= from && a.date <= today);
-  }, [app.activities, range, today]);
-
-  const chart = useMemo(() => {
-    const days: { date: string; xp: number; minutes: number; count: number }[] = [];
-    for (let i = range - 1; i >= 0; i--) {
-      const date = addDays(today, -i);
-      const acts = app.activities.filter((a) => a.date === date);
-      days.push({
-        date,
-        xp: acts.reduce((s, a) => s + a.xp, 0),
-        minutes: acts.reduce((s, a) => s + a.minutes, 0),
-        count: acts.length,
-      });
+  const { buckets, rangeDates, prevDates } = useMemo(() => {
+    const b: Bucket[] = [];
+    let dates: string[] = [];
+    let prev: string[] = [];
+    if (mode === 'daily') {
+      for (let i = 6; i >= 0; i--) {
+        const d = addDays(today, -i);
+        dates.push(d);
+        const acts = completed.filter((a) => a.date === d);
+        b.push({
+          label: faShort(d).split(' ')[0],
+          xp: acts.reduce((s, a) => s + a.xp, 0),
+          minutes: acts.reduce((s, a) => s + a.minutes, 0),
+          count: acts.length,
+        });
+      }
+      prev = Array.from({ length: 7 }, (_, i) => addDays(today, -7 - i));
+    } else if (mode === 'weekly') {
+      dates = Array.from({ length: 42 }, (_, i) => addDays(today, -i));
+      for (let w = 5; w >= 0; w--) {
+        const start = addDays(today, -(w * 7 + 6));
+        const end = addDays(today, -w * 7);
+        const acts = completed.filter((a) => a.date >= start && a.date <= end);
+        b.push({
+          label: faShort(start).split(' ')[0],
+          xp: acts.reduce((s, a) => s + a.xp, 0),
+          minutes: acts.reduce((s, a) => s + a.minutes, 0),
+          count: acts.length,
+        });
+      }
+      prev = Array.from({ length: 42 }, (_, i) => addDays(today, -42 - i));
+    } else {
+      dates = Array.from({ length: 180 }, (_, i) => addDays(today, -i));
+      for (let m = 5; m >= 0; m--) {
+        const start = addDays(today, -((m + 1) * 30 - 1));
+        const end = addDays(today, -m * 30);
+        const acts = completed.filter((a) => a.date >= start && a.date <= end);
+        b.push({
+          label: faShort(start).split(' ')[0],
+          xp: acts.reduce((s, a) => s + a.xp, 0),
+          minutes: acts.reduce((s, a) => s + a.minutes, 0),
+          count: acts.length,
+        });
+      }
+      prev = Array.from({ length: 180 }, (_, i) => addDays(today, -180 - i));
     }
-    const maxXp = Math.max(1, ...days.map((d) => d.xp));
-    return { days, maxXp };
-  }, [app.activities, range, today]);
+    return { buckets: b, rangeDates: dates, prevDates: prev };
+  }, [completed, mode, today]);
 
-  const totals = useMemo(() => {
-    const minutes = rangeActs.reduce((s, a) => s + a.minutes, 0);
-    const xp = rangeActs.reduce((s, a) => s + a.xp, 0);
-    const days = new Set(rangeActs.map((a) => a.date)).size;
-    return { minutes, xp, days, count: rangeActs.length };
-  }, [rangeActs]);
+  const current = useMemo(() => rangeSummary(completed, rangeDates), [completed, rangeDates]);
+  const previous = useMemo(() => rangeSummary(completed, prevDates), [completed, prevDates]);
+  const maxXp = Math.max(10, ...buckets.map((x) => x.xp));
 
-  const categoryStats = useMemo(() => {
-    const rows = CATEGORIES.map((c) => {
-      const acts = rangeActs.filter((a) => a.category === c.id);
-      return {
-        category: c,
-        minutes: acts.reduce((s, a) => s + a.minutes, 0),
-        xp: acts.reduce((s, a) => s + a.xp, 0),
-        count: acts.length,
-      };
-    });
-    const maxMinutes = Math.max(1, ...rows.map((r) => r.minutes));
-    return { rows, maxMinutes };
-  }, [rangeActs]);
+  const resources = useMemo(() => {
+    const set = new Set(rangeDates);
+    const res = { knowledge: 0, life: 0, energy: 0, matter: 0 };
+    for (const a of completed) {
+      if (!set.has(a.date)) continue;
+      for (const id of RESOURCE_IDS) res[id] += a.resources[id];
+    }
+    return res;
+  }, [completed, rangeDates]);
 
-  const logs = useMemo(() => [...app.data.planet.log].reverse().slice(0, 12), [app.data.planet.log]);
+  const gameResources = useMemo(() => {
+    // منابع به‌دست‌آمده از فعالیت‌ها در بازه
+    const out: Record<string, number> = {};
+    for (const id of RESOURCE_IDS) out[id] = resources[id];
+    return out;
+  }, [resources]);
 
-  if (app.activities.length === 0) {
-    return (
-      <div className="page">
-        <div className="section-head">
-          <div>
-            <h2 className="page-title">گزارش‌ها</h2>
-            <p className="muted small">تحلیل عملکردت از روی ثبت‌های واقعی.</p>
-          </div>
-        </div>
-        <div className="card empty">
-          <span className="empty-icon" aria-hidden="true">
-            📊
-          </span>
-          <p>هنوز داده‌ای برای گزارش نیست.</p>
-          <p className="muted small">اول چند فعالیت ثبت کن تا روند پیشرفتت اینجا شکل بگیرد.</p>
-        </div>
-      </div>
-    );
-  }
+  const byCategory = useMemo(() => {
+    const set = new Set(rangeDates);
+    const acts = completed.filter((a) => set.has(a.date));
+    const map = new Map<string, { count: number; minutes: number }>();
+    for (const a of acts) {
+      const cur = map.get(a.category) ?? { count: 0, minutes: 0 };
+      cur.count += 1;
+      cur.minutes += a.minutes;
+      map.set(a.category, cur);
+    }
+    return [...map.entries()].sort((a, b) => b[1].count - a[1].count);
+  }, [completed, rangeDates]);
+
+  const todayMissions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
+  const insights = useMemo(() => buildInsights(app.data, today), [app.data, today]);
+  const level = levelInfo(app.data.planet.totalXp);
+  const stage = stageOf(app.data.planet);
+  const streak = activeStreak(app.data.activities, today);
+  const xpDelta = current.xp - previous.xp;
+  const modeLabel = mode === 'daily' ? '۷ روز اخیر' : mode === 'weekly' ? '۶ هفتهٔ اخیر' : '۶ ماه اخیر';
 
   return (
     <div className="page">
-      <div className="section-head">
-        <div>
-          <h2 className="page-title">گزارش‌ها</h2>
-          <p className="muted small">همهٔ عددهای این صفحه از ثبت‌های واقعی خودت حساب می‌شوند.</p>
-        </div>
+      <PageHeader title="گزارش‌ها" sub="تحلیل واقعی پیشرفت تو" onBack={onBack} />
+
+      <div className="segmented" role="tablist" aria-label="بازهٔ گزارش">
+        {(
+          [
+            ['daily', 'روزانه'],
+            ['weekly', 'هفتگی'],
+            ['monthly', 'ماهانه'],
+          ] as [Mode, string][]
+        ).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? 'seg active' : 'seg'} onClick={() => setMode(id)}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      <section className="card status-card" aria-label="وضعیت کلی">
-        <div className="status-top">
-          <div>
-            <span className="status-label">وضعیت کلی هفته</span>
-            <h3>{status.label}</h3>
-          </div>
-          <div className="status-streak">
-            <span aria-hidden="true">🔥</span>
-            <div>
-              <strong>{faNum(status.streak)} روز</strong>
-              <span>پیوسته</span>
-            </div>
-          </div>
+      <section className="card">
+        <div className="section-head">
+          <h2 className="section-title">نمودار XP · {modeLabel}</h2>
+          <span className="tiny dim">حداکثر {faNum(maxXp)} XP</span>
         </div>
-        <p className="status-desc">{status.description}</p>
-        <div className="status-mini">
-          <div>
-            <strong>{faNum(status.activeDays)}</strong>
-            <span>روز فعال در ۷ روز</span>
-          </div>
-          <div>
-            <strong>{formatMinutes(status.totalMinutes)}</strong>
-            <span>زمان فعالیت</span>
-          </div>
-          <div>
-            <strong>{faNum(status.totalXp)}</strong>
-            <span>XP هفته</span>
-          </div>
-        </div>
-      </section>
-
-      <section className={`card feedback-card tone-${feedback.tone}`} aria-label="بازخورد امروز">
-        <span className="feedback-icon" aria-hidden="true">
-          {feedback.tone === 'great' ? '🌟' : feedback.tone === 'good' ? '🌿' : feedback.tone === 'calm' ? '🛰️' : '🌙'}
-        </span>
-        <div>
-          <h3>گزارش امروز · {feedback.mood}</h3>
-          <p>{feedback.text}</p>
-        </div>
-      </section>
-
-      <section className="card chart-card" aria-label="نمودار XP">
-        <div className="chart-head">
-          <h3>روند پیشرفت</h3>
-          <div className="segmented small" role="group" aria-label="بازه گزارش">
-            {RANGES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={range === r ? 'seg active' : 'seg'}
-                onClick={() => setRange(r)}
-              >
-                {faNum(r)} روز
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="chart-bars" role="img" aria-label={`نمودار XP در ${faNum(range)} روز گذشته`}>
-          {chart.days.map((d, i) => {
-            const showLabel = range === 7 || i === 0 || i === chart.days.length - 1 || i % 5 === 0;
-            return (
-              <div key={d.date} className="chart-col" title={`${faShort(d.date)}: ${faNum(d.xp)} XP`}>
-                <div className="chart-bar-wrap">
-                  <div
-                    className={d.xp > 0 ? 'chart-bar' : 'chart-bar chart-bar-empty'}
-                    style={{ height: d.xp > 0 ? `${Math.max(6, Math.round((d.xp / chart.maxXp) * 100))}%` : '3px' }}
-                  />
-                </div>
-                <span className="chart-label">{showLabel ? faNum(toJalali(d.date).jd) : ''}</span>
-              </div>
-            );
-          })}
-        </div>
-        <div className="chart-legend">
-          <span className="legend-line" /> XP روزانه
-          <span className="muted">· بیشترین روز: {faNum(chart.maxXp)} XP</span>
-        </div>
-        <div className="report-totals">
-          <div>
-            <strong>{faNum(totals.xp)}</strong>
-            <span>XP</span>
-          </div>
-          <div>
-            <strong>{formatMinutes(totals.minutes)}</strong>
-            <span>زمان</span>
-          </div>
-          <div>
-            <strong>{faNum(totals.count)}</strong>
-            <span>فعالیت</span>
-          </div>
-          <div>
-            <strong>{faNum(totals.days)}</strong>
-            <span>روز فعال</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="card cat-card" aria-label="عملکرد دسته‌ها">
-        <h3>عملکرد در دسته‌ها · {faNum(range)} روز گذشته</h3>
-        <div className="cat-stats">
-          {categoryStats.rows.map(({ category, minutes, xp }) => (
-            <div key={category.id} className="cat-stat-row">
-              <div className="cat-stat-head">
-                <span className={`activity-icon cat-${category.id}`} aria-hidden="true">
-                  {category.icon}
-                </span>
-                <span className="cat-stat-name">{category.name}</span>
-                <span className="cat-stat-value">
-                  {minutes > 0 ? `${formatMinutes(minutes)} · ${faNum(xp)} XP` : 'بدون فعالیت'}
-                </span>
-              </div>
-              <div className="bar">
-                <span
-                  className="bar-fill"
-                  style={{
-                    width: `${minutes > 0 ? Math.max(4, Math.round((minutes / categoryStats.maxMinutes) * 100)) : 0}%`,
-                    background: category.color,
-                  }}
-                />
-              </div>
+        <div className="chart" style={{ marginTop: 8 }}>
+          {buckets.map((b, i) => (
+            <div key={i} className={i === buckets.length - 1 ? 'chart-col today' : 'chart-col'} title={`${faNum(b.xp)} XP`}>
+              <div className="chart-bar" style={{ height: `${Math.max(3, Math.round((b.xp / maxXp) * 100))}%` }} />
+              <span className="chart-label">{b.label}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="card evolution-card" aria-label="تکامل سیاره">
-        <div className="evolution-head">
-          <div>
-            <span className="status-label">تاریخچهٔ تکامل سیاره</span>
-            <h3>
-              مرحلهٔ {faNum(stageInfo.stage.index)} از {faNum(STAGES.length)} · {stageInfo.stage.name}
-            </h3>
-            <p className="muted small">{stageInfo.stage.title}</p>
-          </div>
-          <div className="evolution-level">
-            <span>سطح</span>
-            <strong>{faNum(level.level)}</strong>
-          </div>
+      <div className="stat-grid">
+        <div className="stat-box">
+          <p className="num">{faNum(current.xp)}</p>
+          <p className="lbl">XP در بازه</p>
         </div>
-        <div className="bar">
-          <span
-            className="bar-fill bar-fill-cosmic"
-            style={{ width: `${Math.round(stageInfo.progress * 100)}%` }}
-          />
+        <div className="stat-box">
+          <p className="num" style={{ color: xpDelta >= 0 ? 'var(--good)' : 'var(--bad)' }}>
+            {xpDelta >= 0 ? '+' : '−'}{faNum(Math.abs(xpDelta))}
+          </p>
+          <p className="lbl">نسبت به بازهٔ قبل</p>
         </div>
-        <p className="hint">
-          {stageInfo.stage.index < STAGES.length
-            ? `${faNum(STAGES[stageInfo.stage.index].minXp - app.data.planet.totalXp)} XP تا مرحلهٔ «${STAGES[stageInfo.stage.index].name}»`
-            : 'سیاره‌ات به بالاترین مرحله رسیده است؛ همچنان به رشدش ادامه بده.'}
-        </p>
+        <div className="stat-box">
+          <p className="num">{formatMinutes(current.minutes)}</p>
+          <p className="lbl">زمان فعالیت</p>
+        </div>
+        <div className="stat-box">
+          <p className="num">{faNum(current.completed)}</p>
+          <p className="lbl">فعالیت کامل</p>
+        </div>
+        <div className="stat-box">
+          <p className="num">{faNum(current.activeDays)}</p>
+          <p className="lbl">روز فعال</p>
+        </div>
+        <div className="stat-box">
+          <p className="num">{faNum(streak)}</p>
+          <p className="lbl">روز پیوسته</p>
+        </div>
+      </div>
 
-        <h4 className="log-title">رویدادهای اخیر</h4>
-        {logs.length === 0 ? (
-          <p className="muted small">هنوز رویدادی ثبت نشده است.</p>
-        ) : (
-          <ul className="log-list">
-            {logs.map((l) => (
-              <li key={l.id} className="log-item">
-                <span className="log-icon" aria-hidden="true">
-                  {LOG_ICONS[l.kind]}
-                </span>
-                <div className="log-body">
-                  <span className="log-text">{l.text}</span>
-                  <span className="muted small">
-                    {relativeDay(l.date)}
-                    {typeof l.xp === 'number' && l.xp > 0 ? ` · +${faNum(l.xp)} XP` : ''}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+      <section className="card card-tight">
+        <p className="strong small">منابعی که در این بازه جمع کردی</p>
+        <div className="act-rewards" style={{ marginTop: 8 }}>
+          <ResourcePills resources={resources} />
+        </div>
+        <p className="tiny dim" style={{ marginTop: 6 }}>
+          موجودی کنونی: دانش {faNum(gameResources.knowledge)} · زندگی {faNum(gameResources.life)} · انرژی {faNum(gameResources.energy)} · ماده {faNum(gameResources.matter)}
+        </p>
       </section>
+
+      {byCategory.length > 0 && (
+        <section className="card card-tight">
+          <p className="strong small">فعالیت به تفکیک دسته</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 9 }}>
+            {byCategory.map(([id, info]) => {
+              const cat = categoryOf(app.data, id);
+              const pct = Math.round((info.count / Math.max(1, current.completed)) * 100);
+              return (
+                <div key={id}>
+                  <div className="row between" style={{ fontSize: 12.5 }}>
+                    <span>
+                      {cat.icon} {cat.name}
+                    </span>
+                    <span className="tiny muted">
+                      {faNum(info.count)} فعالیت · {formatMinutes(info.minutes)}
+                    </span>
+                  </div>
+                  <div className="bar" style={{ marginTop: 4 }}>
+                    <span style={{ width: `${pct}%`, background: cat.color }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="card card-tight">
+        <p className="strong small">امروز</p>
+        <p className="tiny muted" style={{ marginTop: 6, lineHeight: 1.9 }}>
+          سیاره در سطح {faNum(level.level)} و مرحلهٔ «{stage.stage.name}» است (پیشرفت ظاهری {faNum(Math.round(evolutionOf(app.data.planet) * 100))}٪).
+          مأموریت‌های امروز: {todayMissions.map((m) => `${m.title} ${m.done ? '✓' : `${faNum(m.progress)}/${faNum(m.target)}`}`).join(' · ')}.
+        </p>
+        <p className="tiny muted" style={{ marginTop: 6 }}>
+          فعالیت‌های ناتمام: {faNum(app.data.activities.filter((a) => !a.completed).length)}
+        </p>
+      </section>
+
+      {insights.length > 0 && (
+        <section className="card card-tight" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <p className="strong small">بازخورد همراه</p>
+          {insights.slice(0, 3).map((i, idx) => (
+            <p key={idx} className="tiny muted" style={{ lineHeight: 1.85 }}>
+              <span className="strong" style={{ color: 'var(--text)' }}>{i.icon} {i.title}:</span> {i.text}
+            </p>
+          ))}
+        </section>
+      )}
+
+      <p className="tiny dim center">
+        {RESOURCES.map((r) => `${r.icon} ${r.name}`).join(' · ')}
+      </p>
     </div>
   );
 }

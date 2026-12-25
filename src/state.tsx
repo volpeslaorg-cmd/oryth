@@ -8,36 +8,86 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Activity, AppData, CategoryId, Importance, LogKind, PlanetLog } from './types';
-import { loadData, saveData } from './lib/storage';
-import { applyRewards, calcRewards, emptyData, levelInfo, stageOf } from './lib/planet';
+import type {
+  Activity,
+  AiSettings,
+  AppData,
+  BranchId,
+  Category,
+  Importance,
+  InnerNote,
+  MemoryKind,
+  PersonalEvent,
+  PersonalMission,
+  PlanetLog,
+  PlanetState,
+  Resources,
+  Story,
+  TimeMode,
+} from './types';
+import { loadData, saveData, emptyData, emptyPlanet } from './lib/storage';
+import {
+  BRANCHES,
+  CATEGORIES,
+  branchInfo,
+  checkUpgrade,
+  categoryOf,
+  dailyMissions,
+  levelInfo,
+  makeCustomCategory,
+  missionReward,
+  personalMissions,
+  planetaryMissions,
+  stageOf,
+} from './lib/game';
+import { addResources, hasResources, scoreActivity, subResources, ZERO_RESOURCES } from './lib/scoring';
 import { faNum, todayKey } from './lib/date';
 import { makeSampleData } from './lib/sample';
 
 export interface ActivityInput {
   title: string;
   note?: string;
-  category: CategoryId;
+  category: string;
   date: string;
   startTime?: string;
   endTime?: string;
   minutes: number;
+  timeMode: TimeMode;
+  completed: boolean;
   importance: Importance;
+  aiAssisted?: boolean;
 }
 
 interface AppContextValue {
   data: AppData;
-  activities: Activity[];
+  categories: Category[];
   toast: string | null;
-  addActivity(input: ActivityInput): Activity | null;
-  removeActivity(id: string): void;
-  claimMission(key: string, title: string, reward: number): void;
+  notify(text: string): void;
+  addActivity(input: ActivityInput): Activity;
+  updateActivity(id: string, input: ActivityInput): void;
+  deleteActivity(id: string): void;
+  claimMission(key: string): void;
+  upgradeBranch(branch: BranchId): void;
+  addPersonalMission(input: { title: string; description?: string; metric: 'count' | 'minutes'; category: string | 'any'; target: number; deadline?: string }): void;
+  deletePersonalMission(id: string): void;
+  addEvent(input: { date: string; title: string; note?: string }): void;
+  deleteEvent(id: string): void;
+  addInnerNote(input: { title: string; body: string; mood?: string; date: string }): void;
+  deleteInnerNote(id: string): void;
+  saveStory(input: { id?: string; title: string; body: string; date: string }): void;
+  deleteStory(id: string): void;
+  addMemory(text: string, kind: MemoryKind): void;
+  updateMemory(id: string, text: string, kind: MemoryKind): void;
+  deleteMemory(id: string): void;
+  clearMemories(): void;
   completeLesson(lessonId: string, title: string): void;
+  saveQuizScore(lessonId: string, score: number): void;
+  setAi(settings: AiSettings): void;
+  addCustomCategory(name: string): string | null;
+  removeCustomCategory(id: string): void;
   loadSample(): void;
-  clearSample(): void;
   resetAll(): void;
   replaceAll(data: AppData): void;
-  notify(text: string): void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -50,8 +100,20 @@ function uid(prefix: string): string {
   return `${prefix}-${raw}`;
 }
 
-function makeLog(kind: LogKind, text: string, xp?: number, date = todayKey()): PlanetLog {
-  return { id: uid('l'), date, kind, text, xp };
+function makeLog(kind: PlanetLog['kind'], text: string, xp?: number, resources?: Partial<Resources>, date = todayKey()): PlanetLog {
+  return { id: uid('l'), date, kind, text, xp, resources };
+}
+
+function logLevels(prev: PlanetState, next: PlanetState, logs: PlanetLog[]) {
+  const beforeLevel = levelInfo(prev.totalXp).level;
+  const afterLevel = levelInfo(next.totalXp).level;
+  const beforeStage = stageOf(prev).stage.index;
+  const afterStage = stageOf(next).stage.index;
+  if (afterLevel > beforeLevel) logs.push(makeLog('level', `سیاره به سطح ${faNum(afterLevel)} رسید`));
+  if (afterStage > beforeStage) {
+    const s = stageOf(next).stage;
+    logs.push(makeLog('stage', `تمدن به مرحلهٔ «${s.name}» رسید`));
+  }
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -76,124 +138,347 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2800);
   }, []);
 
-  const addActivity = useCallback((input: ActivityInput) => {
-    const minutes = Math.max(1, Math.min(24 * 60, Math.round(input.minutes)));
-    const rewards = calcRewards(minutes, input.importance);
-    const now = new Date().toISOString();
-    const activity: Activity = {
-      id: uid('a'),
-      title: input.title.trim().slice(0, 80),
-      note: input.note?.trim().slice(0, 300) || undefined,
-      category: input.category,
-      date: input.date,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      minutes,
-      importance: input.importance,
-      ...rewards,
-      createdAt: now,
-    };
+  const buildActivity = useCallback(
+    (prev: AppData, id: string, input: ActivityInput, createdAt: string): Activity => {
+      const cat = categoryOf(prev, input.category);
+      const minutes = input.timeMode === 'none' ? 0 : Math.max(0, Math.min(24 * 60, Math.round(input.minutes)));
+      const rewards = scoreActivity({
+        minutes,
+        importance: input.importance,
+        completed: input.completed,
+        weights: cat.weights,
+      });
+      return {
+        id,
+        title: input.title.trim().slice(0, 80) || 'فعالیت',
+        note: input.note?.trim().slice(0, 400) || undefined,
+        category: cat.id,
+        date: input.date,
+        startTime: input.timeMode === 'manual' ? input.startTime : input.timeMode === 'timer' ? input.startTime : undefined,
+        endTime: input.timeMode === 'manual' ? input.endTime : input.timeMode === 'timer' ? input.endTime : undefined,
+        minutes,
+        timeMode: input.timeMode,
+        completed: input.completed,
+        importance: input.importance,
+        ...rewards,
+        aiAssisted: input.aiAssisted === true,
+        createdAt,
+        updatedAt: new Date().toISOString(),
+      };
+    },
+    [],
+  );
 
+  const addActivity = useCallback((input: ActivityInput): Activity => {
+    const id = uid('a');
+    let created: Activity | null = null;
     setData((prev) => {
-      const beforeLevel = levelInfo(prev.planet.totalXp).level;
-      const beforeStage = stageOf(prev.planet.totalXp).stage.index;
-      const afterXp = prev.planet.totalXp + rewards.xp;
-      const afterLevel = levelInfo(afterXp).level;
-      const afterStage = stageOf(afterXp).stage.index;
-
-      const logs: PlanetLog[] = [makeLog('note', `فعالیت «${activity.title}» ثبت شد`, rewards.xp, activity.date)];
-      if (afterLevel > beforeLevel) {
-        logs.push(makeLog('level', `سیاره به سطح ${faNum(afterLevel)} رسید`));
-      }
-      if (afterStage > beforeStage) {
-        const s = stageOf(afterXp).stage;
-        logs.push(makeLog('stage', `مرحلهٔ تکامل: ${s.name} — ${s.title}`));
-      }
-
+      const activity = buildActivity(prev, id, input, new Date().toISOString());
+      created = activity;
+      const logs: PlanetLog[] = [];
+      const resources = addResources(prev.planet.resources, activity.resources);
+      const earned = addResources(prev.planet.earned, activity.resources);
+      const nextPlanet: PlanetState = {
+        ...prev.planet,
+        totalXp: prev.planet.totalXp + activity.xp,
+        resources,
+        earned,
+      };
+      logs.push(
+        makeLog(
+          'note',
+          `فعالیت «${activity.title}» ثبت شد`,
+          activity.xp,
+          activity.resources,
+          activity.date,
+        ),
+      );
+      logLevels(prev.planet, nextPlanet, logs);
       return {
         ...prev,
         activities: [...prev.activities, activity],
-        planet: {
-          ...applyRewards(prev.planet, rewards.xp, rewards.crystals, rewards.stardust),
-          log: [...prev.planet.log, ...logs].slice(-80),
-        },
+        planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) },
       };
     });
+    // created همیشه در همین اجرا پر می‌شود (setState همگام با آپدیت‌کننده است)
+    return (
+      created ?? {
+        id,
+        title: input.title,
+        category: input.category,
+        date: input.date,
+        minutes: input.minutes,
+        timeMode: input.timeMode,
+        completed: input.completed,
+        importance: input.importance,
+        xp: 0,
+        resources: { ...ZERO_RESOURCES },
+        createdAt: new Date().toISOString(),
+      }
+    );
+  }, [buildActivity]);
 
-    return activity;
-  }, []);
+  const updateActivity = useCallback((id: string, input: ActivityInput) => {
+    setData((prev) => {
+      const old = prev.activities.find((a) => a.id === id);
+      if (!old) return prev;
+      const updated = buildActivity(prev, id, input, old.createdAt);
+      const basePlanet: PlanetState = {
+        ...prev.planet,
+        totalXp: Math.max(0, prev.planet.totalXp - old.xp),
+        resources: subResources(prev.planet.resources, old.resources),
+        earned: subResources(prev.planet.earned, old.resources),
+      };
+      const nextPlanet: PlanetState = {
+        ...basePlanet,
+        totalXp: basePlanet.totalXp + updated.xp,
+        resources: addResources(basePlanet.resources, updated.resources),
+        earned: addResources(basePlanet.earned, updated.resources),
+      };
+      const logs: PlanetLog[] = [makeLog('note', `فعالیت «${updated.title}» ویرایش شد`, undefined, undefined, updated.date)];
+      logLevels(prev.planet, nextPlanet, logs);
+      return {
+        ...prev,
+        activities: prev.activities.map((a) => (a.id === id ? updated : a)),
+        planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) },
+      };
+    });
+  }, [buildActivity]);
 
-  const removeActivity = useCallback((id: string) => {
+  const deleteActivity = useCallback((id: string) => {
     setData((prev) => {
       const target = prev.activities.find((a) => a.id === id);
       if (!target) return prev;
       return {
         ...prev,
         activities: prev.activities.filter((a) => a.id !== id),
-        planet: applyRewards(prev.planet, -target.xp, -target.crystals, -target.stardust),
+        planet: {
+          ...prev.planet,
+          totalXp: Math.max(0, prev.planet.totalXp - target.xp),
+          resources: subResources(prev.planet.resources, target.resources),
+          earned: subResources(prev.planet.earned, target.resources),
+          log: [...prev.planet.log, makeLog('note', `فعالیت «${target.title}» حذف شد`, undefined, undefined, target.date)].slice(-120),
+        },
       };
     });
   }, []);
 
-  const claimMission = useCallback((key: string, title: string, reward: number) => {
+  const claimMission = useCallback((key: string) => {
     setData((prev) => {
       if (prev.planet.missionsDone.includes(key)) return prev;
-      const beforeLevel = levelInfo(prev.planet.totalXp).level;
-      const beforeStage = stageOf(prev.planet.totalXp).stage.index;
-      const afterXp = prev.planet.totalXp + reward;
-      const afterLevel = levelInfo(afterXp).level;
-      const afterStage = stageOf(afterXp).stage.index;
-      const logs: PlanetLog[] = [makeLog('mission', `مأموریت «${title}» کامل شد`, reward)];
-      if (afterStage > beforeStage) {
-        const s = stageOf(afterXp).stage;
-        logs.push(makeLog('stage', `مرحلهٔ تکامل: ${s.name} — ${s.title}`));
-      } else if (afterLevel > beforeLevel) {
-        logs.push(makeLog('level', `سیاره به سطح ${faNum(afterLevel)} رسید`));
-      }
+      const daily = dailyMissions(prev, key.split('|')[0]);
+      const personal = personalMissions(prev);
+      const planetary = planetaryMissions(prev.planet);
+      const mission = [...daily, ...personal, ...planetary].find((m) => m.key === key);
+      if (!mission || !mission.done || mission.claimed) return prev;
+      const reward = missionReward(key, prev);
+      const resources: Resources = addResources(prev.planet.resources, {
+        knowledge: reward.resources.knowledge ?? 0,
+        life: reward.resources.life ?? 0,
+        energy: reward.resources.energy ?? 0,
+        matter: reward.resources.matter ?? 0,
+      });
+      const nextPlanet: PlanetState = {
+        ...prev.planet,
+        totalXp: prev.planet.totalXp + reward.xp,
+        resources,
+        earned: addResources(prev.planet.earned, {
+          knowledge: reward.resources.knowledge ?? 0,
+          life: reward.resources.life ?? 0,
+          energy: reward.resources.energy ?? 0,
+          matter: reward.resources.matter ?? 0,
+        }),
+      };
+      const logs: PlanetLog[] = [makeLog('mission', `مأموریت «${mission.title}» کامل شد`, reward.xp, reward.resources)];
+      logLevels(prev.planet, nextPlanet, logs);
       return {
         ...prev,
+        personalMissions: key.startsWith('personal|')
+          ? prev.personalMissions.map((m) => (`personal|${m.id}` === key ? { ...m, claimed: true } : m))
+          : prev.personalMissions,
         planet: {
-          ...applyRewards(prev.planet, reward, 3, 2),
+          ...nextPlanet,
           missionsDone: [...prev.planet.missionsDone, key],
-          log: [...prev.planet.log, ...logs].slice(-80),
+          log: [...prev.planet.log, ...logs].slice(-120),
         },
       };
     });
+  }, []);
+
+  const upgradeBranch = useCallback((branch: BranchId) => {
+    setData((prev) => {
+      const stage = stageOf(prev.planet).stage.index;
+      const check = checkUpgrade(prev.planet, branch, stage);
+      if (!check.ok) return prev;
+      const info = branchInfo(branch);
+      const nextLevel = check.nextLevel;
+      const nextPlanet: PlanetState = {
+        ...prev.planet,
+        resources: subResources(prev.planet.resources, check.cost),
+        dev: { ...prev.planet.dev, [branch]: nextLevel },
+      };
+      const logs: PlanetLog[] = [
+        makeLog('build', `${info.levels[nextLevel - 1]} در شاخهٔ ${info.name} ساخته شد`, undefined, check.cost),
+      ];
+      logLevels(prev.planet, nextPlanet, logs);
+      return {
+        ...prev,
+        planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) },
+      };
+    });
+  }, []);
+
+  const addPersonalMission = useCallback<AppContextValue['addPersonalMission']>((input) => {
+    setData((prev) => ({
+      ...prev,
+      personalMissions: [
+        ...prev.personalMissions,
+        {
+          id: uid('pm'),
+          title: input.title.trim().slice(0, 80) || 'هدف شخصی',
+          description: input.description?.trim().slice(0, 240) || undefined,
+          metric: input.metric,
+          category: input.category,
+          target: Math.max(1, Math.min(10000, Math.round(input.target))),
+          deadline: input.deadline,
+          createdAt: new Date().toISOString(),
+          claimed: false,
+        },
+      ],
+    }));
+  }, []);
+
+  const deletePersonalMission = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      personalMissions: prev.personalMissions.filter((m) => m.id !== id),
+    }));
+  }, []);
+
+  const addEvent = useCallback<AppContextValue['addEvent']>((input) => {
+    setData((prev) => ({
+      ...prev,
+      events: [...prev.events, { id: uid('e'), date: input.date, title: input.title.trim().slice(0, 80), note: input.note?.trim().slice(0, 240) || undefined }],
+    }));
+  }, []);
+
+  const deleteEvent = useCallback((id: string) => {
+    setData((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== id) }));
+  }, []);
+
+  const addInnerNote = useCallback<AppContextValue['addInnerNote']>((input) => {
+    setData((prev) => ({
+      ...prev,
+      innerNotes: [
+        { id: uid('n'), title: input.title.trim().slice(0, 80) || 'بی‌عنوان', body: input.body.trim().slice(0, 4000), mood: input.mood?.slice(0, 20) || undefined, date: input.date, createdAt: new Date().toISOString() },
+        ...prev.innerNotes,
+      ],
+    }));
+  }, []);
+
+  const deleteInnerNote = useCallback((id: string) => {
+    setData((prev) => ({ ...prev, innerNotes: prev.innerNotes.filter((n) => n.id !== id) }));
+  }, []);
+
+  const saveStory = useCallback<AppContextValue['saveStory']>((input) => {
+    setData((prev) => {
+      const now = new Date().toISOString();
+      if (input.id) {
+        return {
+          ...prev,
+          stories: prev.stories.map((s) => (s.id === input.id ? { ...s, title: input.title.trim().slice(0, 100) || 'بی‌عنوان', body: input.body.trim().slice(0, 8000), date: input.date, updatedAt: now } : s)),
+        };
+      }
+      return {
+        ...prev,
+        stories: [{ id: uid('s'), title: input.title.trim().slice(0, 100) || 'بی‌عنوان', body: input.body.trim().slice(0, 8000), date: input.date, createdAt: now }, ...prev.stories],
+      };
+    });
+  }, []);
+
+  const deleteStory = useCallback((id: string) => {
+    setData((prev) => ({ ...prev, stories: prev.stories.filter((s) => s.id !== id) }));
+  }, []);
+
+  const addMemory = useCallback((text: string, kind: MemoryKind) => {
+    const clean = text.trim().slice(0, 300);
+    if (!clean) return;
+    setData((prev) => ({
+      ...prev,
+      memories: [{ id: uid('mem'), text: clean, kind, createdAt: new Date().toISOString() }, ...prev.memories],
+    }));
+  }, []);
+
+  const updateMemory = useCallback((id: string, text: string, kind: MemoryKind) => {
+    setData((prev) => ({
+      ...prev,
+      memories: prev.memories.map((m) => (m.id === id ? { ...m, text: text.trim().slice(0, 300), kind } : m)),
+    }));
+  }, []);
+
+  const deleteMemory = useCallback((id: string) => {
+    setData((prev) => ({ ...prev, memories: prev.memories.filter((m) => m.id !== id) }));
+  }, []);
+
+  const clearMemories = useCallback(() => {
+    setData((prev) => ({ ...prev, memories: [] }));
   }, []);
 
   const completeLesson = useCallback((lessonId: string, title: string) => {
     setData((prev) => {
       if (prev.planet.lessonsRead.includes(lessonId)) return prev;
-      const reward = 15;
-      const beforeLevel = levelInfo(prev.planet.totalXp).level;
-      const beforeStage = stageOf(prev.planet.totalXp).stage.index;
-      const afterXp = prev.planet.totalXp + reward;
-      const afterLevel = levelInfo(afterXp).level;
-      const afterStage = stageOf(afterXp).stage.index;
-      const logs: PlanetLog[] = [makeLog('lesson', `درس «${title}» خوانده شد`, reward)];
-      if (afterStage > beforeStage) {
-        const s = stageOf(afterXp).stage;
-        logs.push(makeLog('stage', `مرحلهٔ تکامل: ${s.name} — ${s.title}`));
-      } else if (afterLevel > beforeLevel) {
-        logs.push(makeLog('level', `سیاره به سطح ${faNum(afterLevel)} رسید`));
-      }
-      return {
-        ...prev,
-        planet: {
-          ...applyRewards(prev.planet, reward, 1, 0),
-          lessonsRead: [...prev.planet.lessonsRead, lessonId],
-          log: [...prev.planet.log, ...logs].slice(-80),
-        },
+      const reward = { xp: 15, resources: { knowledge: 3 } };
+      const nextPlanet: PlanetState = {
+        ...prev.planet,
+        totalXp: prev.planet.totalXp + reward.xp,
+        resources: addResources(prev.planet.resources, { knowledge: 3, life: 0, energy: 0, matter: 0 }),
+        earned: addResources(prev.planet.earned, { knowledge: 3, life: 0, energy: 0, matter: 0 }),
+        lessonsRead: [...prev.planet.lessonsRead, lessonId],
       };
+      const logs: PlanetLog[] = [makeLog('lesson', `درس «${title}» خوانده شد`, reward.xp, reward.resources)];
+      logLevels(prev.planet, nextPlanet, logs);
+      return { ...prev, planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) } };
     });
+  }, []);
+
+  const saveQuizScore = useCallback((lessonId: string, score: number) => {
+    setData((prev) => ({
+      ...prev,
+      planet: {
+        ...prev.planet,
+        quizScores: { ...prev.planet.quizScores, [lessonId]: Math.max(prev.planet.quizScores[lessonId] ?? 0, score) },
+      },
+    }));
+  }, []);
+
+  const setAi = useCallback((settings: AiSettings) => {
+    setData((prev) => ({ ...prev, ai: settings }));
+  }, []);
+
+  const addCustomCategory = useCallback((name: string): string | null => {
+    const clean = name.trim().slice(0, 30);
+    if (!clean) return null;
+    let id: string | null = null;
+    setData((prev) => {
+      const exists = [...prev.customCategories].some((c) => c.name === clean);
+      if (exists) return prev;
+      const cat = makeCustomCategory(clean, prev.customCategories.length);
+      id = cat.id;
+      return { ...prev, customCategories: [...prev.customCategories, cat] };
+    });
+    return id;
+  }, []);
+
+  const removeCustomCategory = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      customCategories: prev.customCategories.filter((c) => c.id !== id),
+      activities: prev.activities.map((a) => (a.category === id ? { ...a, category: 'learn' } : a)),
+    }));
   }, []);
 
   const loadSample = useCallback(() => {
     setData(makeSampleData());
-  }, []);
-
-  const clearSample = useCallback(() => {
-    setData(emptyData());
   }, []);
 
   const resetAll = useCallback(() => {
@@ -201,36 +486,73 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const replaceAll = useCallback((incoming: AppData) => {
-    setData({ ...incoming, version: 1 });
+    setData({ ...incoming, version: 2 });
   }, []);
+
+  const categories = useMemo<Category[]>(() => [...CATEGORIES, ...data.customCategories], [data.customCategories]);
 
   const value = useMemo<AppContextValue>(
     () => ({
       data,
-      activities: data.activities,
+      categories,
       toast,
+      notify,
       addActivity,
-      removeActivity,
+      updateActivity,
+      deleteActivity,
       claimMission,
+      upgradeBranch,
+      addPersonalMission,
+      deletePersonalMission,
+      addEvent,
+      deleteEvent,
+      addInnerNote,
+      deleteInnerNote,
+      saveStory,
+      deleteStory,
+      addMemory,
+      updateMemory,
+      deleteMemory,
+      clearMemories,
       completeLesson,
+      saveQuizScore,
+      setAi,
+      addCustomCategory,
+      removeCustomCategory,
       loadSample,
-      clearSample,
       resetAll,
       replaceAll,
-      notify,
     }),
     [
       data,
+      categories,
       toast,
+      notify,
       addActivity,
-      removeActivity,
+      updateActivity,
+      deleteActivity,
       claimMission,
+      upgradeBranch,
+      addPersonalMission,
+      deletePersonalMission,
+      addEvent,
+      deleteEvent,
+      addInnerNote,
+      deleteInnerNote,
+      saveStory,
+      deleteStory,
+      addMemory,
+      updateMemory,
+      deleteMemory,
+      clearMemories,
       completeLesson,
+      saveQuizScore,
+      setAi,
+      addCustomCategory,
+      removeCustomCategory,
       loadSample,
-      clearSample,
       resetAll,
       replaceAll,
-      notify,
     ],
   );
 
@@ -251,3 +573,6 @@ export function useApp(): AppContextValue {
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
 }
+
+export type { BranchId, Category, Importance, InnerNote, PersonalEvent, PersonalMission, Story };
+export { BRANCHES, categoryOf, emptyData, emptyPlanet, hasResources };

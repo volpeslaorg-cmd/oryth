@@ -1,61 +1,109 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
+import { BRANCHES, MAX_BRANCH_LEVEL, evolutionOf, stageOf, totalDev } from '../lib/game';
 import { faNum } from '../lib/date';
-import { MAX_STAGE_XP, STAGES, levelInfo, stageOf } from '../lib/planet';
+import type { Page } from '../routes';
 
-interface ExplorerProps {
-  onBack: () => void;
-}
-
-export default function Explorer({ onBack }: ExplorerProps) {
+export default function Explorer({ go }: { go: (page: Page) => void }) {
   const app = useApp();
-  const totalXp = app.data.planet.totalXp;
-  const level = useMemo(() => levelInfo(totalXp), [totalXp]);
-  const { stage } = useMemo(() => stageOf(totalXp), [totalXp]);
-  const evolution = Math.min(1, totalXp / MAX_STAGE_XP);
+  const planet = app.data.planet;
+  const evolution = useMemo(() => evolutionOf(planet), [planet]);
+  const status = useMemo(() => stageOf(planet), [planet]);
+  const dev = totalDev(planet);
+  const [openBranch, setOpenBranch] = useState<string>('nature');
 
   return (
-    <div className="explorer">
+    <div className="explorer-screen">
       <div className="explorer-stage">
         <Planet evolution={evolution} variant="explorer" />
       </div>
 
       <div className="explorer-top">
-        <button type="button" className="explorer-back" onClick={onBack}>
-          <span aria-hidden="true">→</span>
-          بازگشت
+        <button type="button" className="icon-back" aria-label="بازگشت" onClick={() => go('home')}>
+          ‹
         </button>
-        <span className="explorer-brand" dir="ltr">
-          ORYTH
+        <span className="explorer-pill">
+          {status.stage.name} · {faNum(dev)} سازه
         </span>
+        <button type="button" className="btn btn-sm" onClick={() => go('develop')}>
+          توسعه
+        </button>
       </div>
 
-      <div className="explorer-info">
-        <div className="explorer-title-row">
-          <div>
-            <h2>سیارهٔ من</h2>
-            <p className="explorer-stage-name">
-              مرحلهٔ {faNum(stage.index)} از {faNum(STAGES.length)} · {stage.name}
-            </p>
-          </div>
-          <div className="explorer-level">
-            <span>سطح</span>
-            <strong>{faNum(level.level)}</strong>
-          </div>
+      <div className="explorer-panel">
+        <div className="row wrap" style={{ gap: 6 }}>
+          {BRANCHES.map((b) => {
+            const lv = planet.dev[b.id];
+            const active = openBranch === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                className={active ? 'chip active' : 'chip'}
+                onClick={() => setOpenBranch(b.id)}
+              >
+                <span>{b.icon}</span>
+                {b.name}
+                <span className="tiny" style={{ opacity: 0.75 }}>{faNum(lv)}</span>
+              </button>
+            );
+          })}
         </div>
-        <p className="explorer-desc">{stage.description}</p>
-        <div className="explorer-chips">
-          <span>🌊 اقیانوس‌ها</span>
-          <span>☁️ ابرها</span>
-          <span>🌫️ اتمسفر</span>
-          <span>🌲 خشکی‌ها</span>
-          {stage.index >= 4 && <span>✨ چراغ‌های شب</span>}
+
+        {BRANCHES.filter((b) => b.id === openBranch).map((b) => {
+          const lv = planet.dev[b.id];
+          return (
+            <div key={b.id} className="card card-tight" style={{ padding: 12 }}>
+              <div className="row between">
+                <span className="strong" style={{ fontSize: 14 }}>
+                  {b.icon} {b.name}
+                </span>
+                <span className="tiny muted">سطح {faNum(lv)} از {faNum(MAX_BRANCH_LEVEL)}</span>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 3 }}>{b.description}</p>
+              <div className="dev-levels" style={{ marginTop: 9 }}>
+                {b.levels.map((name, i) => (
+                  <span
+                    key={i}
+                    title={name}
+                    style={{
+                      background: i < lv ? `linear-gradient(90deg, ${b.color}, ${b.color}cc)` : 'rgba(255,255,255,0.07)',
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {BRANCHES.filter((b) => b.id === openBranch).map((b) => {
+            const lv = planet.dev[b.id];
+            return (
+              <div key={b.id}>
+                {b.levels.map((name, i) => {
+                  const unlocked = i < lv;
+                  return (
+                    <div key={i} className={unlocked ? 'explorer-region' : 'explorer-region locked'} style={{ marginBottom: 7 }}>
+                      <span className="act-icon" style={{ color: b.color }}>{unlocked ? b.icon : '🔒'}</span>
+                      <div className="grow">
+                        <p className="strong" style={{ fontSize: 13 }}>
+                          {name}
+                          {unlocked && i === lv - 1 ? ' · سازهٔ فعال' : ''}
+                        </p>
+                        <p className="tiny muted">{b.effects[i]}</p>
+                      </div>
+                      <span className="tiny dim" style={{ alignSelf: 'center' }}>
+                        {unlocked ? 'ساخته شد' : `سطح ${faNum(i + 1)}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
-        <p className="explorer-hint">
-          برای گرداندن سیاره بکش؛ با دو انگشت یا چرخ ماوس نزدیک و دور شو. هر فعالیتی که ثبت کنی، این
-          جهان را کمی زنده‌تر می‌کند.
-        </p>
       </div>
     </div>
   );

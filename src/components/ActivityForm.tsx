@@ -1,0 +1,378 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Activity, Importance, TimeMode } from '../types';
+import { useApp } from '../state';
+import { categoryOf, IMPORTANCE_LABELS } from '../lib/game';
+import { effectiveMinutes, scoreActivity } from '../lib/scoring';
+import { faClock, faNum, minutesBetween, todayKey } from '../lib/date';
+import { parseActivityText } from '../lib/ai';
+import Sheet from './Sheet';
+import { RewardPills } from './Common';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  editing?: Activity | null;
+  defaultDate?: string;
+  defaultAiOpen?: boolean;
+}
+
+const IMPORTANCE_OPTIONS: Importance[] = [1, 2, 3, 4, 5];
+
+export default function ActivityForm({ open, onClose, editing, defaultDate, defaultAiOpen }: Props) {
+  const app = useApp();
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('learn');
+  const [date, setDate] = useState(todayKey());
+  const [timeMode, setTimeMode] = useState<TimeMode>('none');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [timerMinutes, setTimerMinutes] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerSeconds, setTimerSeconds] = useState(0);
+  const [importance, setImportance] = useState<Importance>(3);
+  const [completed, setCompleted] = useState(true);
+  const [note, setNote] = useState('');
+  const [aiText, setAiText] = useState('');
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiAssisted, setAiAssisted] = useState(false);
+  const [newCat, setNewCat] = useState('');
+  const [showNewCat, setShowNewCat] = useState(false);
+  const tickRef = useRef<number | null>(null);
+
+  // مقداردهی اولیه هنگام باز شدن
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
+      setTitle(editing.title);
+      setCategory(editing.category);
+      setDate(editing.date);
+      setTimeMode(editing.timeMode);
+      setStartTime(editing.startTime ?? '');
+      setEndTime(editing.endTime ?? '');
+      setTimerMinutes(editing.minutes);
+      setImportance(editing.importance);
+      setCompleted(editing.completed);
+      setNote(editing.note ?? '');
+      setAiAssisted(editing.aiAssisted === true);
+    } else {
+      setTitle('');
+      setCategory('learn');
+      setDate(defaultDate ?? todayKey());
+      setTimeMode('none');
+      setStartTime('');
+      setEndTime('');
+      setTimerMinutes(0);
+      setImportance(3);
+      setCompleted(true);
+      setNote('');
+      setAiAssisted(false);
+    }
+    setTimerRunning(false);
+    setTimerSeconds(0);
+    setAiText('');
+    setAiOpen(defaultAiOpen === true);
+    setShowNewCat(false);
+    setNewCat('');
+  }, [open, editing, defaultDate, defaultAiOpen]);
+
+  // تایمر
+  useEffect(() => {
+    if (!timerRunning) return;
+    tickRef.current = window.setInterval(() => setTimerSeconds((s) => s + 1), 1000);
+    return () => {
+      if (tickRef.current !== null) window.clearInterval(tickRef.current);
+    };
+  }, [timerRunning]);
+
+  const minutes = useMemo(() => {
+    if (timeMode === 'manual') {
+      if (startTime && endTime) return minutesBetween(startTime, endTime);
+      return 0;
+    }
+    if (timeMode === 'timer') return Math.max(timerMinutes, Math.round(timerSeconds / 60));
+    return 0;
+  }, [timeMode, startTime, endTime, timerMinutes, timerSeconds]);
+
+  const preview = useMemo(() => {
+    const cat = categoryOf(app.data, category);
+    return scoreActivity({ minutes, importance, completed, weights: cat.weights });
+  }, [app.data, category, minutes, importance, completed]);
+
+  if (!open) return null;
+
+  const applyAi = () => {
+    if (!aiText.trim()) {
+      app.notify('اول بنویس چه کاری انجام دادی.');
+      return;
+    }
+    const draft = parseActivityText(aiText, app.data);
+    setTitle(draft.title);
+    setCategory(draft.category);
+    setDate(draft.date);
+    setTimeMode(draft.timeMode);
+    setStartTime(draft.startTime ?? '');
+    setEndTime(draft.endTime ?? '');
+    setTimerMinutes(draft.minutes);
+    setTimerSeconds(0);
+    setImportance(draft.importance);
+    setAiAssisted(true);
+    setAiOpen(false);
+    app.notify('پیش‌نویس آماده شد. بازبینی کن و ذخیره کن.');
+  };
+
+  const save = () => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      app.notify('عنوان فعالیت را بنویس.');
+      return;
+    }
+    if (timeMode === 'manual' && (!startTime || !endTime)) {
+      app.notify('ساعت شروع و پایان را کامل کن یا حالت زمان را عوض کن.');
+      return;
+    }
+    const input = {
+      title: cleanTitle,
+      note,
+      category,
+      date,
+      startTime: timeMode === 'manual' ? startTime : timeMode === 'timer' ? (editing?.startTime ?? undefined) : undefined,
+      endTime: timeMode === 'manual' ? endTime : timeMode === 'timer' ? (editing?.endTime ?? undefined) : undefined,
+      minutes,
+      timeMode,
+      completed,
+      importance,
+      aiAssisted,
+    };
+    if (editing) {
+      app.updateActivity(editing.id, input);
+      app.notify('فعالیت ویرایش شد و پاداش‌ها دوباره حساب شد.');
+    } else {
+      app.addActivity(input);
+      app.notify(completed ? `ثبت شد! +${faNum(preview.xp)} XP` : 'فعالیت برنامه‌ریزی شد.');
+    }
+    onClose();
+  };
+
+  const createCategory = () => {
+    const id = app.addCustomCategory(newCat);
+    if (id) {
+      setCategory(id);
+      setNewCat('');
+      setShowNewCat(false);
+      app.notify('دستهٔ تازه ساخته شد.');
+    } else if (newCat.trim()) {
+      app.notify('این دسته از قبل وجود دارد.');
+    }
+  };
+
+  const activeCats = app.categories;
+
+  return (
+    <Sheet
+      open={open}
+      title={editing ? 'ویرایش فعالیت' : 'ثبت فعالیت'}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            انصراف
+          </button>
+          <button type="button" className="btn btn-primary" onClick={save}>
+            {editing ? 'ذخیرهٔ تغییرات' : 'ثبت فعالیت'}
+          </button>
+        </>
+      }
+    >
+      {!editing && (
+        <div className="card card-tight" style={{ padding: 11 }}>
+          <button type="button" className="link-btn" onClick={() => setAiOpen((v) => !v)}>
+            ✨ {aiOpen ? 'بستن ثبت با همراه' : 'ثبت سریع با همراه هوشمند'}
+          </button>
+          {aiOpen && (
+            <div className="field" style={{ marginTop: 9 }}>
+              <textarea
+                className="textarea"
+                style={{ minHeight: 62 }}
+                placeholder="مثال: امروز ۴۵ دقیقه کتاب خواندم"
+                value={aiText}
+                onChange={(e) => setAiText(e.target.value)}
+              />
+              <button type="button" className="btn btn-sm btn-primary" onClick={applyAi}>
+                تحلیل متن و پر کردن فرم
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="field">
+        <label className="field-label" htmlFor="act-title">
+          عنوان
+        </label>
+        <input
+          id="act-title"
+          className="input"
+          value={title}
+          maxLength={80}
+          placeholder="چه کاری انجام دادی؟"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <span className="field-label">دسته</span>
+        <div className="chip-row">
+          {activeCats.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={category === c.id ? 'chip active' : 'chip'}
+              onClick={() => setCategory(c.id)}
+            >
+              <span>{c.icon}</span>
+              {c.name}
+            </button>
+          ))}
+          <button type="button" className="chip" onClick={() => setShowNewCat((v) => !v)}>
+            + دستهٔ تازه
+          </button>
+        </div>
+        {showNewCat && (
+          <div className="row" style={{ marginTop: 6 }}>
+            <input
+              className="input grow"
+              value={newCat}
+              maxLength={30}
+              placeholder="نام دستهٔ دلخواه"
+              onChange={(e) => setNewCat(e.target.value)}
+            />
+            <button type="button" className="btn btn-sm" onClick={createCategory}>
+              بساز
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="two-col">
+        <div className="field">
+          <label className="field-label" htmlFor="act-date">
+            تاریخ
+          </label>
+          <input id="act-date" type="date" className="input ltr" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="field">
+          <span className="field-label">اهمیت</span>
+          <select className="select" value={importance} onChange={(e) => setImportance(Number(e.target.value) as Importance)}>
+            {IMPORTANCE_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {IMPORTANCE_LABELS[n]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="field-label">زمان (اختیاری)</span>
+        <div className="segmented" role="tablist" aria-label="حالت زمان">
+          {(
+            [
+              ['none', 'بدون زمان'],
+              ['manual', 'ساعت دستی'],
+              ['timer', 'تایمر'],
+            ] as [TimeMode, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={timeMode === id}
+              className={timeMode === id ? 'seg active' : 'seg'}
+              onClick={() => {
+                setTimeMode(id);
+                if (id !== 'timer') setTimerRunning(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {timeMode === 'manual' && (
+          <div className="two-col" style={{ marginTop: 6 }}>
+            <div className="field">
+              <label className="field-label" htmlFor="act-start">
+                شروع
+              </label>
+              <input id="act-start" type="time" className="input ltr" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="act-end">
+                پایان
+              </label>
+              <input id="act-end" type="time" className="input ltr" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            </div>
+            {startTime && endTime && <p className="small muted" style={{ gridColumn: '1 / -1' }}>مدت: {faNum(minutes)} دقیقه</p>}
+          </div>
+        )}
+
+        {timeMode === 'timer' && (
+          <div className="card card-tight" style={{ marginTop: 6, textAlign: 'center' }}>
+            <div className="timer-display">{faClock(timerSeconds + timerMinutes * 60)}</div>
+            <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
+              <button type="button" className="btn btn-sm" onClick={() => setTimerRunning((v) => !v)}>
+                {timerRunning ? 'توقف' : 'شروع'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => {
+                  setTimerRunning(false);
+                  setTimerSeconds(0);
+                  setTimerMinutes(0);
+                }}
+              >
+                صفر
+              </button>
+            </div>
+            <p className="tiny muted" style={{ marginTop: 6 }}>
+              زمان ثبت‌شده: {faNum(minutes)} دقیقه
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="field">
+        <label className="field-label" htmlFor="act-note">
+          یادداشت
+        </label>
+        <textarea
+          id="act-note"
+          className="textarea"
+          style={{ minHeight: 62 }}
+          maxLength={400}
+          placeholder="جزئیات دلخواه (اختیاری)"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+
+      <label className="row" style={{ gap: 8, fontSize: 13 }}>
+        <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} />
+        این فعالیت را انجام داده‌ام
+      </label>
+
+      <div className="reward-preview">
+        {completed ? (
+          minutes === 0 ? (
+            <span className="small muted">بدون زمان هم می‌شود ثبت کرد؛ پاداش با مدت پیش‌فرض ۱۵ دقیقه حساب می‌شود.</span>
+          ) : null
+        ) : (
+          <span className="small muted">فعالیت ناتمام پاداشی ندارد.</span>
+        )}
+        <RewardPills xp={preview.xp} resources={preview.resources} />
+        <span className="tiny dim">محاسبه با موتور امتیازدهی · {faNum(effectiveMinutes(minutes))} دقیقه</span>
+      </div>
+    </Sheet>
+  );
+}
