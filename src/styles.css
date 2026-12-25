@@ -2119,3 +2119,54 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 
 /* Nebi fly-in visit and smooth model controls. */
 .nebi-encounter{position:fixed;z-index:420;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:10px;min-height:94px;padding:10px 38px 10px 10px;border:1px solid rgba(112,218,222,.32);border-radius:20px;background:linear-gradient(120deg,rgba(7,22,36,.97),rgba(15,35,49,.96));box-shadow:0 16px 42px rgba(0,0,0,.42),0 0 24px rgba(80,202,214,.13);color:#eaffff;direction:inherit;animation:nebi-drop-in .72s cubic-bezier(.18,.85,.25,1.12) both;overflow:hidden}.nebi-encounter:after{content:'';position:absolute;width:130px;height:130px;right:8%;top:-52px;border-radius:50%;background:rgba(70,199,210,.13);filter:blur(22px);pointer-events:none}.nebi-encounter-model{position:relative;z-index:1;flex:0 0 82px;width:82px;height:76px}.nebi-encounter-model .nebi-3d-host{min-height:76px}.nebi-encounter-copy{position:relative;z-index:1;min-width:0;flex:1}.nebi-encounter-copy strong{color:#ffe0a2;font-size:12px}.nebi-encounter-copy p{margin:4px 0 0;color:#e4f6f7;font-size:12px;line-height:1.75}.nebi-encounter-close{position:absolute;z-index:2;top:5px;inset-inline-end:7px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#d8f6f7;font-size:19px}@keyframes nebi-drop-in{0%{opacity:0;transform:translateY(-125%) scale(.96)}70%{opacity:1;transform:translateY(7px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.nebi-encounter{animation:none}}
+
+
+/* Astronomy: progressive lesson path, readable page-by-page teaching and visible quiz choices. */
+.astro-course { gap: 14px; }
+.astro-path-intro, .astro-intro { display: flex; flex-direction: column; gap: 8px; }
+.astro-path-intro h2, .astro-intro h2, .astro-success h2 { font-size: 16px; font-weight: 800; }
+.astro-path-intro p, .astro-intro p, .astro-success p { color: var(--muted); font-size: 12.5px; line-height: 1.95; }
+.astro-path { display: flex; flex-direction: column; gap: 9px; }
+.astro-lesson-row {
+  width: 100%; display: flex; align-items: center; gap: 11px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 16px; background: rgba(10,20,40,.72);
+  color: var(--text); text-align: start; transition: border-color .18s, background .18s, opacity .18s;
+}
+.astro-lesson-row.completed { border-color: rgba(95,224,164,.3); }
+.astro-lesson-row.locked { opacity: .43; }
+.astro-lesson-number {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+  border-radius: 12px; background: rgba(84,184,245,.12); color: var(--accent); font-weight: 800;
+}
+.astro-lesson-row.completed .astro-lesson-number { color: var(--good); background: rgba(95,224,164,.12); }
+.astro-lesson-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.astro-lesson-copy strong { font-size: 13px; }
+.astro-lesson-copy span { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.astro-lesson-copy small { color: var(--dim); font-size: 10px; }
+.astro-lesson-status { flex: none; color: var(--accent-2); font-size: 10.5px; font-weight: 750; }
+.astro-lesson-row.completed .astro-lesson-status { color: var(--good); }
+.astro-progress { display: flex; flex-direction: column; gap: 7px; }
+.astro-progress .bar { height: 5px; }
+.astro-kicker { color: var(--accent-2); font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+.astro-reading { display: flex; flex-direction: column; gap: 13px; min-height: 310px; }
+.astro-reading-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.astro-reading .lesson-figure { margin: 0 auto 2px; }
+.astro-reading-title { font-size: 17px; font-weight: 850; text-align: center; }
+.astro-reading-text { font-size: 14px; line-height: 2.15; text-align: start; white-space: pre-line; }
+.astro-teacher-note { padding: 10px 12px; border-inline-start: 2px solid var(--accent); border-radius: 8px; background: rgba(84,184,245,.06); color: var(--muted); font-size: 11.5px; line-height: 1.9; }
+.astro-quiz { display: flex; flex-direction: column; gap: 13px; }
+.astro-quiz-head { display: flex; align-items: center; gap: 10px; }
+.astro-step-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: rgba(84,184,245,.12); color: var(--accent); }
+.astro-question { display: flex; flex-direction: column; gap: 7px; }
+.quiz-opt.selected {
+  border-color: rgba(104,184,255,.8) !important;
+  background: linear-gradient(110deg, rgba(69,145,220,.25), rgba(69,145,220,.11)) !important;
+  color: #e8f4ff !important;
+  box-shadow: inset 0 0 0 1px rgba(104,184,255,.28), 0 0 0 2px rgba(104,184,255,.08);
+}
+.quiz-opt.selected .astro-option-mark { color: #8ed1ff; }
+.astro-option-mark { width: 18px; flex: none; color: var(--dim); font-size: 13px; }
+.astro-result { display: flex; flex-direction: column; gap: 3px; padding: 11px 12px; border-radius: 12px; font-size: 12px; }
+.astro-result.passed { background: rgba(95,224,164,.1); border: 1px solid rgba(95,224,164,.28); color: var(--good); }
+.astro-result.retry { background: rgba(255,200,87,.09); border: 1px solid rgba(255,200,87,.25); color: var(--warn); }
+.astro-success { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 24px 18px; }
