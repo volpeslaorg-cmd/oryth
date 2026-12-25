@@ -5,6 +5,7 @@ import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 import '@fontsource/vazirmatn/800.css';
 import './styles.css';
+import './performance.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

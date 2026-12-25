@@ -43,8 +43,8 @@ export default function Home({ go }: HomeProps) {
           <button type="button" className="home-icon-action ai-action" aria-label={t('ai.title')} onClick={() => go('ai')}>
             <Icon name="sparkles" size={21} />
           </button>
-          <button type="button" className="home-icon-action" aria-label={t('set.title')} onClick={() => go('settings')}>
-            <Icon name="settings" size={20} />
+          <button type="button" className="home-icon-action settings-action" aria-label={t('set.title')} onClick={() => go('settings')}>
+            <Icon name="settings" size={22} />
           </button>
           <span className="stage-pill">{t('c.level', { n: num(level.level, lang) })}</span>
         </div>

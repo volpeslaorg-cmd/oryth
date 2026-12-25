@@ -999,8 +999,18 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const animate = () => {
+    const frameInterval = lowPower ? 1000 / 30 : variant === 'home' ? 1000 / 45 : 1000 / 60;
+    let inView = true;
+    let lastFrameAt = 0;
+
+    const animate = (now: number) => {
+      if (document.hidden || !inView) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(animate);
+      if (now - lastFrameAt < frameInterval) return;
+      lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt * motion;
 
@@ -1090,10 +1100,37 @@ export default function Planet({
         setFailed(true);
       }
     };
-    animate();
+    const startAnimation = () => {
+      if (!raf && !document.hidden && inView) {
+        clock.getDelta();
+        lastFrameAt = 0;
+        raf = requestAnimationFrame(animate);
+      }
+    };
+    const stopAnimation = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const visibilityObserver =
+      variant === 'home' && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            inView = entries[0]?.isIntersecting ?? true;
+            if (inView) startAnimation();
+            else stopAnimation();
+          }, { rootMargin: '100px 0px' })
+        : null;
+    visibilityObserver?.observe(host);
+    const onDocumentVisibility = () => {
+      if (document.hidden) stopAnimation();
+      else startAnimation();
+    };
+    document.addEventListener('visibilitychange', onDocumentVisibility);
+    startAnimation();
 
     return () => {
-      cancelAnimationFrame(raf);
+      stopAnimation();
+      visibilityObserver?.disconnect();
+      document.removeEventListener('visibilitychange', onDocumentVisibility);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
