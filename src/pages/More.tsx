@@ -16,16 +16,22 @@ export default function More({ go }: { go: (page: Page) => void }) {
   const today = summarizeDay(app.data.activities, todayKey());
   const level = levelInfo(app.data.planet.totalXp);
 
-  const tiles: Tile[] = [
-    { id: 'develop', icon: '🏗️', title: 'توسعهٔ سیاره', sub: 'ساخت سازه و ارتقای چهار شاخه' },
-    { id: 'missions', icon: '🎯', title: 'مأموریت‌ها', sub: 'روزانه، شخصی و سیاره‌ای' },
-    { id: 'ai', icon: '✦', title: 'همراه هوشمند', sub: 'گفتگو، تحلیل و پیشنهاد' },
-    { id: 'reports', icon: '📊', title: 'گزارش‌ها', sub: 'تحلیل روزانه، هفتگی و ماهانه' },
-    { id: 'explorer', icon: '🪐', title: 'کاوش سیاره', sub: 'مشاهدهٔ جهان سه‌بعدی و سازه‌ها' },
-    { id: 'stories', icon: '📖', title: 'روایت‌های من', sub: 'داستان‌ها و تجربه‌های زندگی' },
-    { id: 'astronomy', icon: '🔭', title: 'آموزش نجوم', sub: 'درس‌ها و آزمون‌های کوتاه' },
-    { id: 'memory', icon: '🧠', title: 'حافظهٔ همراه', sub: 'مشاهده، ویرایش و پاک کردن' },
-    { id: 'settings', icon: '⚙️', title: 'تنظیمات', sub: 'پشتیبان، دسته‌ها و سرویس هوش' },
+  const groups: { title: string; tiles: Tile[] }[] = [
+    { title: 'جهان و کاوش', tiles: [
+      { id: 'develop', icon: '🏗️', title: 'توسعهٔ سیاره', sub: 'ساخت سازه و ارتقای چهار شاخه' },
+      { id: 'explorer', icon: '🪐', title: 'کاوش سیاره', sub: 'مشاهدهٔ جهان سه‌بعدی و سازه‌ها' },
+      { id: 'astronomy', icon: '🔭', title: 'آموزش نجوم', sub: 'درس‌ها و آزمون‌های کوتاه' },
+    ] },
+    { title: 'پیشرفت و زندگی', tiles: [
+      { id: 'missions', icon: '🎯', title: 'مأموریت‌ها', sub: 'روزانه، شخصی و سیاره‌ای' },
+      { id: 'reports', icon: '📊', title: 'گزارش‌ها', sub: 'تحلیل روزانه، هفتگی و ماهانه' },
+      { id: 'stories', icon: '📖', title: 'روایت‌های من', sub: 'داستان‌ها و تجربه‌های زندگی' },
+    ] },
+    { title: 'همراه و سیستم', tiles: [
+      { id: 'ai', icon: '✦', title: 'همراه هوشمند', sub: 'گفتگو، تحلیل و پیشنهاد' },
+      { id: 'memory', icon: '🧠', title: 'حافظهٔ همراه', sub: 'مشاهده، ویرایش و پاک کردن' },
+      { id: 'settings', icon: '⚙️', title: 'تنظیمات', sub: 'پشتیبان، دسته‌ها و سرویس هوش' },
+    ] },
   ];
 
   return (
@@ -44,15 +50,20 @@ export default function More({ go }: { go: (page: Page) => void }) {
         </div>
       </section>
 
-      <div className="more-grid">
-        {tiles.map((t) => (
-          <button key={t.id} type="button" className="more-tile" onClick={() => go(t.id)}>
-            <span className="ico">{t.icon}</span>
-            <span className="ttl">{t.title}</span>
-            <span className="sub">{t.sub}</span>
-          </button>
-        ))}
-      </div>
+      {groups.map((group) => (
+        <section key={group.title} className="more-section">
+          <h2 className="section-title">{group.title}</h2>
+          <div className="more-grid">
+            {group.tiles.map((t) => (
+              <button key={t.id} type="button" className="more-tile" onClick={() => go(t.id)}>
+                <span className="ico">{t.icon}</span>
+                <span className="ttl">{t.title}</span>
+                <span className="sub">{t.sub}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}>
     </div>
   );
 }
