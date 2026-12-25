@@ -101,6 +101,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
     <div className="page">
       <PageHeader title={section ? ({
         appearance: t('set.appearance'),
+        themes: t('set.theme'),
         language: t('set.language'),
         notifications: t('set.notifications'),
         categories: t('set.categories'),
@@ -111,7 +112,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 {!section && (
         <div className="settings-menu">
           {([
-            ['appearance', 'palette', t('set.appearance'), lang === 'fa' ? 'تم، حرکت و کیفیت نمایش' : 'Themes, motion and display quality'],
+            ['appearance', 'sliders', t('set.appearance'), lang === 'fa' ? 'حرکت و کیفیت نمایش' : 'Motion and display quality'],
+            ['themes', 'palette', t('set.theme'), lang === 'fa' ? 'انتخاب از میان ۱۰ تم' : 'Choose from ten visual themes'],
             ['notifications', 'bell', t('set.notifications'), lang === 'fa' ? 'یادآوری‌ها و اعلان‌ها' : 'Reminders and alerts'],
             ['language', 'globe', t('set.language'), lang === 'fa' ? 'زبان و چینش برنامه' : 'App language and layout'],
             ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
@@ -126,6 +128,38 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           ))}
         </div>
       )}
+      {section === 'themes' && (
+        <section className="card settings-card">
+          <div className="section-head">
+            <h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{t('set.theme')}</h2>
+          </div>
+                  <div className="field">
+                    <span className="field-label">{t('set.theme')}</span>
+                    <div className="theme-grid" role="group" aria-label={t('set.theme')}>
+                      {([
+                        ['cosmic', lang === 'fa' ? 'کیهانی' : 'Cosmic', '#8c78ff'],
+                        ['midnight', lang === 'fa' ? 'نیمه‌شب' : 'Midnight', '#52658d'],
+                        ['amber', lang === 'fa' ? 'کهربایی' : 'Amber', '#d99a45'],
+                        ['ocean', lang === 'fa' ? 'اقیانوسی' : 'Oceanic', '#2a9eb5'],
+                        ['forest', lang === 'fa' ? 'جنگلی' : 'Forest', '#3d9b70'],
+                        ['violet', lang === 'fa' ? 'بنفش' : 'Violet', '#9670d8'],
+                        ['crimson', lang === 'fa' ? 'زرشکی' : 'Crimson', '#c65b70'],
+                        ['arctic', lang === 'fa' ? 'قطبی' : 'Arctic', '#76b8d5'],
+                        ['emerald', lang === 'fa' ? 'زمردی' : 'Emerald', '#43ad91'],
+                        ['solar', lang === 'fa' ? 'خورشیدی' : 'Solar', '#d7b34f'],
+                      ] as [ThemeId, string, string][]).map(([id, label, color]) => (
+                        <button key={id} type="button" className={prefs.theme === id ? 'theme-choice active' : 'theme-choice'} aria-pressed={prefs.theme === id} onClick={() => app.setPrefs({ theme: id })}>
+                          <span className="theme-swatch" style={{ background: color }} />
+                          <span>{label}</span>
+                          {prefs.theme === id && <Icon name="check" size={15} />}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="tiny dim">{t('set.themeHint')}</p>
+                  </div>
+        </section>
+      )}
+
       {section === 'appearance' && (
       <section className="card settings-card">
         <div className="section-head">
@@ -133,30 +167,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             <Icon name="palette" size={16} color="var(--accent)" />
             {t('set.appearance')}
           </h2>
-        </div>
-        <div className="field">
-          <span className="field-label">{t('set.theme')}</span>
-          <div className="theme-grid" role="group" aria-label={t('set.theme')}>
-            {([
-              ['cosmic', lang === 'fa' ? 'کیهانی' : 'Cosmic', '#8c78ff'],
-              ['midnight', lang === 'fa' ? 'نیمه‌شب' : 'Midnight', '#52658d'],
-              ['amber', lang === 'fa' ? 'کهربایی' : 'Amber', '#d99a45'],
-              ['ocean', lang === 'fa' ? 'اقیانوسی' : 'Oceanic', '#2a9eb5'],
-              ['forest', lang === 'fa' ? 'جنگلی' : 'Forest', '#3d9b70'],
-              ['violet', lang === 'fa' ? 'بنفش' : 'Violet', '#9670d8'],
-              ['crimson', lang === 'fa' ? 'زرشکی' : 'Crimson', '#c65b70'],
-              ['arctic', lang === 'fa' ? 'قطبی' : 'Arctic', '#76b8d5'],
-              ['emerald', lang === 'fa' ? 'زمردی' : 'Emerald', '#43ad91'],
-              ['solar', lang === 'fa' ? 'خورشیدی' : 'Solar', '#d7b34f'],
-            ] as [ThemeId, string, string][]).map(([id, label, color]) => (
-              <button key={id} type="button" className={prefs.theme === id ? 'theme-choice active' : 'theme-choice'} aria-pressed={prefs.theme === id} onClick={() => app.setPrefs({ theme: id })}>
-                <span className="theme-swatch" style={{ background: color }} />
-                <span>{label}</span>
-                {prefs.theme === id && <Icon name="check" size={15} />}
-              </button>
-            ))}
-          </div>
-          <p className="tiny dim">{t('set.themeHint')}</p>
         </div>
         <div className="field">
           <span className="field-label">{t('set.motion')}</span>
