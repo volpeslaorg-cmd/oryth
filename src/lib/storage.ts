@@ -218,8 +218,36 @@ function sanitizePlanet(raw: unknown): PlanetState {
         .filter((l) => l.text)
         .slice(-120)
     : [];
-  const resources = clampResources(sanitizeResources(r.resources));
-  const earnedRaw = sanitizeResources(r.earned);
+  const rawMissionKeys = strList(r.missionsDone);
+  let invalidPlanetXp = 0;
+  let invalidPlanetMatter = 0;
+  let invalidPlanetEnergy = 0;
+  const missionsDone = rawMissionKeys.filter((key) => {
+    if (!key.startsWith('planet|')) return true;
+    const [, branch, levelText] = key.split('|');
+    const level = Number(levelText);
+    if (!(branch in dev) || !Number.isInteger(level) || level < 1) return false;
+    if (level <= dev[branch as BranchId]) return true;
+
+    // Earlier versions marked the next planet upgrade complete before it was built.
+    // Revoke that unearned claim once while sanitizing the saved data.
+    invalidPlanetXp += Math.round((20 + level * 10) * 0.2);
+    invalidPlanetMatter += Math.max(1, Math.round(level * 0.3));
+    invalidPlanetEnergy += Math.max(1, Math.round(Math.min(3, level) * 0.3));
+    return false;
+  });
+  const rawResources = sanitizeResources(r.resources);
+  const resources = clampResources({
+    ...rawResources,
+    matter: Math.max(0, rawResources.matter - invalidPlanetMatter),
+    energy: Math.max(0, rawResources.energy - invalidPlanetEnergy),
+  });
+  const rawEarned = sanitizeResources(r.earned);
+  const earnedRaw = {
+    ...rawEarned,
+    matter: Math.max(0, rawEarned.matter - invalidPlanetMatter),
+    energy: Math.max(0, rawEarned.energy - invalidPlanetEnergy),
+  };
   const earned: Resources = {
     knowledge: Math.max(earnedRaw.knowledge, resources.knowledge),
     life: Math.max(earnedRaw.life, resources.life),
@@ -227,11 +255,11 @@ function sanitizePlanet(raw: unknown): PlanetState {
     matter: Math.max(earnedRaw.matter, resources.matter),
   };
   return {
-    totalXp: Math.max(0, toInt(r.totalXp)),
+    totalXp: Math.max(0, toInt(r.totalXp) - invalidPlanetXp),
     resources,
     earned,
     dev,
-    missionsDone: strList(r.missionsDone),
+    missionsDone,
     lessonsRead: strList(r.lessonsRead),
     quizScores,
     log: logs,
