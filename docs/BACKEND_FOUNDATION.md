@@ -13,7 +13,7 @@ Use Supabase (PostgreSQL + Supabase Auth) while retaining the current local-firs
 - `user_planets`: immutable randomly assigned planet identity (`planet_type` + `planet_seed`) and separately stored appearance/progression metadata.
 - Row Level Security ensures authenticated users can only read/write their own app-state row and read their own planet. Planet identity is created by a trusted database trigger and cannot be changed by normal client policies.
 
-The app must continue to work offline. The local snapshot remains the immediate cache; authenticated cloud sync is added as a separate layer with explicit conflict handling. Do not replace local storage with network-only reads.
+The app must continue to work offline. The local snapshot remains the immediate cache; authenticated cloud sync is added as a separate layer with explicit conflict handling. Do not replace local storage with network-only reads. The first client-side sync helpers are in `src/lib/supabase-state.ts`; they require a verified access token and user UUID from the future auth layer and are not yet called by the app UI.
 
 ## Migration order
 
@@ -29,5 +29,5 @@ The app must continue to work offline. The local snapshot remains the immediate 
 - Do not store phone numbers in public profile fields. Supabase Auth owns the verified phone identity.
 - Do not ship a service-role key in frontend code or GitHub Actions build artifacts.
 - Keep existing local data, sample data behavior, import/export, and offline operation intact.
-- Treat AI provider keys already stored in local preferences as device-local secrets; do not upload them in the AppData snapshot.
+- Treat AI provider keys already stored in local preferences as device-local secrets; do not upload them in the AppData snapshot. The current snapshot helper explicitly blanks `ai.apiKey` before upload and rejects sample/demo data.
 - Database migrations must be applied explicitly in the Supabase project before client code relies on the tables.
