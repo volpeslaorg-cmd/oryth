@@ -19,7 +19,6 @@ const GROUPS: { title: TKey; tiles: Tile[] }[] = [
     title: 'more.group.world',
     tiles: [
       { id: 'develop', icon: 'building', title: 'dev.title', sub: 'more.develop.sub' },
-      { id: 'explorer', icon: 'planet', title: 'home.explorer', sub: 'more.explorer.sub' },
       { id: 'astronomy', icon: 'telescope', title: 'ast.title', sub: 'more.astronomy.sub' },
     ],
   },

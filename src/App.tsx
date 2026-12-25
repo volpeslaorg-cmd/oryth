@@ -4,7 +4,6 @@ import Nav from './components/Nav';
 import Home from './pages/Home';
 import CalendarPage from './pages/CalendarPage';
 import Activities from './pages/Activities';
-import Explorer from './pages/Explorer';
 import More from './pages/More';
 import Develop from './pages/Develop';
 import Missions from './pages/Missions';
@@ -24,7 +23,6 @@ const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
   calendar: 'title.calendar',
   activities: 'title.activities',
-  explorer: 'title.explorer',
   more: 'title.more',
   develop: 'title.develop',
   missions: 'title.missions',
@@ -82,10 +80,9 @@ function Shell() {
   const back = useCallback(() => go(lastMain.current), [go]);
 
   return (
-    <div className={page === 'explorer' ? 'app-shell full' : 'app-shell'}>
+    <div className="app-shell">
       <main key={page} className="route-main">
         {page === 'home' && <Home go={go} />}
-        {page === 'explorer' && <Explorer go={go} />}
         {page === 'calendar' && <CalendarPage key={lang} />}
         {page === 'activities' && <Activities />}
         {page === 'more' && <More go={go} />}
@@ -99,12 +96,10 @@ function Shell() {
         {page === 'astronomy' && <Astronomy onBack={back} />}
         {page === 'settings' && <Settings onBack={back} go={go} />}
       </main>
-      {page !== 'explorer' && (
-        <Nav
-          tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
-          onChange={go}
-        />
-      )}
+      <Nav
+        tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
+        onChange={go}
+      />
     </div>
   );
 }

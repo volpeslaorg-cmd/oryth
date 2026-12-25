@@ -116,7 +116,7 @@ export default function CalendarPage() {
     const hasPending = acts.some((a) => !a.completed);
     const hasEvent = (eventsByDate.get(key)?.length ?? 0) > 0;
     const cls = ['cal-day'];
-    if (doneCount > 0) cls.push(`activity-intensity-${Math.min(5, doneCount)}`);
+    if (doneCount > 0) cls.push(`activity-intensity-${Math.min(10, doneCount)}`);
     if (key === today) cls.push('today');
     if (key === selected) cls.push('selected');
     if (key > today) cls.push('future');

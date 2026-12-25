@@ -2,7 +2,6 @@ export type Page =
   | 'home'
   | 'calendar'
   | 'activities'
-  | 'explorer'
   | 'more'
   | 'develop'
   | 'missions'

@@ -481,7 +481,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = variant === 'home' ? 'pan-y' : 'none';
+    canvas.style.touchAction = 'none';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.25));
@@ -905,12 +905,10 @@ export default function Planet({
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
-        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
-          yaw += dx * 0.006;
-          pitch = clamp(pitch + dy * 0.002, -0.55, 0.55);
-          velYaw = dx * 0.006;
-          velPitch = dy * 0.002;
-        }
+        yaw += dx * 0.006;
+        pitch = clamp(pitch + dy * 0.006, -1.15, 1.15);
+        velYaw = dx * 0.006;
+        velPitch = dy * 0.006;
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }

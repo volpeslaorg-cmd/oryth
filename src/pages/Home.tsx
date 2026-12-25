@@ -166,10 +166,6 @@ export default function Home({ go }: HomeProps) {
           <Icon name="building" size={16} />
           {t('home.develop')}
         </button>
-        <button type="button" className="btn grow" onClick={() => go('explorer')}>
-          <Icon name="planet" size={16} />
-          {t('home.explorer')}
-        </button>
       </div>
 
       {hasAnyActivity && (
