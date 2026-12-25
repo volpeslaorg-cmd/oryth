@@ -110,6 +110,7 @@ uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
 uniform vec3 uSeed;
+uniform float uDetail;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -122,8 +123,12 @@ void main() {
   float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
   float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
   float grain = fbm2(p * 112.0 + uSeed * 4.1);
-  float microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
-  float microUltra = noise(p * 310.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
+  float microFine = 0.5;
+  float microUltra = 0.5;
+  if (uDetail > 0.5) {
+    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
+    microUltra = noise(p * 310.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
+  }
   float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
 
   float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
@@ -672,7 +677,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
