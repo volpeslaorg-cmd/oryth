@@ -17,7 +17,7 @@ const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: s
     alt: { fa: 'تصویر سیاره‌های منظومهٔ شمسی ثبت‌شده با فضاپیماهای ناسا', en: 'NASA spacecraft images of Solar System planets' },
   },
   stars: {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/stsci-01evvcb2xhgzxymwp0n0mfkz4y-1.png',
+    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/missions/webb/outreach/migrated/2015/STScI-01HVVJ3323K88AAQ75GZP00HSW.png?fit=clip&h=1200&w=1200',
     caption: 'Westerlund 2 · NASA/ESA/Hubble',
     alt: { fa: 'خوشهٔ ستاره‌ای جوان و درخشان و سحابی اطراف آن', en: 'Young star cluster Westerlund 2 and its surrounding nebula' },
   },
@@ -27,7 +27,7 @@ const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: s
     alt: { fa: 'ستون‌های آفرینش؛ ابرهای گاز و غبار در ناحیهٔ ستاره‌زایی', en: 'Pillars of Creation, clouds of gas and dust in a star-forming region' },
   },
   'black-holes': {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/nustar150108a-1.jpg',
+    src: 'https://science.nasa.gov/image-detail/nustar150108a-2/',
     caption: 'Tale of Two Black Holes · NASA/NuSTAR/Hubble',
     alt: { fa: 'تصویر چندطول‌موجی از دو سیاه‌چالهٔ کلان‌جرم در کهکشان‌های در حال برخورد', en: 'Multiwavelength view of two supermassive black holes in colliding galaxies' },
   },
@@ -47,6 +47,31 @@ const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: s
     alt: { fa: 'سیاره‌های منظومهٔ شمسی؛ نمونه‌هایی از حرکت مداری اجرام', en: 'Solar System planets, examples of objects moving in orbit' },
   },
 };
+
+function LessonImage({ image, lang }: { image: (typeof LESSON_IMAGES)[string]; lang: 'fa' | 'en' }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <figure className="astro-image">
+      {!failed ? (
+        <img
+          src={image.src}
+          alt={image.alt[lang]}
+          loading="eager"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <div className="astro-image-fallback" role="img" aria-label={image.alt[lang]}>
+          <span className="astro-image-fallback-stars" aria-hidden="true">✦　·　✧　　·　✦</span>
+          <span className="astro-image-fallback-title">{lang === 'fa' ? 'تصویر نجومی در دسترس نیست' : 'Astronomy image unavailable'}</span>
+          <span className="astro-image-fallback-caption">{image.caption}</span>
+        </div>
+      )}
+      <figcaption>{image.caption} · NASA</figcaption>
+    </figure>
+  );
+}
 
 const TEACHER_NOTES: Record<string, { fa: string[]; en: string[] }> = {
   'solar-system': {
@@ -301,7 +326,7 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
                 <span className="astro-kicker">{isFactPage ? (lang === 'fa' ? 'نکتهٔ تکمیلی' : 'A useful fact') : (lang === 'fa' ? `بخش ${num(pageIndex + 1, lang)}` : `Part ${pageIndex + 1}`)}</span>
                 <span className="tiny muted">{lang === 'fa' ? `صفحهٔ ${num(pageIndex + 1, lang)} از ${num(pageCount, lang)}` : `Page ${pageIndex + 1} of ${pageCount}`}</span>
               </div>
-              {image && <figure className="astro-image"><img src={image.src} alt={image.alt[lang]} loading="lazy" decoding="async" /><figcaption>{image.caption} · NASA</figcaption></figure>}
+              {image && <LessonImage key={lesson.id} image={image} lang={lang} />}
               <h2 className="astro-reading-title">{isFactPage ? (lang === 'fa' ? 'این را هم به خاطر بسپار' : 'Remember this') : text.title}</h2>
               <p className="astro-reading-text">{pageText}</p>
               <p className="astro-teacher-note">{TEACHER_NOTES[lesson.id]?.[lang]?.[pageIndex] ?? (lang === 'fa' ? 'این نکته را با مثال‌های روزمره به مفهوم اصلی وصل کن و بعد به صفحهٔ بعد برو.' : 'Connect this idea to a real-world example before moving on.')}</p>
