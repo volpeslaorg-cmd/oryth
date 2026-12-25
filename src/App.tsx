@@ -47,28 +47,11 @@ function Shell() {
   const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
   const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [activityFormDate, setActivityFormDate] = useState<string | undefined>(undefined);
-  const [booting, setBooting] = useState(true);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
 
   useReminders();
-
-  useEffect(() => {
-    let cancelled = false;
-    const startedAt = Date.now();
-    const fontsReady = 'fonts' in document
-      ? document.fonts.ready.catch(() => undefined)
-      : Promise.resolve();
-    const safetyTimeout = new Promise<void>((resolve) => window.setTimeout(resolve, 2200));
-    Promise.race([fontsReady, safetyTimeout]).then(() => {
-      const remaining = Math.max(0, 1150 - (Date.now() - startedAt));
-      window.setTimeout(() => {
-        if (!cancelled) setBooting(false);
-      }, remaining);
-    });
-    return () => { cancelled = true; };
-  }, []);
 
   // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
   useEffect(() => {
@@ -112,7 +95,7 @@ function Shell() {
   }, [go]);
 
   return (
-    <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`} aria-busy={booting}>
+    <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
       <main className="route-main">
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
@@ -135,16 +118,6 @@ function Shell() {
         onChange={go}
       />}
       <NebiEncounter page={page} data={app.data} onTalk={() => go('ai')} />
-      {booting && (
-        <div className="oryth-loader" role="status" aria-label="ORYTH loading">
-          <div className="oryth-loader-core">
-            <div className="oryth-loader-orbit"><span /></div>
-            <div className="oryth-loader-logo">ORYTH</div>
-            <div className="oryth-loader-caption">{lang === 'fa' ? 'در حال آماده‌سازی جهان تو…' : 'Preparing your world…'}</div>
-            <div className="oryth-loader-track"><span /></div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
