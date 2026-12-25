@@ -125,11 +125,13 @@ void main() {
   float grain = fbm2(p * 112.0 + uSeed * 4.1);
   float microFine = 0.5;
   float microUltra = 0.5;
+  float microPores = 0.5;
   if (uDetail > 0.5) {
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
-    microUltra = noise(p * 310.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
+    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
+    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + uSeed * 7.2);
   }
-  float h = cont * 0.78 + detail * 0.17 + micro * 0.05;
+  float h = cont * 0.76 + detail * 0.17 + micro * 0.05 + (microFine - 0.5) * 0.018 + (microUltra - 0.5) * 0.009;
 
   float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
   float coast = smoothstep(0.465, 0.515, h) * (1.0 - land);
@@ -168,7 +170,7 @@ void main() {
   landCol = mix(landCol, vec3(0.86, 0.9, 0.94), snow * 0.55);
 
   vec3 col = mix(ocean, landCol, land);
-  float surfaceGrain = (grain - 0.5) * 0.07 + (micro - 0.5) * 0.055 + (microFine - 0.5) * 0.035 + (microUltra - 0.5) * 0.018;
+  float surfaceGrain = (grain - 0.5) * 0.07 + (micro - 0.5) * 0.055 + (microFine - 0.5) * 0.035 + (microUltra - 0.5) * 0.026 + (microPores - 0.5) * 0.014;
   col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.82);
 
   // کلاهک‌های یخی قطب‌ها
@@ -186,7 +188,7 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.9 + detail * 0.1;
+  float hBump = cont * 0.78 + detail * 0.16 + micro * 0.04 + microFine * 0.014 + microUltra * 0.006 + microPores * 0.004;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
