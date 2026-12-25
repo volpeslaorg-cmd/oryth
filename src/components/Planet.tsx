@@ -869,6 +869,9 @@ export default function Planet({
     let gestureMode: 'pending' | 'rotate' | 'scroll' = 'pending';
     let gestureStartX = 0;
     let gestureStartY = 0;
+    let gestureStartedOnGlobe = false;
+    let scrollVelocity = 0;
+    let scrollMomentumRaf = 0;
     let lastInteraction = 0;
     let autoBlend = 1;
 
@@ -882,9 +885,16 @@ export default function Planet({
       if (variant !== 'home') return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size === 1) {
+        if (scrollMomentumRaf) cancelAnimationFrame(scrollMomentumRaf);
+        scrollMomentumRaf = 0;
+        scrollVelocity = 0;
         gestureMode = 'pending';
         gestureStartX = ev.clientX;
         gestureStartY = ev.clientY;
+        const rect = canvas.getBoundingClientRect();
+        const nx = Math.abs((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+        const ny = Math.abs((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+        gestureStartedOnGlobe = nx < 0.44 && ny < 0.46;
       }
       try {
         if (ev.pointerType === 'mouse') canvas.setPointerCapture(ev.pointerId);
@@ -912,17 +922,28 @@ export default function Planet({
       if (pointers.size === 1 && gestureMode === 'pending') {
         const totalX = ev.clientX - gestureStartX;
         const totalY = ev.clientY - gestureStartY;
-        if (Math.hypot(totalX, totalY) > 4) gestureMode = 'rotate';
+        if (Math.hypot(totalX, totalY) > 6) {
+          const vertical = Math.abs(totalY) > Math.abs(totalX) * 1.15;
+          gestureMode = vertical && !gestureStartedOnGlobe ? 'scroll' : 'rotate';
+        }
       }
-      if (pointers.size === 1 && dragging) {
+      if (pointers.size === 1 && gestureMode === 'scroll') {
+        const dy = ev.clientY - lastY;
+        lastY = ev.clientY;
+        window.scrollBy(0, -dy);
+        scrollVelocity = -dy * 0.72;
+        lastInteraction = clock.elapsedTime;
+        return;
+      }
+      if (pointers.size === 1 && dragging && gestureMode === 'rotate') {
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
         yaw += dx * 0.006;
-        pitch = clamp(pitch - dy * 0.007, -1.32, 1.32);
+        pitch = clamp(pitch + dy * 0.007, -1.32, 1.32);
         velYaw = dx * 0.006;
-        velPitch = -dy * 0.006;
+        velPitch = dy * 0.006;
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
@@ -934,6 +955,15 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
+        if (gestureMode === 'scroll' && Math.abs(scrollVelocity) > 0.8) {
+          const coast = () => {
+            scrollVelocity *= 0.92;
+            if (Math.abs(scrollVelocity) < 0.35) { scrollMomentumRaf = 0; return; }
+            window.scrollBy(0, scrollVelocity);
+            scrollMomentumRaf = requestAnimationFrame(coast);
+          };
+          scrollMomentumRaf = requestAnimationFrame(coast);
+        }
         gestureMode = 'pending';
       } else if (pointers.size === 1) {
         gestureMode = 'pending';
@@ -1013,12 +1043,9 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const frameInterval = lowPower ? 1000 / 30 : variant === 'home' ? 1000 / 45 : 1000 / 60;
-    let scrollingUntil = 0;
+    const frameInterval = lowPower ? 1000 / 30 : 1000 / 60;
     let inView = true;
     let lastFrameAt = 0;
-    const onPageScroll = () => { scrollingUntil = performance.now() + 180; };
-    if (variant === 'home') window.addEventListener('scroll', onPageScroll, { passive: true });
 
     const animate = (now: number) => {
       if (document.hidden || !inView) {
@@ -1026,8 +1053,7 @@ export default function Planet({
         return;
       }
       raf = requestAnimationFrame(animate);
-      const targetFrameInterval = variant === 'home' && now < scrollingUntil ? 1000 / 24 : frameInterval;
-      if (now - lastFrameAt < targetFrameInterval) return;
+      if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt * motion;
@@ -1149,7 +1175,7 @@ export default function Planet({
       stopAnimation();
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
-      if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
+      if (scrollMomentumRaf) cancelAnimationFrame(scrollMomentumRaf);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
