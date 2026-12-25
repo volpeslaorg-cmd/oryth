@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
+import PlanetBuddy from '../components/PlanetBuddy';
 import ActivityForm from '../components/ActivityForm';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
@@ -63,6 +64,8 @@ export default function Home({ go }: HomeProps) {
           <span className="planet-hint">{t('home.planetHint')}</span>
         </div>
       </section>
+
+      <PlanetBuddy language={lang} todayCount={todaySummary.completed.length} energy={planet.resources.energy} natureLevel={planet.dev.nature} />
 
       <section className="card" aria-label={t('home.statusAria')}>
         <div className="level-card">
