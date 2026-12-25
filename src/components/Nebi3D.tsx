@@ -1,49 +1,59 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-
-function makeNebiTexture(): THREE.CanvasTexture {
+function makeNebiTexture(maxTextureSize: number): THREE.CanvasTexture {
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  const resolution = maxTextureSize >= 8192 && memory >= 6 ? 8192 : 4096;
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
+  canvas.width = resolution;
+  canvas.height = resolution / 2;
   const ctx = canvas.getContext('2d');
   if (!ctx) return new THREE.CanvasTexture(canvas);
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, '#4eaaa9');
-  gradient.addColorStop(0.48, '#83ded7');
-  gradient.addColorStop(1, '#3c9299');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const base = ctx.createLinearGradient(0, 0, w, h);
+  base.addColorStop(0, '#276c70');
+  base.addColorStop(.28, '#78c9bf');
+  base.addColorStop(.56, '#b4e5d7');
+  base.addColorStop(.78, '#4d9d9b');
+  base.addColorStop(1, '#1c5669');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+
   let seed = 93741;
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 5200; i++) {
-    const x = random() * canvas.width;
-    const y = random() * canvas.height;
-    const length = 2 + random() * 18;
-    const alpha = 0.025 + random() * 0.09;
-    ctx.fillStyle = random() > 0.5
-      ? 'rgba(225,255,245,' + alpha.toFixed(3) + ')'
-      : 'rgba(13,72,83,' + alpha.toFixed(3) + ')';
+
+  // Fine organic skin grain, layered in several scales.
+  for (let i = 0; i < 26000; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const len = 1 + random() * (resolution > 4096 ? 22 : 14);
+    const alpha = .018 + random() * .075;
+    ctx.fillStyle = random() > .52
+      ? 'rgba(230,255,246,' + alpha.toFixed(3) + ')'
+      : 'rgba(5,49,61,' + alpha.toFixed(3) + ')';
     ctx.beginPath();
-    ctx.ellipse(x, y, length, 0.45 + random() * 1.5, random() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(x, y, len, .35 + random() * 1.8, random() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (let i = 0; i < 180; i++) {
-    const x = random() * canvas.width;
-    const y = random() * canvas.height;
-    const radius = 3 + random() * 13;
+  for (let i = 0; i < 900; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const radius = 2 + random() * (resolution > 4096 ? 24 : 15);
     const spot = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    spot.addColorStop(0, 'rgba(225,255,242,0.12)');
-    spot.addColorStop(1, 'rgba(225,255,242,0)');
+    spot.addColorStop(0, random() > .5 ? 'rgba(235,255,247,.16)' : 'rgba(9,53,66,.13)');
+    spot.addColorStop(1, 'rgba(15,74,83,0)');
     ctx.fillStyle = spot;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = Math.min(8, maxTextureSize > 4096 ? 8 : 4);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
@@ -64,101 +74,119 @@ export default function Nebi3D() {
       host.classList.add('nebi-3d-fallback');
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.className = 'nebi-3d-canvas';
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
-    camera.position.set(0, 0.25, 5.2);
-    scene.add(new THREE.AmbientLight(0x9bdde8, 1.5));
-    const key = new THREE.PointLight(0xffe0ad, 3.2, 12);
-    key.position.set(-2.5, 3, 4);
+    const camera = new THREE.PerspectiveCamera(31, 1, .1, 30);
+    camera.position.set(0, .08, 3.65);
+    scene.add(new THREE.HemisphereLight(0xc9fff4, 0x14283a, 2.0));
+    const key = new THREE.PointLight(0xffe6c1, 3.1, 12);
+    key.position.set(-2.2, 2.8, 3.8);
     scene.add(key);
-    const rim = new THREE.PointLight(0x48cde0, 2.8, 10);
-    rim.position.set(2, -1, -2);
+    const fill = new THREE.PointLight(0x55d6d9, 2.1, 9);
+    fill.position.set(2.4, -.7, 2.2);
+    scene.add(fill);
+    const rim = new THREE.PointLight(0x3e9db5, 2.4, 10);
+    rim.position.set(1.6, 1.1, -2.2);
     scene.add(rim);
 
     const root = new THREE.Group();
     scene.add(root);
-    const planet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.78, 40, 32),
-      new THREE.MeshStandardMaterial({ color: 0x153b60, roughness: 0.78, metalness: 0.12 })
-    );
-    root.add(planet);
-    const landMat = new THREE.MeshStandardMaterial({ color: 0x3d987c, roughness: 0.95 });
-    const landGeo = new THREE.SphereGeometry(0.792, 32, 24);
-    const land = new THREE.Mesh(landGeo, landMat);
-    land.scale.set(1, 0.96, 1);
-    root.add(land);
-    const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.81, 32, 24), new THREE.MeshBasicMaterial({ color: 0x9de8ef, transparent: true, opacity: 0.12, wireframe: true }));
-    root.add(cloud);
-
-    const orbit = new THREE.Group();
-    root.add(orbit);
-    const nebiTexture = makeNebiTexture();
-    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: nebiTexture, bumpMap: nebiTexture, bumpScale: 0.018, roughness: 0.3, metalness: 0.05, clearcoat: 0.82, clearcoatRoughness: 0.2 });
-    const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xb9f2e7, roughness: 0.42, clearcoat: 0.6 });
-    const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x17223e, roughness: 0.16, clearcoat: 1 });
+    const maxTextureSize = renderer.capabilities.maxTextureSize;
+    const nebiTexture = makeNebiTexture(maxTextureSize);
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: nebiTexture,
+      bumpMap: nebiTexture,
+      bumpScale: maxTextureSize >= 8192 ? .026 : .018,
+      roughness: .34,
+      metalness: .025,
+      clearcoat: .92,
+      clearcoatRoughness: .24,
+      sheen: .35,
+      sheenColor: new THREE.Color(0x7be0d5),
+    });
+    const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xc5eee3, roughness: .48, clearcoat: .55 });
+    const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x101b31, roughness: .12, clearcoat: 1 });
     const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd47e, emissive: 0x9b5b13, emissiveIntensity: 1.1, metalness: 0.25, roughness: 0.28 });
-    const creature = new THREE.Group();
-    creature.scale.setScalar(0.64);
-    creature.position.set(1.05, 0.08, 0.12);
-    orbit.add(creature);
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd47e, emissive: 0x9b5b13, emissiveIntensity: .8, metalness: .35, roughness: .25 });
+    const blushMat = new THREE.MeshStandardMaterial({ color: 0xe88d9f, roughness: .72, transparent: true, opacity: .48 });
 
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 40, 32), bodyMat);
-    body.scale.set(0.94, 1.05, 0.78);
+    const creature = new THREE.Group();
+    creature.scale.setScalar(1.06);
+    root.add(creature);
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(.55, 96, 72), bodyMat);
+    body.scale.set(.92, 1.02, .78);
     creature.add(body);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 24), bellyMat);
-    belly.position.set(0, -0.13, 0.255);
-    belly.scale.set(0.9, 0.72, 0.3);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(.34, 64, 48), bellyMat);
+    belly.position.set(0, -.19, .355);
+    belly.scale.set(.88, .75, .3);
     creature.add(belly);
 
-    const earGeo = new THREE.SphereGeometry(0.16, 24, 18);
+    const earGeo = new THREE.SphereGeometry(.18, 48, 32);
     for (const side of [-1, 1]) {
       const ear = new THREE.Mesh(earGeo, bodyMat);
-      ear.position.set(side * 0.34, 0.28, 0.02);
-      ear.scale.set(0.62, 1.35, 0.48);
-      ear.rotation.z = side * -0.55;
+      ear.position.set(side * .38, .39, .02);
+      ear.scale.set(.62, 1.42, .5);
+      ear.rotation.z = side * -.48;
       creature.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 20), darkMat);
-      eye.position.set(side * 0.145, 0.035, 0.335);
-      eye.scale.set(0.82, 1.18, 0.45);
+
+      const innerEar = new THREE.Mesh(new THREE.SphereGeometry(.095, 32, 24), bellyMat);
+      innerEar.position.set(side * .385, .405, .105);
+      innerEar.scale.set(.48, 1.05, .24);
+      innerEar.rotation.z = side * -.48;
+      creature.add(innerEar);
+
+      const eyeSocket = new THREE.Mesh(new THREE.SphereGeometry(.105, 40, 32), bellyMat);
+      eyeSocket.position.set(side * .18, .025, .445);
+      eyeSocket.scale.set(1.04, 1.12, .48);
+      creature.add(eyeSocket);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.073, 40, 32), darkMat);
+      eye.position.set(side * .18, .03, .485);
+      eye.scale.set(.82, 1.18, .48);
       creature.add(eye);
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), whiteMat);
-      shine.position.set(side * 0.145 - 0.018, 0.065, 0.365);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(.025, 20, 16), whiteMat);
+      shine.position.set(side * .18 - .02, .062, .515);
       creature.add(shine);
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff91ad, transparent: true, opacity: 0.38 }));
-      cheek.position.set(side * 0.27, -0.11, 0.31);
-      cheek.scale.set(1.2, 0.55, 0.25);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(.072, 32, 24), blushMat);
+      cheek.position.set(side * .31, -.16, .38);
+      cheek.scale.set(1.25, .58, .24);
       creature.add(cheek);
     }
-    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.22, 12), bodyMat);
-    antenna.position.set(0, 0.51, 0.02);
-    antenna.rotation.z = -0.16;
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(.045, 24, 18), darkMat);
+    nose.position.set(0, -.105, .52);
+    nose.scale.set(1.15, .72, .62);
+    creature.add(nose);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(.018, .027, .22, 24), bodyMat);
+    antenna.position.set(0, .67, .02);
+    antenna.rotation.z = -.13;
     creature.add(antenna);
-    const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), goldMat);
-    star.position.set(-0.02, 0.64, 0.02);
+    const star = new THREE.Mesh(new THREE.IcosahedronGeometry(.095, 2), goldMat);
+    star.position.set(-.025, .82, .02);
     creature.add(star);
-    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 10, 28, Math.PI * 1.45), bodyMat);
-    tail.position.set(0.36, -0.24, -0.08);
-    tail.rotation.set(0.3, 0.2, -0.8);
+
+    const tail = new THREE.Mesh(new THREE.TorusGeometry(.16, .042, 18, 64, Math.PI * 1.55), bodyMat);
+    tail.position.set(.47, -.27, -.12);
+    tail.rotation.set(.3, .2, -.8);
     creature.add(tail);
     for (const side of [-1, 1]) {
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), bodyMat);
-      foot.position.set(side * 0.2, -0.39, 0.12);
-      foot.scale.set(1.1, 0.62, 0.9);
-      creature.add(foot);
+      const leg = new THREE.Mesh(new THREE.SphereGeometry(.13, 32, 24), bodyMat);
+      leg.position.set(side * .23, -.52, .16);
+      leg.scale.set(1.12, .62, .92);
+      creature.add(leg);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 18), bellyMat);
+      paw.position.set(side * .23, -.55, .235);
+      paw.scale.set(1.05, .48, .5);
+      creature.add(paw);
     }
-
-    const orbitLine = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.006, 6, 100), new THREE.MeshBasicMaterial({ color: 0x83dbe4, transparent: true, opacity: 0.38 }));
-    orbitLine.rotation.x = Math.PI * 0.34;
-    root.add(orbitLine);
 
     let raf = 0;
     let start = 0;
@@ -178,22 +206,21 @@ export default function Nebi3D() {
       inView = entries[0]?.isIntersecting ?? true;
       if (inView && !raf) raf = requestAnimationFrame(animate);
       if (!inView && raf) { cancelAnimationFrame(raf); raf = 0; }
-    }, { rootMargin: '80px' }) : null;
+    }, { rootMargin: '100px' }) : null;
     intersection?.observe(host);
     const animate = (now: number) => {
       raf = 0;
       if (!inView || document.hidden) return;
-      if (now - lastFrame < 30) { raf = requestAnimationFrame(animate); return; }
+      if (now - lastFrame < 33) { raf = requestAnimationFrame(animate); return; }
       lastFrame = now;
       if (!start) start = now;
       const t = (now - start) / 1000;
-      root.rotation.y = t * 0.12;
-      land.rotation.y = -t * 0.035;
-      cloud.rotation.y = t * 0.055;
-      orbit.rotation.y = t * 0.34;
-      creature.position.y = 0.08 + Math.sin(t * 2.2) * 0.055;
-      creature.rotation.z = Math.sin(t * 1.4) * 0.08;
-      star.rotation.y = t * 1.1;
+      root.rotation.y = Math.sin(t * .42) * .12;
+      creature.position.y = Math.sin(t * 1.8) * .035;
+      creature.rotation.z = Math.sin(t * 1.15) * .035;
+      creature.rotation.x = Math.sin(t * .7) * .025;
+      star.rotation.y = t * .85;
+      tail.rotation.x = .3 + Math.sin(t * 2.1) * .08;
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
