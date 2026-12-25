@@ -485,7 +485,7 @@ export default function Planet({
     canvas.style.touchAction = variant === 'home' ? 'none' : 'pan-y';
     host.appendChild(canvas);
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 140);
@@ -665,8 +665,8 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 320 : 256;
-    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 224 : 192;
+    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 384 : 320;
+    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 256 : 240;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -705,64 +705,6 @@ export default function Planet({
     const aurora = new THREE.Mesh(auroraGeo, auroraMat);
     aurora.renderOrder = 2;
     world.add(aurora);
-
-    // نِبی سه‌بعدی: همراه زنده‌ای که گاهی در مدار سیاره می‌چرخد.
-    const buddyOrbit = new THREE.Group();
-    world.add(buddyOrbit);
-    const buddy = new THREE.Group();
-    buddy.scale.setScalar(0.235);
-    buddy.position.set(1.34, 0.06, 0.02);
-    buddyOrbit.add(buddy);
-    const buddyBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x75d5d4, roughness: 0.26, metalness: 0.06, clearcoat: 0.95, clearcoatRoughness: 0.16 });
-    const buddyBellyMat = new THREE.MeshPhysicalMaterial({ color: 0xc3f5e9, roughness: 0.38, clearcoat: 0.65 });
-    const buddyDarkMat = new THREE.MeshPhysicalMaterial({ color: 0x17213b, roughness: 0.12, clearcoat: 1 });
-    const buddyWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const buddyGoldMat = new THREE.MeshStandardMaterial({ color: 0xffd47e, emissive: 0x9b5b13, emissiveIntensity: 1.25, metalness: 0.25, roughness: 0.25 });
-    const buddyBodyGeo = new THREE.SphereGeometry(0.42, 28, 22);
-    const buddyBody = new THREE.Mesh(buddyBodyGeo, buddyBodyMat);
-    buddyBody.scale.set(0.94, 1.06, 0.78);
-    buddy.add(buddyBody);
-    const buddyBelly = new THREE.Mesh(new THREE.SphereGeometry(0.28, 22, 18), buddyBellyMat);
-    buddyBelly.position.set(0, -0.13, 0.25);
-    buddyBelly.scale.set(0.9, 0.72, 0.32);
-    buddy.add(buddyBelly);
-    for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), buddyBodyMat);
-      ear.position.set(side * 0.34, 0.28, 0.02);
-      ear.scale.set(0.58, 1.3, 0.48);
-      ear.rotation.z = side * -0.55;
-      buddy.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 18, 14), buddyDarkMat);
-      eye.position.set(side * 0.145, 0.035, 0.33);
-      eye.scale.set(0.82, 1.18, 0.45);
-      buddy.add(eye);
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), buddyWhiteMat);
-      shine.position.set(side * 0.145 - 0.018, 0.063, 0.36);
-      buddy.add(shine);
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 10), buddyBodyMat);
-      foot.position.set(side * 0.2, -0.39, 0.12);
-      foot.scale.set(1.1, 0.62, 0.9);
-      buddy.add(foot);
-    }
-    const buddyAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.22, 10), buddyBodyMat);
-    buddyAntenna.position.set(0, 0.5, 0.02);
-    buddyAntenna.rotation.z = -0.16;
-    buddy.add(buddyAntenna);
-    const buddyStar = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), buddyGoldMat);
-    buddyStar.position.set(-0.02, 0.63, 0.02);
-    buddy.add(buddyStar);
-    const buddyTail = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 8, 20, Math.PI * 1.45), buddyBodyMat);
-    buddyTail.position.set(0.36, -0.23, -0.08);
-    buddyTail.rotation.set(0.3, 0.2, -0.8);
-    buddy.add(buddyTail);
-    const buddyOrbitGeo = new THREE.TorusGeometry(1.34, 0.004, 5, 96);
-    const buddyOrbitMat = new THREE.MeshBasicMaterial({ color: 0x9de8ef, transparent: true, opacity: 0.22 });
-    const buddyTrack = new THREE.Mesh(buddyOrbitGeo, buddyOrbitMat);
-    buddyTrack.rotation.x = Math.PI * 0.34;
-    world.add(buddyTrack);
-    const buddyLight = new THREE.PointLight(0x71dce5, 0.7, 2.2);
-    buddyLight.position.set(1.34, 0.25, 0.2);
-    buddyOrbit.add(buddyLight);
 
     // پوستهٔ نازک جو با درخشش لبه
     const atmoGeo = new THREE.SphereGeometry(1.06, 64, 48);
@@ -1028,7 +970,7 @@ export default function Planet({
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.75);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -1072,8 +1014,11 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     const frameInterval = lowPower ? 1000 / 30 : variant === 'home' ? 1000 / 45 : 1000 / 60;
+    let scrollingUntil = 0;
     let inView = true;
     let lastFrameAt = 0;
+    const onPageScroll = () => { scrollingUntil = performance.now() + 180; };
+    if (variant === 'home') window.addEventListener('scroll', onPageScroll, { passive: true });
 
     const animate = (now: number) => {
       if (document.hidden || !inView) {
@@ -1081,7 +1026,8 @@ export default function Planet({
         return;
       }
       raf = requestAnimationFrame(animate);
-      if (now - lastFrameAt < frameInterval) return;
+      const targetFrameInterval = variant === 'home' && now < scrollingUntil ? 1000 / 24 : frameInterval;
+      if (now - lastFrameAt < targetFrameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt * motion;
@@ -1094,16 +1040,6 @@ export default function Planet({
       // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
       surface.rotation.y += dt * 0.02 * motion;
       clouds.rotation.y += dt * 0.055 * motion;
-      const buddyOrbitPhase = elapsed % 32;
-      const homeLanding = variant === 'home' ? clamp01((elapsed - 0.9) / 1.15) : 0;
-      buddyOrbit.rotation.y += dt * (buddyOrbitPhase < 20 ? 0.34 : 0.025) * motion * (1 - homeLanding);
-      buddy.position.y = 0.06 + Math.sin(elapsed * 2.1) * 0.035;
-      buddy.rotation.z = Math.sin(elapsed * 1.35) * 0.07;
-      buddy.scale.setScalar(0.235 * (1 - homeLanding));
-      buddyTrack.visible = homeLanding < 0.98;
-      buddyOrbitMat.opacity = 0.22 * (1 - homeLanding);
-      buddyLight.intensity = 0.7 * (1 - homeLanding);
-      buddyStar.rotation.y = elapsed * 1.15;
       dust.rotation.y -= dt * 0.045 * motion;
       dust.rotation.x = Math.sin(elapsed * 0.15) * 0.12;
       stars.rotation.y = elapsed * 0.004;
@@ -1213,6 +1149,7 @@ export default function Planet({
       stopAnimation();
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
+      if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
@@ -1229,15 +1166,6 @@ export default function Planet({
       }
       for (const d of structureDisposables) d.dispose();
       controls?.dispose();
-      buddy.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach((material) => material.dispose());
-        }
-      });
-      buddyTrack.geometry.dispose();
-      buddyOrbitMat.dispose();
       scene.clear();
       surfaceGeo.dispose();
       surfaceMat.dispose();
