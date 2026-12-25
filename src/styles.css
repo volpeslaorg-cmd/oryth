@@ -2070,3 +2070,48 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 @media (prefers-reduced-motion: reduce) {
   .oryth-loader-orbit, .oryth-loader-track span { animation: none; }
 }
+
+
+/* Fast tab switching: keep visited main tabs mounted and hide inactive views. */
+.route-view { min-width: 0; }
+.route-view-hidden { display: none !important; }
+
+/* ORYTH themed topic picker: compact, scrollable and animated. */
+.topic-picker { position: relative; display: flex; flex-direction: column; gap: 7px; }
+.topic-picker-trigger {
+  width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: 14px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--panel-solid)), var(--panel-solid));
+  color: var(--text); text-align: start; font: inherit; font-size: 13px;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.topic-picker-trigger svg { flex: none; color: var(--accent-2); transition: transform .22s ease; }
+.topic-picker-trigger.open { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent), 0 8px 22px rgba(0,0,0,.16); }
+.topic-picker-trigger.open svg { transform: rotate(180deg); }
+.topic-picker-placeholder { color: var(--muted); }
+.topic-picker-value { color: var(--text); font-weight: 650; }
+.topic-picker-menu {
+  display: flex; flex-direction: column; gap: 4px; max-height: 176px; overflow-y: auto;
+  padding: 5px; border: 1px solid var(--line-strong); border-radius: 15px;
+  background: color-mix(in srgb, var(--panel-solid) 96%, #000);
+  box-shadow: 0 14px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.035);
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+  animation: topic-menu-in .2s cubic-bezier(.2,.8,.2,1) both;
+}
+.topic-picker-option {
+  min-height: 37px; flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: var(--muted); text-align: start; font: inherit; font-size: 12.5px;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.topic-picker-option:active { transform: scale(.99); }
+.topic-picker-option.selected {
+  color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent); font-weight: 750;
+}
+.topic-picker-option svg { color: var(--accent-2); flex: none; }
+@keyframes topic-menu-in { from { opacity: 0; transform: translateY(-5px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .topic-picker-trigger, .topic-picker-trigger svg, .topic-picker-option { transition: none; }
+  .topic-picker-menu { animation: none; }
+}

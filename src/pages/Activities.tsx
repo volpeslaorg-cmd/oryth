@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Activity } from '../types';
 import { useApp } from '../state';
 import { catName, categoryOf } from '../lib/game';
@@ -10,7 +10,9 @@ import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ConfirmModal, PageHeader, RewardPills } from '../components/Common';
 
-export default function Activities() {
+interface ActivitiesProps { formRequest?: number; }
+
+export default function Activities({ formRequest = 0 }: ActivitiesProps) {
   const app = useApp();
   const { t, lang } = useT();
   const [filter, setFilter] = useState<string>('all');
@@ -18,6 +20,10 @@ export default function Activities() {
   const [editing, setEditing] = useState<Activity | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Activity | null>(null);
+
+  useEffect(() => {
+    if (formRequest > 0) { setEditing(null); setFormOpen(true); }
+  }, [formRequest]);
 
   const list = useMemo(() => {
     return [...app.data.activities]

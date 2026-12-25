@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
 import PlanetBuddy from '../components/PlanetBuddy';
-import ActivityForm from '../components/ActivityForm';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ResourceCell, MissionIcon } from '../components/Common';
@@ -13,12 +12,12 @@ import type { Page } from '../routes';
 
 interface HomeProps {
   go: (page: Page) => void;
+  onAddActivity: () => void;
 }
 
-export default function Home({ go }: HomeProps) {
+export default function Home({ go, onAddActivity }: HomeProps) {
   const app = useApp();
   const { t, lang } = useT();
-  const [formOpen, setFormOpen] = useState(false);
   const today = todayKey();
   const planet = app.data.planet;
   const level = useMemo(() => levelInfo(planet.totalXp), [planet.totalXp]);
@@ -104,7 +103,7 @@ export default function Home({ go }: HomeProps) {
             {todaySummary.pending.length > 0 ? ` ${t('home.pending', { n: num(todaySummary.pending.length, lang) })}` : ''}
           </p>
         </div>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => setFormOpen(true)}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onAddActivity}>
           {t('home.add')}
         </button>
       </section>
@@ -204,14 +203,13 @@ export default function Home({ go }: HomeProps) {
 
       {!hasAnyActivity && (
         <section className="card first-activity-card">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setFormOpen(true)}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={onAddActivity}>
             <Icon name="plus" size={15} />
             {t('home.firstActivity')}
           </button>
         </section>
       )}
 
-      <ActivityForm open={formOpen} onClose={() => setFormOpen(false)} />
     </div>
   );
 }

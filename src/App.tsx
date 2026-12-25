@@ -43,6 +43,8 @@ function Shell() {
   const app = useApp();
   const lang = app.data.prefs.language;
   const [page, setPage] = useState<Page>('home');
+  const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
+  const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [booting, setBooting] = useState(true);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
@@ -72,6 +74,12 @@ function Shell() {
       scrollPos.current = window.scrollY;
     }
     nextScrollPos.current = isTab(next) && next === lastMain.current ? scrollPos.current : 0;
+    if (isTab(next)) setVisitedTabs((current) => {
+      if (current.has(next)) return current;
+      const updated = new Set(current);
+      updated.add(next);
+      return updated;
+    });
     setPage(next);
   }, [page]);
 
@@ -84,19 +92,25 @@ function Shell() {
   }, [page, lang]);
 
   const back = useCallback(() => go(lastMain.current), [go]);
+  const openActivityForm = useCallback(() => {
+    setActivityFormRequest((value) => value + 1);
+    go('activities');
+  }, [go]);
 
   return (
     <div className="app-shell">
-      <main key={page} className="route-main">
-        {page === 'home' && <Home go={go} />}
-        {page === 'calendar' && <CalendarPage key={lang} />}
-        {page === 'activities' && <Activities />}
-        {page === 'more' && <More go={go} />}
+      <main className="route-main">
+        <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
+          <Home go={go} onAddActivity={openActivityForm} />
+        </div>
+        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} /></div>}
+        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} /></div>}
+        {visitedTabs.has('inner') && <div className={page === 'inner' ? 'route-view' : 'route-view route-view-hidden'}><Inner onBack={back} /></div>}
+        {visitedTabs.has('more') && <div className={page === 'more' ? 'route-view' : 'route-view route-view-hidden'}><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
         {page === 'ai' && <AI onBack={back} />}
         {page === 'memory' && <MemoryPage onBack={back} />}
-        {page === 'inner' && <Inner onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
         {page === 'reports' && <Reports onBack={back} />}
         {page === 'astronomy' && <Astronomy onBack={back} />}

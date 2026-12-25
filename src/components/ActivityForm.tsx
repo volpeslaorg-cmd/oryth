@@ -69,6 +69,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const [customTopics, setCustomTopics] = useState<Record<string, string[]>>(() => loadCustomTopics());
   const [newTopic, setNewTopic] = useState('');
   const [showNewTopic, setShowNewTopic] = useState(false);
+  const [topicPickerOpen, setTopicPickerOpen] = useState(false);
   const tickRef = useRef<number | null>(null);
 
   // مقداردهی اولیه هنگام باز شدن
@@ -107,6 +108,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     setNewCat('');
     setShowNewTopic(false);
     setNewTopic('');
+    setTopicPickerOpen(false);
   }, [open, editing, defaultDate, defaultAiOpen]);
 
   useEffect(() => {
@@ -210,6 +212,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const activeCats = app.categories;
   const presetTopics = TOPIC_PRESETS[category]?.[lang] ?? [];
   const availableTopics = [...presetTopics, ...(customTopics[category] ?? [])];
+  const topicOptions = title && !availableTopics.includes(title) ? [title, ...availableTopics] : availableTopics;
   const addTopic = () => {
     const clean = newTopic.trim().slice(0, 80);
     if (!clean) return;
@@ -262,11 +265,28 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       <section className="activity-entry-card">
       <div className="field">
         <label className="field-label" htmlFor="act-title">{t('af.fieldTitle')}</label>
-        <select id="act-title" className="select" value={title} onChange={(e) => setTitle(e.target.value)}>
-          <option value="">{lang === 'fa' ? 'انتخاب مبحث یا موضوع…' : 'Choose a subject or topic…'}</option>
-          {title && !availableTopics.includes(title) && <option value={title}>{title}</option>}
-          {availableTopics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
-        </select>
+        <div className="topic-picker">
+          <button id="act-title" type="button" className={topicPickerOpen ? 'topic-picker-trigger open' : 'topic-picker-trigger'}
+            aria-haspopup="listbox" aria-expanded={topicPickerOpen} aria-controls="activity-topic-options"
+            onClick={() => setTopicPickerOpen((value) => !value)}>
+            <span className={title ? 'topic-picker-value' : 'topic-picker-placeholder'}>
+              {title || (lang === 'fa' ? 'انتخاب مبحث یا موضوع…' : 'Choose a subject or topic…')}
+            </span>
+            <Icon name="chevron-down" size={17} />
+          </button>
+          {topicPickerOpen && (
+            <div id="activity-topic-options" className="topic-picker-menu" role="listbox" aria-label={lang === 'fa' ? 'موضوع فعالیت' : 'Activity topic'}>
+              {topicOptions.map((topic) => (
+                <button key={topic} type="button" role="option" aria-selected={title === topic}
+                  className={title === topic ? 'topic-picker-option selected' : 'topic-picker-option'}
+                  onClick={() => { setTitle(topic); setTopicPickerOpen(false); }}>
+                  <span>{topic}</span>
+                  {title === topic && <Icon name="check" size={15} />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button type="button" className="link-btn row" style={{ alignSelf: 'flex-start', gap: 6 }} onClick={() => setShowNewTopic((v) => !v)}>
           <Icon name="plus" size={14} />
           {lang === 'fa' ? 'ثبت مبحث یا موضوع جدید' : 'Add a new subject or topic'}
