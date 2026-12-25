@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - backend-foundation
     tags:
       - "android-*"
   workflow_dispatch:
