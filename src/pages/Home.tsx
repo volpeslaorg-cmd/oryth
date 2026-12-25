@@ -40,6 +40,25 @@ export default function Home({ go }: HomeProps) {
         <span className="stage-pill">سطح {faNum(level.level)}</span>
       </header>
 
+      <section className="card ai-card" aria-label="همراه هوشمند">
+        <div className="ai-head">
+          <span className="ai-avatar ai-avatar-pulse" aria-hidden="true">✦</span>
+          <div className="grow">
+            <p className="strong" style={{ fontSize: 14 }}>همراه هوشمند</p>
+            <p className="tiny muted">{cloud ? 'سرویس متصل است' : 'حالت محلی · بدون اینترنت'}</p>
+          </div>
+        </div>
+        <p className="small" style={{ lineHeight: 1.85 }}>{message}</p>
+        <div className="row">
+          <button type="button" className="btn btn-sm btn-primary grow" onClick={() => go('ai')}>
+            گفتگو
+          </button>
+          <button type="button" className="btn btn-sm grow" onClick={() => go('activities')}>
+            ثبت با همراه
+          </button>
+        </div>
+      </section>
+
       <section className="planet-hero" aria-label="سیارهٔ من">
         <Planet evolution={evolution} variant="home" />
         <div className="planet-hero-caption">
@@ -129,25 +148,6 @@ export default function Home({ go }: HomeProps) {
           })}
         </section>
       )}
-
-      <section className="card ai-card" aria-label="همراه هوشمند">
-        <div className="ai-head">
-          <span className="ai-avatar ai-avatar-pulse" aria-hidden="true">✦</span>
-          <div className="grow">
-            <p className="strong" style={{ fontSize: 14 }}>همراه هوشمند</p>
-            <p className="tiny muted">{cloud ? 'سرویس متصل است' : 'حالت محلی · بدون اینترنت'}</p>
-          </div>
-        </div>
-        <p className="small" style={{ lineHeight: 1.85 }}>{message}</p>
-        <div className="row">
-          <button type="button" className="btn btn-sm btn-primary grow" onClick={() => go('ai')}>
-            گفتگو
-          </button>
-          <button type="button" className="btn btn-sm grow" onClick={() => go('activities')}>
-            ثبت با همراه
-          </button>
-        </div>
-      </section>
 
       <div className="row">
         <button type="button" className="btn grow" onClick={() => go('develop')}>
