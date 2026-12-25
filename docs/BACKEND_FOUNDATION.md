@@ -6,6 +6,53 @@ ORYTH is a React 19 + TypeScript + Vite application packaged for Android with Ca
 
 ## Backend strategy
 
+Use Supabase (PostgreSQL + Supabase Auth) while retaining the current local-first state model.
+
+- `user_profiles`: non-public profile metadata keyed by the Supabase Auth user UUID.
+- `user_app_state`: the complete versioned `AppData` JSON snapshot, one row per authenticated user.
+- `user_planets`: immutable randomly assigned planet identity (`planet_type` + `planet_seed`) and separately stored appearance/progression metadata.
+- Row Level Security ensures authenticated users can only read/write their own app-state row and read their own planet.
+
+## Guest and account behavior
+
+- Guest mode remains the default; no account is required to use the app.
+- Guest progress remains local on the device and the existing features continue to work offline.
+- Optional account creation/sign-in uses email and password; no phone number, SMS provider, or SIM balance is needed.
+- Auth sessions are stored locally and refreshed when nearing expiry.
+- After sign-in, the user explicitly checks for a cloud snapshot. If none exists, they may upload local progress. If one exists, the app offers explicit restore or replace actions; neither copy is silently overwritten.
+- The current cloud transfer helper removes `ai.apiKey` before upload and blocks sample/demo data.
+- Cloud transfer is currently user-initiated. Automatic background sync is not enabled yet.
+
+## Supabase configuration
+
+The Android workflow reads two GitHub Actions repository variables:
+
+- `VITE_SUPABASE_URL`: `https://<project-ref>.supabase.co` (without `/rest/v1/`).
+- `VITE_SUPABASE_ANON_KEY`: the Supabase publishable key (or legacy anon key).
+
+Never place a service-role or `sb_secret_` key in the app, repository, or APK. The publishable key is intended for client use with RLS enabled.
+
+Supabase Auth must have Email provider enabled. If email confirmation is enabled, users must confirm their email before the first sign-in. Configure a production SMTP provider in Supabase before public release; Supabase's default email sender is rate-limited and intended for testing.
+
+## Database migration
+
+Apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor before using cloud snapshot or planet tables. The migration creates the profile and stable planet rows when an Auth user is created.
+
+## Current implementation boundaries
+
+- Email/password sign-up, sign-in, password recovery, local session persistence and explicit cloud transfer controls are implemented in the app account settings.
+- Existing guest use and local storage are not gated by authentication.
+- Cloud transfer is manual and conflict-aware; it is not automatic continuous sync.
+- AI provider API keys remain device-local and are never uploaded.
+- Phone/SMS auth and Google OAuth are not configured.
+
+
+## Current architecture
+
+ORYTH is a React 19 + TypeScript + Vite application packaged for Android with Capacitor. Its current app state is held in one versioned `AppData` object and persisted to localStorage under `oryth:data:v2`. The existing loader also migrates v1 data without deleting the old key.
+
+## Backend strategy
+
 Use Supabase (PostgreSQL + Supabase Auth) while retaining the current local-first state model during the first migration stage.
 
 - `user_profiles`: non-public profile metadata keyed by the Supabase Auth user UUID.
