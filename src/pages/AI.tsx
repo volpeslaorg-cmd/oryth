@@ -32,14 +32,14 @@ const QUICK_COMMANDS = {
     { label: 'ماموریت‌بعدی', command: 'ماموریت‌بعدی', icon: 'target' },
     { label: 'وضعیت‌سیاره', command: 'وضعیت‌سیاره', icon: 'planet' },
     { label: 'انگیزه', command: 'انگیزه', icon: 'sparkles' },
-    { label: 'راهنما', command: 'راهنما', icon: 'help-circle' },
+    { label: 'راهنما', command: 'راهنما', icon: 'info' },
   ],
   en: [
     { label: 'today-summary', command: 'today-summary', icon: 'chart' },
     { label: 'next-mission', command: 'next-mission', icon: 'target' },
     { label: 'planet-status', command: 'planet-status', icon: 'planet' },
     { label: 'motivation', command: 'motivation', icon: 'sparkles' },
-    { label: 'guide', command: 'guide', icon: 'help-circle' },
+    { label: 'guide', command: 'guide', icon: 'info' },
   ],
 };
 
