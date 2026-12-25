@@ -494,7 +494,7 @@ export default function Planet({
       Object.assign(rotateHitArea.style, {
         position: 'absolute', left: '50%', top: '50%', width: '58%', aspectRatio: '1',
         transform: 'translate(-50%, -50%)', borderRadius: '50%', zIndex: '2',
-        touchAction: 'none', background: 'transparent', cursor: 'grab',
+        touchAction: 'pan-y', background: 'transparent', cursor: 'grab',
       });
       host.appendChild(rotateHitArea);
     }
@@ -870,6 +870,7 @@ export default function Planet({
     // Home: only drags that begin on the globe rotate it. Page scrolling stays browser-native.
     const pointers = new Map<number, { x: number; y: number }>();
     let dragging = false;
+    let gestureAxis: 'pending' | 'horizontal' | 'vertical' = 'pending';
     let lastX = 0;
     let lastY = 0;
     let yaw = 0;
@@ -891,9 +892,8 @@ export default function Planet({
 
     const onPointerDown = (ev: PointerEvent) => {
       if (variant !== 'home' || !rotateHitArea) return;
-      ev.preventDefault();
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      try { rotateHitArea.setPointerCapture(ev.pointerId); } catch { /* pointer capture is optional */ }
+      gestureAxis = 'pending';
       if (pointers.size === 1) {
         dragging = true;
         lastX = ev.clientX;
@@ -910,9 +910,23 @@ export default function Planet({
 
     const onPointerMove = (ev: PointerEvent) => {
       if (variant !== 'home' || !pointers.has(ev.pointerId)) return;
-      ev.preventDefault();
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (pointers.size === 1 && dragging) {
+      if (pointers.size === 1 && gestureAxis === 'pending') {
+        const dx = ev.clientX - lastX;
+        const dy = ev.clientY - lastY;
+        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.12) {
+          gestureAxis = 'vertical';
+          pointers.delete(ev.pointerId);
+          dragging = false;
+          return;
+        }
+        gestureAxis = 'horizontal';
+        try { rotateHitArea.setPointerCapture(ev.pointerId); } catch { /* optional */ }
+      }
+      if (gestureAxis === 'vertical') return;
+      if (gestureAxis === 'horizontal' && pointers.size === 1 && dragging) {
+        ev.preventDefault();
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
@@ -933,6 +947,7 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
+        gestureAxis = 'pending';
       } else if (pointers.size === 1) {
         const rest = [...pointers.values()][0];
         lastX = rest.x;
@@ -1010,7 +1025,7 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const frameInterval = lowPower ? 1000 / 30 : 1000 / 60;
+    const frameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 60);
     let inView = true;
     let lastFrameAt = 0;
 
