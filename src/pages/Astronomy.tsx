@@ -12,37 +12,37 @@ type Phase = 'reading' | 'final' | 'passed';
 
 const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: string; en: string } }> = {
   'solar-system': {
-    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01341/PIA01341.jpg?fit=clip&h=1536&w=1536',
+    src: '/images/astronomy/solar-system.jpg',
     caption: 'Solar System Montage · NASA/JPL',
     alt: { fa: 'تصویر سیاره‌های منظومهٔ شمسی ثبت‌شده با فضاپیماهای ناسا', en: 'NASA spacecraft images of Solar System planets' },
   },
   stars: {
-    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/missions/webb/outreach/migrated/2015/STScI-01HVVJ3323K88AAQ75GZP00HSW.png?fit=clip&h=1200&w=1200',
+    src: '/images/astronomy/westerlund-2.png',
     caption: 'Westerlund 2 · NASA/ESA/Hubble',
     alt: { fa: 'خوشهٔ ستاره‌ای جوان و درخشان و سحابی اطراف آن', en: 'Young star cluster Westerlund 2 and its surrounding nebula' },
   },
   'star-birth': {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/hubble-pilars.png',
+    src: '/images/astronomy/pillars-of-creation.png',
     caption: 'Pillars of Creation · NASA/ESA/Hubble',
     alt: { fa: 'ستون‌های آفرینش؛ ابرهای گاز و غبار در ناحیهٔ ستاره‌زایی', en: 'Pillars of Creation, clouds of gas and dust in a star-forming region' },
   },
   'black-holes': {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/nustar150108a-1.jpg',
+    src: '/images/astronomy/black-holes.jpg',
     caption: 'Tale of Two Black Holes · NASA/NuSTAR/Hubble',
     alt: { fa: 'تصویر چندطول‌موجی از دو سیاه‌چالهٔ کلان‌جرم در کهکشان‌های در حال برخورد', en: 'Multiwavelength view of two supermassive black holes in colliding galaxies' },
   },
   galaxies: {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/ssc2019-15b-med.jpg',
+    src: '/images/astronomy/m81-galaxy.jpg',
     caption: 'M81 Galaxy · NASA/JPL-Caltech',
     alt: { fa: 'کهکشان مارپیچی مسیه ۸۱ در نور فروسرخ', en: 'Spiral galaxy Messier 81 in infrared light' },
   },
   universe: {
-    src: 'https://science.nasa.gov/wp-content/uploads/2023/09/hubble-3.png',
+    src: '/images/astronomy/hubble-deep-field.png',
     caption: 'Hubble Ultra Deep Field · NASA/ESA',
     alt: { fa: 'میدان ژرف هابل؛ هزاران کهکشان دوردست در یک ناحیهٔ کوچک آسمان', en: 'Hubble Ultra Deep Field showing thousands of distant galaxies' },
   },
   'space-physics': {
-    src: 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01341/PIA01341.jpg?fit=clip&h=1536&w=1536',
+    src: '/images/astronomy/solar-system.jpg',
     caption: 'Solar System Montage · NASA/JPL',
     alt: { fa: 'سیاره‌های منظومهٔ شمسی؛ نمونه‌هایی از حرکت مداری اجرام', en: 'Solar System planets, examples of objects moving in orbit' },
   },
@@ -58,7 +58,6 @@ function LessonImage({ image, lang }: { image: (typeof LESSON_IMAGES)[string]; l
           alt={image.alt[lang]}
           loading="eager"
           decoding="async"
-          referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
         />
       ) : (
