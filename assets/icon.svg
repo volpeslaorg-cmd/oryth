@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#111c40"/>
+      <stop offset="0.55" stop-color="#070b18"/>
+      <stop offset="1" stop-color="#03050c"/>
+    </radialGradient>
+    <radialGradient id="planet" cx="36%" cy="32%" r="80%">
+      <stop offset="0" stop-color="#a8ecff"/>
+      <stop offset="0.32" stop-color="#2f86e8"/>
+      <stop offset="0.7" stop-color="#123d8c"/>
+      <stop offset="1" stop-color="#04102b"/>
+    </radialGradient>
+    <radialGradient id="atmo" cx="50%" cy="50%" r="50%">
+      <stop offset="0.62" stop-color="#4fd0ff" stop-opacity="0"/>
+      <stop offset="0.78" stop-color="#4fd0ff" stop-opacity="0.45"/>
+      <stop offset="0.88" stop-color="#4fd0ff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#4fd0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be9ff" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#6d5cff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#6d5cff" stop-opacity="0.1"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <circle cx="512" cy="512" r="268"/>
+    </clipPath>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g fill="#dff3ff">
+    <circle cx="150" cy="190" r="3" opacity="0.9"/>
+    <circle cx="860" cy="140" r="2.5" opacity="0.7"/>
+    <circle cx="905" cy="330" r="3.5" opacity="0.85"/>
+    <circle cx="110" cy="520" r="2.5" opacity="0.6"/>
+    <circle cx="240" cy="840" r="3" opacity="0.8"/>
+    <circle cx="780" cy="870" r="2.5" opacity="0.7"/>
+    <circle cx="640" cy="110" r="2" opacity="0.6"/>
+    <circle cx="905" cy="690" r="2" opacity="0.55"/>
+  </g>
+  <circle cx="512" cy="512" r="430" fill="url(#atmo)"/>
+  <g transform="rotate(-18 512 520)" opacity="0.75">
+    <ellipse cx="512" cy="520" rx="450" ry="128" fill="none" stroke="url(#ring)" stroke-width="12"/>
+  </g>
+  <circle cx="512" cy="512" r="268" fill="url(#planet)"/>
+  <g clip-path="url(#clip)" filter="url(#blur)" opacity="0.72">
+    <path d="M360 380 q60 -70 150 -40 q70 25 40 90 q-30 60 -110 50 q-90 -10 -80 -100z" fill="#37b878"/>
+    <path d="M560 560 q80 -40 140 10 q40 40 -10 90 q-60 50 -130 10 q-50 -40 0 -110z" fill="#2fa26a"/>
+    <path d="M350 650 q50 -30 90 10 q20 50 -40 70 q-70 10 -50 -80z" fill="#3cc084"/>
+    <path d="M600 300 q50 -30 80 10 q10 40 -50 50 q-50 -10 -30 -60z" fill="#48c78f"/>
+  </g>
+  <circle cx="512" cy="512" r="268" fill="none" stroke="#7fe3ff" stroke-width="7" opacity="0.55"/>
+  <circle cx="512" cy="512" r="268" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.18"/>
+</svg>
