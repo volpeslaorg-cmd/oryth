@@ -458,11 +458,41 @@ input, textarea, select {
 }
 
 .brand-orb {
+  position: relative;
+  isolation: isolate;
   width: 30px;
   height: 30px;
+  flex: 0 0 30px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #b6e9ff, #2f7ee0 48%, #08143a 86%);
-  box-shadow: 0 0 18px rgba(64, 150, 240, 0.6);
+  background:
+    radial-gradient(circle at 31% 24%, #fff 0%, color-mix(in srgb, var(--accent-2) 88%, white) 9%, var(--accent) 42%, color-mix(in srgb, var(--accent) 38%, #07101d) 76%, #050912 100%);
+  box-shadow:
+    inset -5px -6px 9px rgba(0,0,0,.52),
+    inset 2px 2px 5px rgba(255,255,255,.55),
+    0 3px 7px rgba(0,0,0,.42),
+    0 0 17px color-mix(in srgb, var(--accent) 58%, transparent);
+}
+.brand-orb::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 6px;
+  width: 10px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.76);
+  filter: blur(1.1px);
+  transform: rotate(-32deg);
+}
+.brand-orb::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 55%, transparent);
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--accent-2) 28%, transparent);
+  pointer-events: none;
 }
 
 .brand-name {
@@ -1777,10 +1807,6 @@ html { scroll-behavior: auto; }
   background: rgba(215, 145, 52, .12);
   border-color: rgba(235, 174, 82, .25);
 }
-.brand-orb {
-  background: radial-gradient(circle at 35% 30%, #fff0c9, #d89439 48%, #40250e 86%);
-  box-shadow: 0 0 18px rgba(221, 151, 59, .48);
-}
 .brand-name {
   background: linear-gradient(120deg, #fff5dc, #eab76c 50%, #b97a35);
   -webkit-background-clip: text;
@@ -2369,4 +2395,54 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-command-chip { transition: none; }
+}
+
+
+/* Nebi is context-aware: varied entrances, a small conversational prompt, and no private journal access. */
+.nebi-encounter {
+  position: fixed;
+  z-index: 420;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(292px, calc(100vw - 24px));
+  min-height: 100px;
+  padding: 9px 30px 9px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 19px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--panel-solid) 94%, #05070c), color-mix(in srgb, var(--bg-2) 88%, #05070c));
+  color: var(--text);
+  box-shadow: 0 16px 42px rgba(0,0,0,.46), 0 0 24px color-mix(in srgb, var(--accent) 17%, transparent), inset 0 1px 0 rgba(255,255,255,.07);
+  direction: inherit;
+}
+.nebi-encounter-model { flex: 0 0 76px; width: 76px; height: 76px; }
+.nebi-encounter-model .nebi-3d-host { min-height: 0; }
+.nebi-encounter-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.nebi-encounter-copy p { margin: 0; color: var(--text); font-size: 11px; line-height: 1.75; }
+.nebi-encounter-talk {
+  min-height: 27px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 9px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-2);
+  font: inherit; font-size: 10px; font-weight: 800;
+}
+.nebi-encounter-close { position: absolute; top: 4px; inset-inline-end: 5px; width: 23px; height: 23px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--muted); font-size: 18px; }
+.nebi-spot-top-left { top: max(12px,env(safe-area-inset-top)); left: 12px; }
+.nebi-spot-top-right { top: max(12px,env(safe-area-inset-top)); right: 12px; }
+.nebi-spot-side-left { top: 42%; left: 12px; }
+.nebi-spot-side-right { top: 42%; right: 12px; }
+.nebi-motion-drop { animation: nebi-drop-in .72s cubic-bezier(.18,.85,.25,1.12) both; }
+.nebi-motion-slide { animation: nebi-slide-in .68s cubic-bezier(.18,.85,.25,1.12) both; }
+.nebi-motion-spin { animation: nebi-spin-in .8s cubic-bezier(.18,.85,.25,1.12) both; }
+.nebi-motion-soft { animation: nebi-soft-in .9s ease-out both; }
+@keyframes nebi-slide-in { from { opacity:0; transform:translateX(-115%) rotate(-7deg); } to { opacity:1; transform:translateX(0) rotate(0); } }
+.nebi-spot-top-right.nebi-motion-slide, .nebi-spot-side-right.nebi-motion-slide { animation-name: nebi-slide-in-right; }
+@keyframes nebi-slide-in-right { from { opacity:0; transform:translateX(115%) rotate(7deg); } to { opacity:1; transform:translateX(0) rotate(0); } }
+@keyframes nebi-spin-in { from { opacity:0; transform:translateY(-28px) rotate(150deg) scale(.5); } 75% { opacity:1; transform:translateY(4px) rotate(-8deg) scale(1.04); } to { opacity:1; transform:translateY(0) rotate(0) scale(1); } }
+@keyframes nebi-soft-in { from { opacity:0; transform:translateY(9px) scale(.94); filter:blur(5px); } to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
+@media (max-width:380px) {
+  .nebi-encounter { width:min(270px,calc(100vw - 20px)); min-height:88px; }
+  .nebi-encounter-model { flex-basis:64px; width:64px; height:64px; }
+  .nebi-spot-side-left,.nebi-spot-side-right { top:36%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nebi-motion-drop,.nebi-motion-slide,.nebi-motion-spin,.nebi-motion-soft { animation:none!important; }
 }
