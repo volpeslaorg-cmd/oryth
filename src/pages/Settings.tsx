@@ -127,7 +127,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </div>
       )}
       {section === 'appearance' && (
-      {/* ظاهر و نمایش */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -190,7 +189,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
 
       {section === 'language' && (
-      {/* زبان */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -212,7 +210,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
 
       {section === 'notifications' && (
-      {/* یادآوری‌ها */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -262,7 +259,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
 
       {section === 'categories' && (
-      {/* دسته‌ها */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -312,7 +308,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
 
       {section === 'ai' && (
-      {/* همراه هوشمند */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -381,7 +376,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
 
       {section === 'about' && (
-      {/* درباره */}
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
