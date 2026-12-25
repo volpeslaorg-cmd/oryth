@@ -267,6 +267,30 @@ export function localReply(message: string, data: AppData, today = todayKey()): 
   const lower = text.toLowerCase();
   const day = summarizeDay(data.activities, today);
 
+  if (/^(راهنما|راهنمای\\s*(دستورات|کدها)?|guide|commands)$/i.test(text)) {
+    return lang === 'en'
+      ? [
+          'ORYTH local commands:',
+          '• today-summary — today’s completed activities, time, XP and resources.',
+          '• next-mission — the next available daily or personal mission.',
+          '• planet-status — planet level, development and what is needed next.',
+          '• motivation — a short, realistic encouragement based on your progress.',
+          '• help — a quick response about using the companion.',
+          '',
+          'Send any command as a message. You can also write naturally. If you need help, send “guide”.',
+        ].join('\\n')
+      : [
+          'راهنمای کدهای دستوری ORYTH',
+          '• خلاصه‌امروز — فعالیت‌های تکمیل‌شده، زمان، XP و منابع امروز.',
+          '• ماموریت‌بعدی — نزدیک‌ترین مأموریت روزانه یا شخصیِ قابل انجام.',
+          '• وضعیت‌سیاره — سطح سیاره، میزان توسعه و نیازهای مرحله بعد.',
+          '• انگیزه — یک پیام کوتاه و واقع‌بینانه بر اساس روند پیشرفتت.',
+          '• کمک — راهنمایی کوتاه برای استفاده از همراه هوشمند.',
+          '',
+          'هر کد را به‌تنهایی بفرست تا اجرا شود. می‌توانی عادی هم سؤال بپرسی. اگر کمک خواستی، فقط بنویس «راهنما».',
+        ].join('\\n');
+  }
+
   const isGreeting = /سلام|درود|وقت بخیر|^hi\b|^hello\b|hey\b/.test(lower);
   if (isGreeting && text.length < 40) {
     return t('reply.greeting', { n: num(day.completed.length, lang) });
