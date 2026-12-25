@@ -61,7 +61,7 @@ function makeNebiTexture(maxTextureSize: number): THREE.CanvasTexture {
   return texture;
 }
 
-export default function Nebi3D() {
+export default function Nebi3D({ mood = 'calm' }: { mood?: 'calm' | 'curious' | 'excited' | 'shy' | 'sleepy' }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -119,6 +119,9 @@ export default function Nebi3D() {
     const blushMat = new THREE.MeshStandardMaterial({ color: 0xe88d9f, roughness: .72, transparent: true, opacity: .48 });
 
     const creature = new THREE.Group();
+    const eyeMeshes: THREE.Mesh[] = [];
+    const earMeshes: THREE.Mesh[] = [];
+    const earBaseZ: number[] = [];
     creature.scale.setScalar(1.06);
     root.add(creature);
 
@@ -136,6 +139,8 @@ export default function Nebi3D() {
       ear.position.set(side * .38, .39, .02);
       ear.scale.set(.62, 1.42, .5);
       ear.rotation.z = side * -.48;
+      earMeshes.push(ear);
+      earBaseZ.push(side * -.48);
       creature.add(ear);
 
       const innerEar = new THREE.Mesh(new THREE.SphereGeometry(.095, 32, 24), bellyMat);
@@ -151,6 +156,7 @@ export default function Nebi3D() {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(.073, 40, 32), darkMat);
       eye.position.set(side * .18, .03, .485);
       eye.scale.set(.82, 1.18, .48);
+      eyeMeshes.push(eye);
       creature.add(eye);
       const shine = new THREE.Mesh(new THREE.SphereGeometry(.025, 20, 16), whiteMat);
       shine.position.set(side * .18 - .02, .062, .515);
@@ -215,12 +221,48 @@ export default function Nebi3D() {
       lastFrame = now;
       if (!start) start = now;
       const t = (now - start) / 1000;
-      root.rotation.y = Math.sin(t * .42) * .12;
-      creature.position.y = Math.sin(t * 1.8) * .035;
-      creature.rotation.z = Math.sin(t * 1.15) * .035;
-      creature.rotation.x = Math.sin(t * .7) * .025;
-      star.rotation.y = t * .85;
-      tail.rotation.x = .3 + Math.sin(t * 2.1) * .08;
+      const blink = 1 - Math.pow(Math.max(0, Math.sin(t * 1.12 + .45)), 34) * .88;
+      eyeMeshes.forEach((eye) => { eye.scale.y = 1.18 * (mood === 'sleepy' ? .52 : blink); });
+      earMeshes.forEach((ear, index) => {
+        ear.rotation.z = earBaseZ[index] + Math.sin(t * (mood === 'excited' ? 4.2 : 1.35) + index) * (mood === 'curious' ? .075 : .035);
+      });
+
+      if (mood === 'excited') {
+        root.rotation.y = Math.sin(t * 1.15) * .2;
+        creature.position.y = Math.abs(Math.sin(t * 4.1)) * .075;
+        creature.rotation.z = Math.sin(t * 3.1) * .09;
+        creature.rotation.x = Math.sin(t * 2.2) * .045;
+        star.rotation.y = t * 1.9;
+        tail.rotation.x = .3 + Math.sin(t * 3.4) * .22;
+      } else if (mood === 'curious') {
+        root.rotation.y = Math.sin(t * .72) * .2;
+        creature.position.y = Math.sin(t * 1.7) * .025;
+        creature.rotation.z = -.13 + Math.sin(t * 1.1) * .025;
+        creature.rotation.x = .035 + Math.sin(t * .8) * .02;
+        star.rotation.y = t * 1.15;
+        tail.rotation.x = .3 + Math.sin(t * 2.3) * .12;
+      } else if (mood === 'shy') {
+        root.rotation.y = -.16 + Math.sin(t * .48) * .055;
+        creature.position.y = Math.sin(t * 1.25) * .025;
+        creature.rotation.z = .14 + Math.sin(t * .8) * .018;
+        creature.rotation.x = -.025 + Math.sin(t * .65) * .012;
+        star.rotation.y = t * .55;
+        tail.rotation.x = .3 + Math.sin(t * 1.7) * .06;
+      } else if (mood === 'sleepy') {
+        root.rotation.y = Math.sin(t * .22) * .07;
+        creature.position.y = Math.sin(t * .72) * .022;
+        creature.rotation.z = Math.sin(t * .5) * .018;
+        creature.rotation.x = -.045 + Math.sin(t * .42) * .015;
+        star.rotation.y = t * .35;
+        tail.rotation.x = .3 + Math.sin(t * .9) * .035;
+      } else {
+        root.rotation.y = Math.sin(t * .42) * .12;
+        creature.position.y = Math.sin(t * 1.8) * .035;
+        creature.rotation.z = Math.sin(t * 1.15) * .035;
+        creature.rotation.x = Math.sin(t * .7) * .025;
+        star.rotation.y = t * .85;
+        tail.rotation.x = .3 + Math.sin(t * 2.1) * .08;
+      }
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
