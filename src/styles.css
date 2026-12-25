@@ -2084,10 +2084,6 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 }
 
 
-/* Nebi fly-in visit and smooth model controls. */
-.nebi-encounter{position:fixed;z-index:420;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:10px;min-height:94px;padding:10px 38px 10px 10px;border:1px solid rgba(112,218,222,.32);border-radius:20px;background:linear-gradient(120deg,rgba(7,22,36,.97),rgba(15,35,49,.96));box-shadow:0 16px 42px rgba(0,0,0,.42),0 0 24px rgba(80,202,214,.13);color:#eaffff;direction:inherit;animation:nebi-drop-in .72s cubic-bezier(.18,.85,.25,1.12) both;overflow:hidden}.nebi-encounter:after{content:'';position:absolute;width:130px;height:130px;right:8%;top:-52px;border-radius:50%;background:rgba(70,199,210,.13);filter:blur(22px);pointer-events:none}.nebi-encounter-model{position:relative;z-index:1;flex:0 0 82px;width:82px;height:76px}.nebi-encounter-model .nebi-3d-host{min-height:76px}.nebi-encounter-copy{position:relative;z-index:1;min-width:0;flex:1}.nebi-encounter-copy strong{color:#ffe0a2;font-size:12px}.nebi-encounter-copy p{margin:4px 0 0;color:#e4f6f7;font-size:12px;line-height:1.75}.nebi-encounter-close{position:absolute;z-index:2;top:5px;inset-inline-end:7px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#d8f6f7;font-size:19px}@keyframes nebi-drop-in{0%{opacity:0;transform:translateY(-125%) scale(.96)}70%{opacity:1;transform:translateY(7px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.nebi-encounter{animation:none}}
-
-
 /* Astronomy: progressive lesson path, readable page-by-page teaching and visible quiz choices. */
 .astro-course { gap: 14px; }
 .astro-path-intro, .astro-intro { display: flex; flex-direction: column; gap: 8px; }
@@ -2177,11 +2173,8 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   text-align:start; border-top:1px solid rgba(255,255,255,.06);
 }
 @media (max-width:380px) {
-  .nebi-home-companion { right:1%; width:112px; height:112px; }
-  .nebi-encounter { width:112px; height:106px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .nebi-home-companion,.nebi-home-companion .nebi-home-glint,.nebi-encounter,.nebi-encounter-glint,.route-view:not(.route-view-hidden),.page {
     animation:none!important; transition:none!important;
   }
 }
@@ -2293,57 +2286,6 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 }
 
 
-/* Nebi is context-aware: varied entrances, a small conversational prompt, and no private journal access. */
-.nebi-encounter {
-  position: fixed;
-  z-index: 420;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(292px, calc(100vw - 24px));
-  min-height: 100px;
-  padding: 9px 30px 9px 9px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  border-radius: 19px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--panel-solid) 94%, #05070c), color-mix(in srgb, var(--bg-2) 88%, #05070c));
-  color: var(--text);
-  box-shadow: 0 16px 42px rgba(0,0,0,.46), 0 0 24px color-mix(in srgb, var(--accent) 17%, transparent), inset 0 1px 0 rgba(255,255,255,.07);
-  direction: inherit;
-}
-.nebi-encounter-model { flex: 0 0 76px; width: 76px; height: 76px; }
-.nebi-encounter-model .nebi-3d-host { min-height: 0; }
-.nebi-encounter-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
-.nebi-encounter-copy p { margin: 0; color: var(--text); font-size: 11px; line-height: 1.75; }
-.nebi-encounter-talk {
-  min-height: 27px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 9px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-2);
-  font: inherit; font-size: 10px; font-weight: 800;
-}
-.nebi-encounter-close { position: absolute; top: 4px; inset-inline-end: 5px; width: 23px; height: 23px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--muted); font-size: 18px; }
-.nebi-spot-top-left { top: max(12px,env(safe-area-inset-top)); left: 12px; }
-.nebi-spot-top-right { top: max(12px,env(safe-area-inset-top)); right: 12px; }
-.nebi-spot-side-left { top: 42%; left: 12px; }
-.nebi-spot-side-right { top: 42%; right: 12px; }
-.nebi-motion-drop { animation: nebi-card-drop .72s cubic-bezier(.18,.85,.25,1.12) both; }
-@keyframes nebi-card-drop { 0% { opacity:0; transform:translateY(-125%) scale(.92); } 72% { opacity:1; transform:translateY(7px) scale(1.03); } 100% { opacity:1; transform:translateY(0) scale(1); } }
-.nebi-motion-slide { animation: nebi-slide-in .68s cubic-bezier(.18,.85,.25,1.12) both; }
-.nebi-motion-spin { animation: nebi-spin-in .8s cubic-bezier(.18,.85,.25,1.12) both; }
-.nebi-motion-soft { animation: nebi-soft-in .9s ease-out both; }
-@keyframes nebi-slide-in { from { opacity:0; transform:translateX(-115%) rotate(-7deg); } to { opacity:1; transform:translateX(0) rotate(0); } }
-.nebi-spot-top-right.nebi-motion-slide, .nebi-spot-side-right.nebi-motion-slide { animation-name: nebi-slide-in-right; }
-@keyframes nebi-slide-in-right { from { opacity:0; transform:translateX(115%) rotate(7deg); } to { opacity:1; transform:translateX(0) rotate(0); } }
-@keyframes nebi-spin-in { from { opacity:0; transform:translateY(-28px) rotate(150deg) scale(.5); } 75% { opacity:1; transform:translateY(4px) rotate(-8deg) scale(1.04); } to { opacity:1; transform:translateY(0) rotate(0) scale(1); } }
-@keyframes nebi-soft-in { from { opacity:0; transform:translateY(9px) scale(.94); filter:blur(5px); } to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
-@media (max-width:380px) {
-  .nebi-encounter { width:min(270px,calc(100vw - 20px)); min-height:88px; }
-  .nebi-encounter-model { flex-basis:64px; width:64px; height:64px; }
-  .nebi-spot-side-left,.nebi-spot-side-right { top:36%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nebi-motion-drop,.nebi-motion-slide,.nebi-motion-spin,.nebi-motion-soft { animation:none!important; }
-}
-
-
 /* Restore the original blue ORYTH orb; it is intentionally independent of themes. */
 .brand-orb {
   position: relative;
@@ -2441,8 +2383,6 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 .astro-image-fallback-title { font-size: 13px; font-weight: 700; }
 .astro-image-fallback-caption { font-size: 11px; opacity: .7; }
 
-.nebi-3d-canvas { pointer-events: auto; cursor: grab; }
-.nebi-3d-canvas:active { cursor: grabbing; }
 
 
 /* AI chat keyboard-safe layout: keep the conversation as the only scrolling region. */
@@ -2532,7 +2472,6 @@ body:has(.app-shell.ai-shell) { overflow: hidden; }
 .ai-chat-composer { position: fixed; z-index: 45; left: 50%; bottom: calc(var(--nav-h) + 14px + var(--safe-b)); transform: translateX(-50%); width: min(568px, calc(100vw - 32px)); flex: 0 0 auto; margin: 0; padding: 8px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel-solid); }
 .ai-shell .bottom-nav { position: fixed; z-index: 50; bottom: calc(6px + var(--safe-b)); }
 /* Retire all legacy character presentation styles. */
-.neb-buddy-card, .nebi-3d-host, .nebi-creature-button, .nebi-home-companion, .nebi-encounter, .nebi-home-glint, .nebi-encounter-glint { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 @media (max-height: 560px) { .app-shell.ai-shell { padding-bottom: calc(var(--nav-h) + 12px + var(--safe-b)); } .ai-chat-page > .page-head { min-height: 32px; } .ai-chat-composer { padding-block: 4px; } }
 @media (prefers-reduced-motion: reduce) { .ai-chat-only { scroll-behavior: auto; } }
 
