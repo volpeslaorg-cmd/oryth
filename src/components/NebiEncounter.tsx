@@ -11,19 +11,19 @@ interface Visit { line: string; spot: string; motion: string; }
 
 type SavedMessage = { role?: string; content?: string };
 
-function recentChatTopic(): string | null {
+function recentChatTopic(lang: 'fa' | 'en'): string | null {
   try {
     const raw = localStorage.getItem('oryth:chat:v1');
     const messages = raw ? JSON.parse(raw) as SavedMessage[] : [];
     const lastUser = [...messages].reverse().find((m) => m.role === 'user' && typeof m.content === 'string');
-    const value = (lastUser?.content ?? '').toLowerCase();
-    if (!value) return null;
-    if (/درس|مطالعه|امتحان|ریاضی|study|math|exam/.test(value)) return 'درس و یادگیری';
-    if (/پروژه|کد|برنامه|oryth|project|code|app/.test(value)) return 'پروژه‌ات';
-    if (/فضا|ستاره|سیاه.?چاله|نجوم|space|star|black.?hole|astronomy/.test(value)) return 'نجوم و فضا';
-    if (/هدف|برنامه.?ریزی|آینده|goal|plan|future/.test(value)) return 'هدف‌هات';
-    if (/خسته|ناراحت|استرس|نگران|حال.?بد|tired|sad|stress|anxious/.test(value)) return 'حسی که درباره‌اش حرف زدیم';
-    return 'موضوع گفت‌وگوی قبلی‌مون';
+    const value = (lastUser?.content ?? '').trim().toLowerCase();
+    if (!value || value.length < 5 || /^(راهنما|کمک|خلاصه.?امروز|ماموریت.?بعدی|وضعیت.?سیاره|انگیزه|guide|help|today-summary|next-mission|planet-status|motivation)$/.test(value)) return null;
+    if (/درس|مطالعه|امتحان|ریاضی|study|math|exam/.test(value)) return lang === 'en' ? 'your studies and learning' : 'درس و یادگیری';
+    if (/پروژه|کد|برنامه|oryth|project|code|app/.test(value)) return lang === 'en' ? 'your project' : 'پروژه‌ات';
+    if (/فضا|ستاره|سیاه.?چاله|نجوم|space|star|black.?hole|astronomy/.test(value)) return lang === 'en' ? 'astronomy and space' : 'نجوم و فضا';
+    if (/هدف|برنامه.?ریزی|آینده|goal|plan|future/.test(value)) return lang === 'en' ? 'your goals' : 'هدف‌هات';
+    if (/خسته|ناراحت|استرس|نگران|حال.?بد|tired|sad|stress|anxious/.test(value)) return lang === 'en' ? 'something that was on your mind' : 'حسی که درباره‌اش حرف زدیم';
+    return lang === 'en' ? 'the topic from our last conversation' : 'موضوع گفت‌وگوی قبلی‌مون';
   } catch {
     return null;
   }
@@ -36,7 +36,7 @@ function makeVisit(data: AppData): Visit {
   const recent = [...data.activities]
     .filter((a) => a.completed)
     .sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
-  const topic = recentChatTopic();
+  const topic = recentChatTopic(lang);
   const insights = buildInsights(data, today);
   const insight = insights.find((item) => item.title && item.text);
   const choices: string[] = [];
