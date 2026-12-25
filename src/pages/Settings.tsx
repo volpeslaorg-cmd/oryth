@@ -30,6 +30,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   const [apiKey, setApiKey] = useState(app.data.ai.apiKey);
   const [newCat, setNewCat] = useState('');
   const [perm, setPerm] = useState<PermissionState>(() => notificationSupport());
+  const [section, setSection] = useState<string | null>(null);
 
   const saveAi = () => {
     if (provider === 'openai') {
@@ -98,8 +99,34 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
   return (
     <div className="page">
-      <PageHeader title={t('set.title')} sub={t('set.sub')} onBack={onBack} />
+      <PageHeader title={section ? ({
+        appearance: t('set.appearance'),
+        language: t('set.language'),
+        notifications: t('set.notifications'),
+        categories: t('set.categories'),
+        ai: t('set.ai'),
+        about: t('set.about'),
+      } as Record<string, string>)[section] : t('set.title')} sub={section ? undefined : t('set.sub')} onBack={section ? () => setSection(null) : onBack} />
 
+{!section && (
+        <div className="settings-menu">
+          {([
+            ['appearance', 'palette', t('set.appearance'), lang === 'fa' ? 'تم، حرکت و کیفیت نمایش' : 'Themes, motion and display quality'],
+            ['notifications', 'bell', t('set.notifications'), lang === 'fa' ? 'یادآوری‌ها و اعلان‌ها' : 'Reminders and alerts'],
+            ['language', 'globe', t('set.language'), lang === 'fa' ? 'زبان و چینش برنامه' : 'App language and layout'],
+            ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
+            ['ai', 'sparkles', t('set.ai'), lang === 'fa' ? 'تنظیمات همراه هوشمند' : 'Companion preferences'],
+            ['about', 'info', t('set.about'), lang === 'fa' ? 'نسخه و اطلاعات برنامه' : 'Version and app information'],
+          ] as [string, string, string, string][]).map(([id, icon, title, description]) => (
+            <button type="button" className="settings-entry" key={id} onClick={() => setSection(id)}>
+              <span className="settings-entry-icon"><Icon name={icon} size={19} /></span>
+              <span className="grow settings-entry-copy"><strong>{title}</strong><small>{description}</small></span>
+              <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
+            </button>
+          ))}
+        </div>
+      )}
+      {section === 'appearance' && (
       {/* ظاهر و نمایش */}
       <section className="card settings-card">
         <div className="section-head">
@@ -110,15 +137,26 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </div>
         <div className="field">
           <span className="field-label">{t('set.theme')}</span>
-          {seg<ThemeId>(
-            [
-              { id: 'cosmic', label: t('set.theme.cosmic') },
-              { id: 'midnight', label: t('set.theme.midnight') },
-            ],
-            prefs.theme,
-            (theme) => app.setPrefs({ theme }),
-            t('set.theme'),
-          )}
+          <div className="theme-grid" role="group" aria-label={t('set.theme')}>
+            {([
+              ['cosmic', lang === 'fa' ? 'کیهانی' : 'Cosmic', '#8c78ff'],
+              ['midnight', lang === 'fa' ? 'نیمه‌شب' : 'Midnight', '#52658d'],
+              ['amber', lang === 'fa' ? 'کهربایی' : 'Amber', '#d99a45'],
+              ['ocean', lang === 'fa' ? 'اقیانوسی' : 'Oceanic', '#2a9eb5'],
+              ['forest', lang === 'fa' ? 'جنگلی' : 'Forest', '#3d9b70'],
+              ['violet', lang === 'fa' ? 'بنفش' : 'Violet', '#9670d8'],
+              ['crimson', lang === 'fa' ? 'زرشکی' : 'Crimson', '#c65b70'],
+              ['arctic', lang === 'fa' ? 'قطبی' : 'Arctic', '#76b8d5'],
+              ['emerald', lang === 'fa' ? 'زمردی' : 'Emerald', '#43ad91'],
+              ['solar', lang === 'fa' ? 'خورشیدی' : 'Solar', '#d7b34f'],
+            ] as [ThemeId, string, string][]).map(([id, label, color]) => (
+              <button key={id} type="button" className={prefs.theme === id ? 'theme-choice active' : 'theme-choice'} aria-pressed={prefs.theme === id} onClick={() => app.setPrefs({ theme: id })}>
+                <span className="theme-swatch" style={{ background: color }} />
+                <span>{label}</span>
+                {prefs.theme === id && <Icon name="check" size={15} />}
+              </button>
+            ))}
+          </div>
           <p className="tiny dim">{t('set.themeHint')}</p>
         </div>
         <div className="field">
@@ -149,7 +187,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <p className="tiny dim">{t('set.qualityHint')}</p>
         </div>
       </section>
+      )}
 
+      {section === 'language' && (
       {/* زبان */}
       <section className="card settings-card">
         <div className="section-head">
@@ -169,7 +209,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         )}
         <p className="tiny dim">{t('set.languageHint')}</p>
       </section>
+      )}
 
+      {section === 'notifications' && (
       {/* یادآوری‌ها */}
       <section className="card settings-card">
         <div className="section-head">
@@ -217,7 +259,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           {t('set.notif.test')}
         </button>
       </section>
+      )}
 
+      {section === 'categories' && (
       {/* دسته‌ها */}
       <section className="card settings-card">
         <div className="section-head">
@@ -265,7 +309,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </div>
         <p className="tiny dim">{t('set.catHint')}</p>
       </section>
+      )}
 
+      {section === 'ai' && (
       {/* همراه هوشمند */}
       <section className="card settings-card">
         <div className="section-head">
@@ -332,7 +378,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           {t('set.ai.manageMemory')}
         </button>
       </section>
+      )}
 
+      {section === 'about' && (
       {/* درباره */}
       <section className="card settings-card">
         <div className="section-head">
@@ -345,6 +393,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <p className="tiny dim">{t('set.about.version', { v: APP_VERSION })}</p>
         <p className="tiny dim">{t('set.about.credits')}</p>
       </section>
+      )}
+
+      
 
     </div>
   );

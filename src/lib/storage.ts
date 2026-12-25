@@ -252,7 +252,8 @@ function sanitizePrefs(raw: unknown): Prefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const n = (r.notifications && typeof r.notifications === 'object' ? r.notifications : {}) as Record<string, unknown>;
   const language: Lang = r.language === 'en' ? 'en' : 'fa';
-  const theme: ThemeId = r.theme === 'midnight' ? 'midnight' : 'cosmic';
+  const themes: ThemeId[] = ['cosmic', 'midnight', 'amber', 'ocean', 'forest', 'violet', 'crimson', 'arctic', 'emerald', 'solar'];
+  const theme: ThemeId = themes.includes(r.theme as ThemeId) ? (r.theme as ThemeId) : 'cosmic';
   const motion: MotionPref = r.motion === 'reduced' ? 'reduced' : 'full';
   const quality: QualityPref = r.quality === 'high' || r.quality === 'low' ? r.quality : 'auto';
   return {

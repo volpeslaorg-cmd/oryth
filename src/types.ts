@@ -4,7 +4,7 @@ export type Importance = 1 | 2 | 3 | 4 | 5;
 export type TimeMode = 'timer' | 'manual' | 'none';
 
 export type Lang = 'fa' | 'en';
-export type ThemeId = 'cosmic' | 'midnight';
+export type ThemeId = 'cosmic' | 'midnight' | 'amber' | 'ocean' | 'forest' | 'violet' | 'crimson' | 'arctic' | 'emerald' | 'solar';
 export type MotionPref = 'full' | 'reduced';
 export type QualityPref = 'auto' | 'high' | 'low';
 
