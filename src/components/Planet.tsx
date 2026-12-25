@@ -459,7 +459,6 @@ export default function Planet({
     const host = hostRef.current;
     if (!host) return;
 
-    const device = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : null;
     const lowPower = quality === 'low';
 
     setFailed(false);
