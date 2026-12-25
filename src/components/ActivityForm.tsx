@@ -272,7 +272,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
             <span className={title ? 'topic-picker-value' : 'topic-picker-placeholder'}>
               {title || (lang === 'fa' ? 'انتخاب مبحث یا موضوع…' : 'Choose a subject or topic…')}
             </span>
-            <Icon name="chevron-down" size={17} />
+            <Icon name="next" size={17} />
           </button>
           {topicPickerOpen && (
             <div id="activity-topic-options" className="topic-picker-menu" role="listbox" aria-label={lang === 'fa' ? 'موضوع فعالیت' : 'Activity topic'}>

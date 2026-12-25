@@ -2085,9 +2085,9 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   color: var(--text); text-align: start; font: inherit; font-size: 13px;
   transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.topic-picker-trigger svg { flex: none; color: var(--accent-2); transition: transform .22s ease; }
+.topic-picker-trigger svg { flex: none; color: var(--accent-2); transform: rotate(90deg); transition: transform .22s ease; }
 .topic-picker-trigger.open { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent), 0 8px 22px rgba(0,0,0,.16); }
-.topic-picker-trigger.open svg { transform: rotate(180deg); }
+.topic-picker-trigger.open svg { transform: rotate(270deg); }
 .topic-picker-placeholder { color: var(--muted); }
 .topic-picker-value { color: var(--text); font-weight: 650; }
 .topic-picker-menu {
