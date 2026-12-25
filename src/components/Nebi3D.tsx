@@ -303,26 +303,30 @@ export default function Nebi3D({ mood = 'calm' }: { mood?: Mood }) {
     let lastFrame = 0;
     let inView = true;
     let dragging = false;
+    let dragged = false;
     let lastX = 0;
     let lastY = 0;
     let targetY = 0;
     let targetX = 0;
     const onPointerDown = (event: PointerEvent) => {
-      dragging = true; lastX = event.clientX; lastY = event.clientY;
+      dragging = true; dragged = false; lastX = event.clientX; lastY = event.clientY;
       renderer.domElement.setPointerCapture?.(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return;
+      if (Math.abs(event.clientX - lastX) + Math.abs(event.clientY - lastY) > 3) dragged = true;
       targetY += (event.clientX - lastX) * .009;
       targetX += (event.clientY - lastY) * .006;
       targetX = THREE.MathUtils.clamp(targetX, -.48, .48);
       lastX = event.clientX; lastY = event.clientY;
     };
     const onPointerUp = () => { dragging = false; };
+    const onClick = (event: MouseEvent) => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
     renderer.domElement.addEventListener('pointercancel', onPointerUp);
+    renderer.domElement.addEventListener('click', onClick);
 
     const resize = () => {
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -396,6 +400,7 @@ export default function Nebi3D({ mood = 'calm' }: { mood?: Mood }) {
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.removeEventListener('click', onClick);
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.InstancedMesh) {
           object.geometry.dispose();
