@@ -11,7 +11,7 @@ const decodedIcon = path.join(assets, 'oryth-official-icon.webp');
 const iconPng = path.join(assets, 'icon.png');
 
 if (!fs.existsSync(encodedIcon)) throw new Error('Official ORYTH launcher emblem source is missing.');
-const encoded = fs.readFileSync(encodedIcon, 'utf8').replace(/\\s/g, '');
+const encoded = fs.readFileSync(encodedIcon, 'utf8').trim();
 const imageBytes = Buffer.from(encoded, 'base64');
 if (imageBytes.length < 1000 || imageBytes.subarray(0, 4).toString('ascii') !== 'RIFF' || imageBytes.subarray(8, 12).toString('ascii') !== 'WEBP') {
   throw new Error('Official ORYTH launcher emblem is not a valid WebP image.');
