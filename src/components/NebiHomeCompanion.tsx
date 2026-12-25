@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import Nebi3D from './Nebi3D';
 
-export default function NebiHomeCompanion() {
+export default function NebiHomeCompanion({ active }: { active: boolean }) {
   const [play, setPlay] = useState(false);
   return (
     <button
       type="button"
-      className={play ? 'nebi-home-companion playing' : 'nebi-home-companion'}
+      className={['nebi-home-companion', active ? 'nebi-home-enter' : '', play ? 'playing' : ''].filter(Boolean).join(' ')}
       aria-label="Play with Nebi"
       onClick={() => {
         setPlay(true);
