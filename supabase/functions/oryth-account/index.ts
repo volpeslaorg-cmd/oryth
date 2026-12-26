@@ -46,7 +46,7 @@ function cleanPassword(value: unknown): string {
 async function hashRecoveryCode(code: string, salt: Uint8Array): Promise<string> {
   const material = await crypto.subtle.importKey("raw", encoder.encode(code), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
+    { name: "PBKDF2", salt: new Uint8Array(salt).buffer, iterations: 310000, hash: "SHA-256" },
     material,
     256,
   );
@@ -70,34 +70,6 @@ async function makeRecoveryRecord() {
   const hash = await hashRecoveryCode(code, salt);
   const grouped = code.match(/.{1,4}/g)?.join("-") ?? code;
   return { code: grouped, salt: toHex(salt), hash };
-}
-
-async function rateLimitKey(request: Request, action: "create" | "recover"): Promise<string> {
-  // Supabase's edge gateway supplies the client address. Never trust a body-supplied IP.
-  const forwarded = request.headers.get("cf-connecting-ip")
-    || request.headers.get("x-real-ip")
-    || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  if (!forwarded) throw new Error("Unable to verify request origin. Please try again.");
-  const normalized = forwarded.trim().slice(0, 128);
-  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(`oryth-rate-v1:${action}:${normalized}`));
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function allowRequest(request: Request, action: "create" | "recover"): Promise<boolean> {
-  const keyHash = await rateLimitKey(request, action);
-  const limit = action === "create" ? 5 : 5;
-  const windowSeconds = action === "create" ? 3600 : 900;
-  const result = await admin.rpc("consume_oryth_rate_limit", {
-    p_key_hash: keyHash,
-    p_action: action,
-    p_limit: limit,
-    p_window_seconds: windowSeconds,
-  });
-  if (result.error) {
-    console.error("ORYTH rate-limit check failed:", result.error);
-    throw new Error("Account service is temporarily unavailable. Please try again later.");
-  }
-  return result.data === true;
 }
 
 function json(status: number, body: Record<string, unknown>) {
@@ -145,13 +117,6 @@ Deno.serve(async (request) => {
     if (limit === "limited") return json(429, { error: "تعداد درخواست‌های ساخت حساب زیاد است. ۱۵ دقیقه دیگر دوباره تلاش کن." });
     if (limit === "unavailable") return json(503, { error: "سرویس محافظت از ثبت‌نام موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
 
-    try {
-      if (!await allowRequest(request, "create")) {
-        return json(429, { error: "Too many account creation attempts. Please try again later." });
-      }
-    } catch (error) {
-      return json(503, { error: error instanceof Error ? error.message : "Account service is temporarily unavailable." });
-    }
     const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
     let guest: { id: string; is_anonymous?: boolean } | null = null;
     if (bearer) {
@@ -230,13 +195,6 @@ Deno.serve(async (request) => {
     if (limit === "limited") return json(429, { error: "تعداد درخواست‌های بازیابی زیاد است. ۳۰ دقیقه دیگر دوباره تلاش کن." });
     if (limit === "unavailable") return json(503, { error: "سرویس محافظت از بازیابی موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
 
-    try {
-      if (!await allowRequest(request, "recover")) {
-        return json(429, { error: "Too many recovery attempts. Please try again later." });
-      }
-    } catch (error) {
-      return json(503, { error: error instanceof Error ? error.message : "Account service is temporarily unavailable." });
-    }
     let rawId: string;
     let password: string;
     let recoveryCode: string;
