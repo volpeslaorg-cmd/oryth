@@ -16,7 +16,8 @@
     "@fontsource/vazirmatn": "^5.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "@capacitor/app": "^9.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
