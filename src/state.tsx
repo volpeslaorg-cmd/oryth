@@ -46,7 +46,8 @@ import {
 import { addResources, hasResources, scoreActivity, subResources, ZERO_RESOURCES } from './lib/scoring';
 import { todayKey } from './lib/date';
 import { makeSampleData } from './lib/sample';
-import { LESSONS } from './lib/lessons';\nimport { buildItem } from './lib/builds';
+import { LESSONS } from './lib/lessons';
+import { buildItem } from './lib/builds';
 
 export interface ActivityInput {
   title: string;
@@ -71,7 +72,8 @@ interface AppContextValue {
   updateActivity(id: string, input: ActivityInput): void;
   deleteActivity(id: string): void;
   claimMission(key: string): void;
-  upgradeBranch(branch: BranchId): void;\n  placeBuild(category: BuildCategoryId, itemId: BuildItemId, position: PlanetSeed): void;
+  upgradeBranch(branch: BranchId): void;
+  placeBuild(category: BuildCategoryId, itemId: BuildItemId, position: PlanetSeed): void;
   addPersonalMission(input: { title: string; description?: string; metric: 'count' | 'minutes'; category: string | 'any'; target: number; deadline?: string }): void;
   deletePersonalMission(id: string): void;
   addEvent(input: { date: string; title: string; note?: string }): void;
