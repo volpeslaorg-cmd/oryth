@@ -19,7 +19,8 @@ import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
 import type { Activity, AppData } from './types';
-import { readSession, getFreshSession } from './lib/supabase-auth';
+import { readSession, getFreshSession, type OrythSession } from './lib/supabase-auth';
+import AccountSection from './components/AccountSection';
 import { createCloudAppState, fetchCloudAppState, replaceCloudAppState } from './lib/supabase-state';
 
 const TITLE_KEYS: Record<Page, TKey> = {
@@ -256,10 +257,34 @@ function Shell() {
   );
 }
 
+function AuthGate() {
+  const app = useApp();
+  const [session, setSession] = useState<OrythSession | null>(() => readSession());
+
+  useEffect(() => {
+    const sync = () => setSession(readSession());
+    window.addEventListener('oryth:auth-changed', sync);
+    sync();
+    return () => window.removeEventListener('oryth:auth-changed', sync);
+  }, []);
+
+  if (!session?.user.oryth_id) {
+    return (
+      <div className="app-shell" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 16 }}>
+        <main className="route-main" style={{ width: '100%', maxWidth: 620 }}>
+          <AccountSection lang={app.data.prefs.language} />
+        </main>
+      </div>
+    );
+  }
+
+  return <Shell />;
+}
+
 export default function App() {
   return (
     <AppProvider>
-      <Shell />
+      <AuthGate />
     </AppProvider>
   );
 }
