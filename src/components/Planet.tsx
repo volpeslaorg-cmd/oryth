@@ -478,6 +478,7 @@ export default function Planet({
   }, [seed]);
 
   const buildsKey = JSON.stringify(builds);
+  const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
   useEffect(() => {
@@ -1348,7 +1349,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, motionPref, devKey, buildsKey]);
+  }, [variant, quality, motionPref, devKey, buildsKey, seedKey]);
 
   return (
     <div
