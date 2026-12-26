@@ -268,7 +268,7 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   const passed = lesson ? read.has(lesson.id) && (app.data.planet.quizScores[lesson.id] ?? 0) >= 75 : false;
 
   // Astronomy is intentionally unavailable until its next release.
-  return (
+  if (!lesson) return (
     <div className="page astro-course">
       <PageHeader title={lang === 'fa' ? 'نجوم' : 'Astronomy'} onBack={onBack} />
       <section className="card astro-intro" style={{ textAlign: 'center', padding: 28 }}>
@@ -280,8 +280,6 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
       </section>
     </div>
   );
-
-  if (!lesson) return null;
 
   const openLesson = (id: string) => {
     setOpenId(id);
