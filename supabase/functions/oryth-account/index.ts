@@ -76,7 +76,7 @@ async function rateLimitKey(request: Request, action: "create" | "recover"): Pro
   // Supabase's edge gateway supplies the client address. Never trust a body-supplied IP.
   const forwarded = request.headers.get("cf-connecting-ip")
     || request.headers.get("x-real-ip")
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (!forwarded) throw new Error("Unable to verify request origin. Please try again.");
   const normalized = forwarded.trim().slice(0, 128);
   const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(`oryth-rate-v1:${action}:${normalized}`));
