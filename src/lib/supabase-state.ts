@@ -1,5 +1,6 @@
 import type { AppData } from '../types';
 import { getSupabaseConfig } from './supabase-config';
+import { sanitizeData } from './storage';
 
 export interface CloudAppState {
   user_id: string;
@@ -60,7 +61,11 @@ export async function fetchCloudAppState(userId: string, accessToken: string): P
   });
   if (!response.ok) throw await readError(response);
   const rows = await response.json() as CloudAppState[];
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  const normalized = sanitizeData(row.app_data);
+  if (!normalized) throw new Error('The cloud backup could not be read safely. Your saved copy was not changed.');
+  return { ...row, app_data: normalized };
 }
 
 /**
