@@ -28,7 +28,7 @@ import { ConfirmModal, MissionIcon, PageHeader, RewardPills } from '../component
 
 type View = 'month' | 'week' | 'day';
 
-export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: string) => void }) {
+export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddActivity: (date: string) => void; onEditActivity: (activity: Activity) => void }) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
@@ -316,8 +316,7 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
                       className="mini-btn"
                       aria-label={t('act.editAria')}
                       onClick={() => {
-                        setEditing(a);
-                        setFormOpen(true);
+                        onEditActivity(a);
                       }}
                     >
                       <Icon name="edit" size={16} />
@@ -413,15 +412,7 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
         )}
       </section>
 
-      <ActivityForm
-        open={formOpen && editing !== null}
-        editing={editing}
-        defaultDate={selected}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-      />
+      {/* Editing from the calendar is handled in the Activities tab. */}
 
       <ConfirmModal
         open={deleting !== null}
