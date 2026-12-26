@@ -95,6 +95,22 @@ export async function refreshSession(session: OrythSession): Promise<OrythSessio
   if (!updated) throw new Error('Could not refresh the sign-in session.');
   return updated;
 }
+/** Revoke the current Supabase session before clearing the local copy. */
+export async function revokeSession(session: OrythSession): Promise<void> {
+  const { url, publishableKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/logout`, {
+    method: 'POST',
+    headers: {
+      apikey: publishableKey,
+      Authorization: `Bearer ${session.access_token}`,
+    },
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as Record<string, any>;
+    throw new Error(String(result.msg || result.message || 'Could not revoke the Supabase session.'));
+  }
+}
+
 export function signOutLocal() { saveSession(null); }
 
 /** Returns a refreshed persisted session when it is close to expiry. */
