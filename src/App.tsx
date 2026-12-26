@@ -148,7 +148,8 @@ function Shell() {
     if (!stored?.user.oryth_id || !cloudVersion.current || cloudSyncBlocked.current || app.data.sampleActive) return;
     if (cloudSyncTimer.current !== null) window.clearTimeout(cloudSyncTimer.current);
     cloudSyncTimer.current = window.setTimeout(async () => {
-      if (cloudSyncBusy.current || cloudSyncBlocked.current || !cloudVersion.current) return;
+      const expectedVersion = cloudVersion.current;
+      if (cloudSyncBusy.current || cloudSyncBlocked.current || !expectedVersion) return;
       cloudSyncBusy.current = true;
       try {
         const fresh = await getFreshSession();
@@ -157,7 +158,7 @@ function Shell() {
           fresh.user.id,
           fresh.access_token,
           appDataRef.current,
-          cloudVersion.current,
+          expectedVersion,
         );
         cloudVersion.current = saved.updated_at;
       } catch (error) {
