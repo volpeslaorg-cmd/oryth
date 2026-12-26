@@ -15,6 +15,13 @@ interface PlanetProps {
   motion?: 'full' | 'reduced';
   /** سطح توسعهٔ شاخه‌ها برای نمایش سازه‌ها روی سطح سیاره */
   dev?: Record<BranchId, number>;
+  /** User-placed regions displayed on the same personal planet. */
+  builds?: BuildRegion[];
+  /** Stable seed stored with the user's planet and cloud backup. */
+  seed?: PlanetSeed;
+  /** Enable tap-to-place on the planet surface. */
+  placementEnabled?: boolean;
+  onPlaceBuild?: (position: PlanetSeed) => void;
   /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
   focusBranch?: BranchId | null;
   /** وقتی کاربر روی یک سازه در حالت کاوش بزند */
@@ -433,6 +440,10 @@ export default function Planet({
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
+  builds = [],
+  seed,
+  placementEnabled = false,
+  onPlaceBuild,
   focusBranch = null,
   onPickBranch,
 }: PlanetProps) {
@@ -440,7 +451,9 @@ export default function Planet({
   const seedRef = useRef<[number, number, number]>(seed ?? getPlanetSeed());
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
-  const pickRef = useRef(onPickBranch);\n  const placeRef = useRef(onPlaceBuild);\n  const placementRef = useRef(placementEnabled);
+  const pickRef = useRef(onPickBranch);
+  const placeRef = useRef(onPlaceBuild);
+  const placementRef = useRef(placementEnabled);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -455,6 +468,16 @@ export default function Planet({
     pickRef.current = onPickBranch;
   }, [onPickBranch]);
 
+  useEffect(() => {
+    placeRef.current = onPlaceBuild;
+    placementRef.current = placementEnabled;
+  }, [onPlaceBuild, placementEnabled]);
+
+  useEffect(() => {
+    if (seed) seedRef.current = seed;
+  }, [seed]);
+
+  const buildsKey = JSON.stringify(builds);
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
   useEffect(() => {
@@ -902,7 +925,7 @@ export default function Planet({
             const canopyMaterial = i % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf;
             addMesh(cluster, region.itemId === 'wetland' ? buildGeometries.shrub : buildGeometries.tree, canopyMaterial, x, 0.031, z, 1 + (i % 3) * 0.12, 1 + (i % 2) * 0.12, 1 + (i % 3) * 0.12);
             if (region.itemId === 'orchard') {
-              addMesh(cluster, buildGeometries.sphere ?? buildGeometries.tree, buildMaterials.light, x + 0.004, 0.03, z + 0.004, 0.22, 0.22, 0.22);
+              addMesh(cluster, buildGeometries.tree, buildMaterials.light, x + 0.004, 0.03, z + 0.004, 0.22, 0.22, 0.22);
             }
           } else if (region.category === 'infrastructure') {
             if (region.itemId === 'solar-grid') {
@@ -1297,7 +1320,8 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
-      for (const d of structureDisposables) d.dispose();\n      for (const d of buildDisposables) d.dispose();
+      for (const d of structureDisposables) d.dispose();
+      for (const d of buildDisposables) d.dispose();\n      for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
       surfaceGeo.dispose();
