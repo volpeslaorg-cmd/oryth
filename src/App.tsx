@@ -18,6 +18,7 @@ import { MAIN_TABS, type Page } from './routes';
 import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
+import type { Activity } from './types';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -46,6 +47,7 @@ function Shell() {
   const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
   const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [activityFormDate, setActivityFormDate] = useState<string | undefined>(undefined);
+  const [activityToEdit, setActivityToEdit] = useState<Activity | null>(null);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
@@ -89,6 +91,13 @@ function Shell() {
   const back = useCallback(() => go(lastMain.current), [go]);
   const openActivityForm = useCallback((date?: string) => {
     setActivityFormDate(date);
+    setActivityToEdit(null);
+    setActivityFormRequest((value) => value + 1);
+    go('activities');
+  }, [go]);
+  const openActivityEditor = useCallback((activity: Activity) => {
+    setActivityFormDate(activity.date);
+    setActivityToEdit(activity);
     setActivityFormRequest((value) => value + 1);
     go('activities');
   }, [go]);
@@ -99,8 +108,8 @@ function Shell() {
         <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
         </div>
-        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} onAddActivity={openActivityForm} /></div>}
-        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} formDate={activityFormDate} /></div>}
+        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
+        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
         {visitedTabs.has('inner') && <div className={page === 'inner' ? 'route-view' : 'route-view route-view-hidden'}><Inner onBack={back} /></div>}
         {visitedTabs.has('more') && <div className={page === 'more' ? 'route-view' : 'route-view route-view-hidden'}><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
