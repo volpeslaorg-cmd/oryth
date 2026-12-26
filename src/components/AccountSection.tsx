@@ -115,7 +115,9 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       if (!current) throw new Error(fa ? 'نشست ورود منقضی شده؛ دوباره وارد شو.' : 'Your session expired. Please sign in again.');
       setSession(current);
       await createCloudAppState(current.user.id, current.access_token, app.data);
-      setCloudExists(true); setPendingCloud(null);
+      const saved = await fetchCloudAppState(current.user.id, current.access_token);
+      setCloudExists(!!saved);
+      setPendingCloud(saved);
       setMessage(fa ? 'اطلاعات این دستگاه بدون جایگزین‌کردن نسخهٔ قبلی در فضای ابری ذخیره شد.' : 'This device data was safely transferred without replacing an existing cloud backup.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Cloud upload failed.'); }
     finally { setBusy(false); }
