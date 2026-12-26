@@ -9,8 +9,8 @@ import { PageHeader, Toggle } from '../components/Common';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import AccountSection from '../components/AccountSection';
-
-const APP_VERSION = '2.1.0';
+import UpdatesSection from '../components/UpdatesSection';
+import { APP_VERSION } from '../lib/app-version';
 
 export default function Settings({ onBack, go }: { onBack: () => void; go: (page: Page) => void }) {
   const app = useApp();
@@ -99,13 +99,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       )}
       {section === 'account' && <AccountSection lang={lang} />}
 
-      {section === 'updates' && (
-        <section className="card settings-card">
-          <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2></div>
-          <p className="tiny muted" style={{ lineHeight: 1.85 }}>{lang === 'fa' ? 'تغییرات و یادداشت‌های نسخه‌های ORYTH در این بخش نمایش داده خواهند شد.' : 'Release notes and changes for ORYTH will appear here.'}</p>
-          <span className="badge">{lang === 'fa' ? 'به‌زودی' : 'Coming soon'}</span>
-        </section>
-      )}
+      {section === 'updates' && <UpdatesSection lang={lang} />}
 
 
       {section === 'themes' && (
