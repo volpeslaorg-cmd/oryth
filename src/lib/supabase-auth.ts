@@ -1,12 +1,22 @@
 import { getSupabaseConfig } from './supabase-config';
 import { Browser } from '@capacitor/browser';
 
-export interface OrythAuthUser { id: string; email?: string }
+export interface OrythAuthUser {
+  id: string;
+  email?: string;
+  oryth_id?: string;
+  is_anonymous?: boolean;
+}
 export interface OrythSession {
   access_token: string;
   refresh_token: string;
   expires_at?: number;
   user: OrythAuthUser;
+}
+export interface OrythCredentials {
+  orythId: string;
+  recoveryCode: string;
+  session: OrythSession;
 }
 const SESSION_KEY = 'oryth:supabase-session:v1';
 
@@ -39,15 +49,24 @@ async function request(path: string, body: Record<string, unknown>) {
 }
 function asSession(value: Record<string, any>): OrythSession | null {
   if (!value.access_token || !value.refresh_token || !value.user?.id) return null;
+  const metadata = value.user.user_metadata && typeof value.user.user_metadata === 'object'
+    ? value.user.user_metadata as Record<string, unknown>
+    : {};
   const session: OrythSession = {
     access_token: String(value.access_token),
     refresh_token: String(value.refresh_token),
     expires_at: typeof value.expires_at === 'number' ? value.expires_at : typeof value.expires_in === 'number' ? Math.floor(Date.now() / 1000) + value.expires_in : undefined,
-    user: { id: String(value.user.id), email: value.user.email ? String(value.user.email) : undefined },
+    user: {
+      id: String(value.user.id),
+      email: value.user.email ? String(value.user.email) : undefined,
+      oryth_id: typeof metadata.oryth_id === 'string' ? metadata.oryth_id : undefined,
+      is_anonymous: value.user.is_anonymous === true,
+    },
   };
   saveSession(session);
   return session;
 }
+
 /** Creates a Supabase anonymous user; Anonymous Sign-Ins must be enabled in the Supabase dashboard. */
 export async function startAnonymousCloudSignIn(): Promise<OrythSession> {
   const result = await request('signup', {});
@@ -55,6 +74,91 @@ export async function startAnonymousCloudSignIn(): Promise<OrythSession> {
   if (!session) throw new Error('Supabase did not return an anonymous session. Check that Anonymous Sign-Ins are enabled.');
   return session;
 }
+
+function normalizeOrythId(value: string): string {
+  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^ORY[A-HJ-NP-Z2-9]{12}$/.test(normalized)) {
+    throw new Error('شناسهٔ ORYTH معتبر نیست.');
+  }
+  return normalized;
+}
+function internalEmailForOrythId(value: string): string {
+  return `oryth-${normalizeOrythId(value).toLowerCase()}@accounts.oryth.invalid`;
+}
+
+async function callAccountFunction(body: Record<string, unknown>, accessToken?: string) {
+  const { url, publishableKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/functions/v1/oryth-account`, {
+    method: 'POST',
+    headers: {
+      apikey: publishableKey,
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok) {
+    throw new Error(String(result.error || result.message || 'ORYTH account service is unavailable. Deploy the oryth-account Edge Function first.'));
+  }
+  return result;
+}
+
+/** Converts the current anonymous identity and transfers its cloud rows without replacing an existing backup. */
+export async function createOrythIdAccount(session: OrythSession, password: string): Promise<OrythCredentials> {
+  if (!session.user.is_anonymous) throw new Error('فقط حساب مهمان را می‌توان به ORYTH ID تبدیل کرد.');
+  const result = await callAccountFunction({ action: 'create', password }, session.access_token);
+  const orythId = String(result.oryth_id || '');
+  const recoveryCode = String(result.recovery_code || '');
+  if (!orythId || !recoveryCode) throw new Error('ORYTH account was created, but the recovery details were not returned. Keep the current device and contact support before signing out.');
+  const signedIn = await signInWithOrythId(orythId, password);
+  return { orythId, recoveryCode, session: signedIn };
+}
+
+/** Signs in with an ORYTH ID; no real email address or SMTP is involved. */
+export async function signInWithOrythId(orythId: string, password: string): Promise<OrythSession> {
+  if (password.length < 1 || password.length > 128) throw new Error('رمز عبور معتبر نیست.');
+  const result = await request('token?grant_type=password', {
+    email: internalEmailForOrythId(orythId),
+    password,
+  });
+  const session = asSession(result);
+  if (!session) throw new Error('ORYTH did not return a valid sign-in session.');
+  return session;
+}
+
+/** Uses the one-time recovery code to reset the password and rotate the recovery code. */
+export async function recoverOrythIdAccount(orythId: string, recoveryCode: string, newPassword: string): Promise<string> {
+  const result = await callAccountFunction({
+    action: 'recover',
+    oryth_id: orythId,
+    recovery_code: recoveryCode,
+    new_password: newPassword,
+  });
+  const nextCode = String(result.recovery_code || '');
+  if (!nextCode) throw new Error('Password was updated, but a new recovery code was not returned. Sign in immediately and regenerate recovery details.');
+  return nextCode;
+}
+
+export async function changeOrythPassword(session: OrythSession, newPassword: string): Promise<void> {
+  if (!session.user.oryth_id) throw new Error('This account does not use an ORYTH ID.');
+  if (newPassword.length < 10 || newPassword.length > 128) throw new Error('رمز عبور باید حداقل ۱۰ نویسه داشته باشد.');
+  const { url, publishableKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      apikey: publishableKey,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password: newPassword }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as Record<string, any>;
+    throw new Error(String(result.message || result.msg || 'Could not change the password.'));
+  }
+}
+
 export async function startGoogleSignIn(): Promise<void> {
   const { url } = getSupabaseConfig();
   const redirect = encodeURIComponent('com.volpesla.oryth://auth/callback');
@@ -67,13 +171,13 @@ export async function completeGoogleSignIn(accessToken: string, refreshToken: st
   });
   const user = await response.json().catch(() => ({})) as Record<string, any>;
   if (!response.ok || !user.id) throw new Error(String(user.message || user.msg || 'Google sign-in could not retrieve the account.'));
-  const session: OrythSession = {
+  const session = asSession({
     access_token: accessToken,
     refresh_token: refreshToken,
-    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
-    user: { id: String(user.id), email: user.email ? String(user.email) : undefined },
-  };
-  saveSession(session);
+    expires_in: expiresIn,
+    user,
+  });
+  if (!session) throw new Error('Google sign-in did not return a valid session.');
   return session;
 }
 export async function refreshSession(session: OrythSession): Promise<OrythSession> {
@@ -87,17 +191,13 @@ export async function revokeSession(session: OrythSession): Promise<void> {
   const { url, publishableKey } = getSupabaseConfig();
   const response = await fetch(`${url}/auth/v1/logout`, {
     method: 'POST',
-    headers: {
-      apikey: publishableKey,
-      Authorization: `Bearer ${session.access_token}`,
-    },
+    headers: { apikey: publishableKey, Authorization: `Bearer ${session.access_token}` },
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({})) as Record<string, any>;
     throw new Error(String(result.msg || result.message || 'Could not revoke the Supabase session.'));
   }
 }
-
 export function signOutLocal() { saveSession(null); }
 
 /** Returns a refreshed persisted session when it is close to expiry. */
