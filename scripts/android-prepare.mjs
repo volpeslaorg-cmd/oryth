@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 
 const versionSource = fs.readFileSync('src/lib/app-version.ts', 'utf8');
-const versionMatch = versionSource.match(/APP_VERSION\\s*=\\s*['"]([0-9]+)\\.([0-9]+)\\.([0-9]+)['"]/);
+const versionMatch = versionSource.match(/APP_VERSION\s*=\s*['"]([0-9]+)\.([0-9]+)\.([0-9]+)['"]/);
 if (!versionMatch) throw new Error('Could not read a semantic APP_VERSION from src/lib/app-version.ts.');
 const [, majorText, minorText, patchText] = versionMatch;
 const versionName = `${majorText}.${minorText}.${patchText}`;
@@ -18,11 +18,11 @@ if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 21000
 
 const gradlePath = 'android/app/build.gradle';
 let gradle = fs.readFileSync(gradlePath, 'utf8');
-if (!/versionCode\\s*=?\\s*\\d+/.test(gradle) || !/versionName\\s*=?\\s*["'][^"']+["']/.test(gradle)) {
+if (!/versionCode\s*=?\s*\d+/.test(gradle) || !/versionName\s*=?\s*["'][^"']+["']/.test(gradle)) {
   throw new Error('Could not locate Android versionCode/versionName in android/app/build.gradle.');
 }
-gradle = gradle.replace(/versionCode\\s*=?\\s*\\d+/, `versionCode ${versionCode}`);
-gradle = gradle.replace(/versionName\\s*=?\\s*["'][^"']+["']/, `versionName "${versionName}"`);
+gradle = gradle.replace(/versionCode\s*=?\s*\d+/, `versionCode ${versionCode}`);
+gradle = gradle.replace(/versionName\s*=?\s*["'][^"']+["']/, `versionName "${versionName}"`);
 fs.writeFileSync(gradlePath, gradle);
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
