@@ -72,6 +72,34 @@ async function makeRecoveryRecord() {
   return { code: grouped, salt: toHex(salt), hash };
 }
 
+async function rateLimitKey(request: Request, action: "create" | "recover"): Promise<string> {
+  // Supabase's edge gateway supplies the client address. Never trust a body-supplied IP.
+  const forwarded = request.headers.get("cf-connecting-ip")
+    || request.headers.get("x-real-ip")
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!forwarded) throw new Error("Unable to verify request origin. Please try again.");
+  const normalized = forwarded.trim().slice(0, 128);
+  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(`oryth-rate-v1:${action}:${normalized}`));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function allowRequest(request: Request, action: "create" | "recover"): Promise<boolean> {
+  const keyHash = await rateLimitKey(request, action);
+  const limit = action === "create" ? 5 : 5;
+  const windowSeconds = action === "create" ? 3600 : 900;
+  const result = await admin.rpc("consume_oryth_rate_limit", {
+    p_key_hash: keyHash,
+    p_action: action,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (result.error) {
+    console.error("ORYTH rate-limit check failed:", result.error);
+    throw new Error("Account service is temporarily unavailable. Please try again later.");
+  }
+  return result.data === true;
+}
+
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
@@ -93,6 +121,13 @@ Deno.serve(async (request) => {
 
   const action = body.action;
   if (action === "create") {
+    try {
+      if (!await allowRequest(request, "create")) {
+        return json(429, { error: "Too many account creation attempts. Please try again later." });
+      }
+    } catch (error) {
+      return json(503, { error: error instanceof Error ? error.message : "Account service is temporarily unavailable." });
+    }
     const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
     let guest: { id: string; is_anonymous?: boolean } | null = null;
     if (bearer) {
@@ -167,6 +202,13 @@ Deno.serve(async (request) => {
   }
 
   if (action === "recover") {
+    try {
+      if (!await allowRequest(request, "recover")) {
+        return json(429, { error: "Too many recovery attempts. Please try again later." });
+      }
+    } catch (error) {
+      return json(503, { error: error instanceof Error ? error.message : "Account service is temporarily unavailable." });
+    }
     let rawId: string;
     let password: string;
     let recoveryCode: string;
