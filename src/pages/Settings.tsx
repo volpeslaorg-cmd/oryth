@@ -360,7 +360,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
             <Icon name="info" size={16} color="var(--accent)" />
-            {t('set.about')}
+            About ORYTH
           </h2>
         </div>
         <p className="tiny muted" style={{ lineHeight: 1.85 }}>{t('set.about.text')}</p>
