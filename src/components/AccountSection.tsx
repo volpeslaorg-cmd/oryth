@@ -318,6 +318,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {isOrythId && <div className="field">
         <span className="field-label">{fa ? 'شناسهٔ اختصاصی تو' : 'Your ORYTH ID'}</span>
         <strong className="ltr" style={{ fontSize: 18, letterSpacing: 1 }}>{session.user.oryth_id}</strong>
+        <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(session.user.oryth_id || ''); setMessage(fa ? 'شناسه کپی شد.' : 'ORYTH ID copied.'); }}>{fa ? 'کپی شناسه' : 'Copy ID'}</button>
       </div>}
       {isGuest && <>
         <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'این حساب مهمان است. با ساخت ORYTH ID، اطلاعات ابری و هویت سیاره‌ات به حساب دائمی منتقل می‌شود.' : 'This is a guest account. Creating an ORYTH ID transfers its cloud data and planet identity to a permanent account.'}</p>
@@ -349,7 +350,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void inspectCloud()}>{fa ? 'بررسی نسخهٔ ابری' : 'Check cloud backup'}</button>
       {cloudExists === false && <button type="button" className="btn" disabled={busy || app.data.sampleActive} onClick={() => void uploadLocal()}>{fa ? 'ذخیرهٔ اطلاعات این گوشی در ابر' : 'Save this device data to cloud'}</button>}
       {cloudExists === true && <div className="field">
-        <p className="tiny dim">{fa ? 'نسخهٔ ابری و نسخهٔ این گوشی جدا نگه داشته شده‌اند؛ هیچ‌کدام خودکار جایگزین نمی‌شوند.' : 'Cloud and device copies remain separate; neither is overwritten automatically.'}</p>
+        <p className="tiny dim">{fa ? 'پس از یکسان‌سازی اولیه، تغییرات به‌صورت خودکار همگام می‌شوند. اگر نسخه‌ها متفاوت باشند، باید خودت انتخاب کنی کدام حفظ شود.' : 'After the initial reconciliation, changes sync automatically. If copies differ, choose which one to keep.'}</p>
         <button type="button" className="btn" disabled={busy} onClick={restoreCloud}>{fa ? 'بازیابی نسخهٔ ابری روی این گوشی' : 'Restore cloud copy to this device'}</button>
         <button type="button" className="btn btn-ghost" disabled={busy || app.data.sampleActive} onClick={() => void replaceCloud()}>{fa ? 'جایگزینی نسخهٔ ابری با اطلاعات این گوشی' : 'Replace cloud copy with this device'}</button>
       </div>}
