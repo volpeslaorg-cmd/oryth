@@ -21,7 +21,6 @@ import {
 } from '../lib/date';
 import { catName, categoryOf, dailyMissions, summarizeDay } from '../lib/game';
 import { useT } from '../lib/useT';
-import ActivityForm from '../components/ActivityForm';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ConfirmModal, MissionIcon, PageHeader, RewardPills } from '../components/Common';
@@ -36,8 +35,6 @@ export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddA
   const [selected, setSelected] = useState(today);
   const [cursor, setCursor] = useState(() => calFromKey(today, lang));
   const [catFilter, setCatFilter] = useState<string>('all');
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Activity | null>(null);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [eventTitle, setEventTitle] = useState('');
   const [showEvent, setShowEvent] = useState(false);
@@ -102,8 +99,6 @@ export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddA
   };
 
   const openAdd = (date: string) => {
-    setEditing(null);
-    setFormOpen(false);
     setSelected(date);
     onAddActivity(date);
   };
