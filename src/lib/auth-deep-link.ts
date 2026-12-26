@@ -1,41 +1,44 @@
 import { App } from '@capacitor/app';
+import { completeGoogleSignIn } from './supabase-auth';
 
 const CALLBACK_PROTOCOL = 'com.volpesla.oryth:';
 const CALLBACK_HOST = 'auth';
 const CALLBACK_PATH = '/callback';
-let pendingToken: string | null = null;
 let lastHandledUrl = '';
-const subscribers = new Set<(token: string) => void>();
+const subscribers = new Set<(session: Awaited<ReturnType<typeof completeGoogleSignIn>>) => void>();
+let processing = false;
 
-function acceptRecoveryUrl(rawUrl: string) {
-  if (!rawUrl || rawUrl === lastHandledUrl) return;
+async function acceptAuthUrl(rawUrl: string) {
+  if (!rawUrl || rawUrl === lastHandledUrl || processing) return;
   let parsed: URL;
   try { parsed = new URL(rawUrl); } catch { return; }
   if (parsed.protocol !== CALLBACK_PROTOCOL || parsed.hostname !== CALLBACK_HOST || parsed.pathname !== CALLBACK_PATH) return;
   const params = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-  if (params.get('type') !== 'recovery') return;
-  const token = params.get('access_token');
-  if (!token || token.length < 20) return;
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  const expiresIn = Number(params.get('expires_in') || 3600);
+  if (!accessToken || !refreshToken || accessToken.length < 20 || refreshToken.length < 20) return;
   lastHandledUrl = rawUrl;
-  pendingToken = token;
-  subscribers.forEach((listener) => listener(token));
+  processing = true;
+  try {
+    const session = await completeGoogleSignIn(accessToken, refreshToken, Number.isFinite(expiresIn) ? expiresIn : 3600);
+    subscribers.forEach((listener) => listener(session));
+  } catch (error) {
+    console.error('Google sign-in callback failed:', error);
+  } finally {
+    processing = false;
+  }
 }
 
-/** Install once at app startup so cold-start and already-open deep links are both handled. */
+/** Install once at startup to handle Google OAuth callbacks on cold and warm app launches. */
 export function installAuthDeepLinkListener() {
-  void App.addListener('appUrlOpen', ({ url }) => acceptRecoveryUrl(url));
+  void App.addListener('appUrlOpen', ({ url }) => { void acceptAuthUrl(url); });
   void App.getLaunchUrl().then((launch) => {
-    if (launch?.url) acceptRecoveryUrl(launch.url);
+    if (launch?.url) void acceptAuthUrl(launch.url);
   }).catch(() => undefined);
 }
 
-export function subscribeToPasswordRecovery(listener: (token: string) => void) {
+export function subscribeToGoogleSignIn(listener: (session: Awaited<ReturnType<typeof completeGoogleSignIn>>) => void) {
   subscribers.add(listener);
-  if (pendingToken) listener(pendingToken);
   return () => { subscribers.delete(listener); };
-}
-
-export function clearPendingPasswordRecovery() {
-  pendingToken = null;
-  lastHandledUrl = '';
 }
