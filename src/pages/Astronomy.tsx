@@ -281,6 +281,8 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
     </div>
   );
 
+  if (!lesson) return null;
+
   const openLesson = (id: string) => {
     setOpenId(id);
     setPageIndex(0);
@@ -290,10 +292,11 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
     setPhase('reading');
   };
 
-  if (lesson) {
-    const text = lessonText(lesson, lang);
-    const image = LESSON_IMAGES[lesson.id];
-    const questions = quizFor(lesson.id, lang);
+  {
+    const activeLesson = lesson;
+    const text = lessonText(activeLesson, lang);
+    const image = LESSON_IMAGES[activeLesson.id];
+    const questions = quizFor(activeLesson.id, lang);
     const pageCount = text.paragraphs.length + 1;
     const pageText = pageIndex < text.paragraphs.length ? text.paragraphs[pageIndex] : text.fact;
     const isFactPage = pageIndex === text.paragraphs.length;
@@ -306,9 +309,9 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
     const completeFinal = () => {
       setFinalSubmitted(true);
       setFinalScore(finalPct);
-      app.saveQuizScore(lesson.id, finalPct);
+      app.saveQuizScore(activeLesson.id, finalPct);
       if (finalPct >= 75) {
-        app.completeLesson(lesson.id, text.title);
+        app.completeLesson(activeLesson.id, text.title);
         setPhase('passed');
         app.notify(lang === 'fa' ? 'آفرین! این درس را با موفقیت گذراندی.' : 'Great work! Lesson completed.');
       } else {
@@ -339,10 +342,10 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
                 <span className="astro-kicker">{isFactPage ? (lang === 'fa' ? 'نکتهٔ تکمیلی' : 'A useful fact') : (lang === 'fa' ? `بخش ${num(pageIndex + 1, lang)}` : `Part ${pageIndex + 1}`)}</span>
                 <span className="tiny muted">{lang === 'fa' ? `صفحهٔ ${num(pageIndex + 1, lang)} از ${num(pageCount, lang)}` : `Page ${pageIndex + 1} of ${pageCount}`}</span>
               </div>
-              {image && <LessonImage key={lesson.id} image={image} lang={lang} />}
+              {image && <LessonImage key={activeLesson.id} image={image} lang={lang} />}
               <h2 className="astro-reading-title">{isFactPage ? (lang === 'fa' ? 'این را هم به خاطر بسپار' : 'Remember this') : text.title}</h2>
               <p className="astro-reading-text">{pageText}</p>
-              <p className="astro-teacher-note">{TEACHER_NOTES[lesson.id]?.[lang]?.[pageIndex] ?? (lang === 'fa' ? 'این نکته را با مثال‌های روزمره به مفهوم اصلی وصل کن و بعد به صفحهٔ بعد برو.' : 'Connect this idea to a real-world example before moving on.')}</p>
+              <p className="astro-teacher-note">{TEACHER_NOTES[activeLesson.id]?.[lang]?.[pageIndex] ?? (lang === 'fa' ? 'این نکته را با مثال‌های روزمره به مفهوم اصلی وصل کن و بعد به صفحهٔ بعد برو.' : 'Connect this idea to a real-world example before moving on.')}</p>
             </section>
             <div className="row">
               <button type="button" className="btn btn-ghost grow" disabled={pageIndex === 0} onClick={() => setPageIndex((v) => Math.max(0, v - 1))}>{lang === 'fa' ? 'صفحهٔ قبل' : 'Previous'}</button>
@@ -372,11 +375,11 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
               buttonLabel={lang === 'fa' ? 'ثبت آزمون' : 'Submit exam'}
               lang={lang}
               score={finalScore ?? undefined}
-              passing={finalScore !== null && finalScore >= 75}
-              resultLabel={finalScore === null ? undefined : finalScore >= 75 ? (lang === 'fa' ? 'قبول شدی! درس بعدی باز شد.' : 'Passed! The next lesson is unlocked.') : (lang === 'fa' ? 'قبول نشدی؛ ابتدا درس را دوباره بخوان.' : 'Not passed. Review the lesson before retrying.')}
+              passing={(finalScore ?? 0) >= 75}
+              resultLabel={finalScore === null ? undefined : (finalScore ?? 0) >= 75 ? (lang === 'fa' ? 'قبول شدی! درس بعدی باز شد.' : 'Passed! The next lesson is unlocked.') : (lang === 'fa' ? 'قبول نشدی؛ ابتدا درس را دوباره بخوان.' : 'Not passed. Review the lesson before retrying.')}
             />
-            {finalSubmitted && finalScore !== null && finalScore < 75 && <button type="button" className="btn btn-primary btn-block" onClick={() => { setPhase('reading'); setPageIndex(0); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'مرور دوبارهٔ درس' : 'Review lesson again'}</button>}
-            {finalSubmitted && finalScore !== null && finalScore >= 75 && <button type="button" className="btn btn-primary btn-block" onClick={backToCourse}>{lang === 'fa' ? 'بازگشت به مسیر یادگیری' : 'Back to learning path'}</button>}
+            {finalSubmitted && finalScore !== null && (finalScore ?? 0) < 75 && <button type="button" className="btn btn-primary btn-block" onClick={() => { setPhase('reading'); setPageIndex(0); setFinalAnswers({}); setFinalSubmitted(false); setFinalScore(null); }}>{lang === 'fa' ? 'مرور دوبارهٔ درس' : 'Review lesson again'}</button>}
+            {finalSubmitted && finalScore !== null && (finalScore ?? 0) >= 75 && <button type="button" className="btn btn-primary btn-block" onClick={backToCourse}>{lang === 'fa' ? 'بازگشت به مسیر یادگیری' : 'Back to learning path'}</button>}
           </>
         )}
 
