@@ -57,9 +57,12 @@ export async function signInWithEmail(email: string, password: string) {
   if (!session) throw new Error('Supabase did not return a valid session.');
   return session;
 }
+export const PASSWORD_RECOVERY_REDIRECT = 'com.volpesla.oryth://auth/callback';
+
 export async function sendPasswordReset(email: string) {
   const { url, publishableKey } = getSupabaseConfig();
-  const response = await fetch(`${url}/auth/v1/recover`, {
+  const redirect = encodeURIComponent(PASSWORD_RECOVERY_REDIRECT);
+  const response = await fetch(`${url}/auth/v1/recover?redirect_to=${redirect}`, {
     method: 'POST',
     headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
@@ -69,6 +72,23 @@ export async function sendPasswordReset(email: string) {
     throw new Error(String(result.msg || result.message || 'Could not send password recovery email.'));
   }
 }
+export async function updatePasswordWithRecoveryToken(accessToken: string, password: string): Promise<void> {
+  const { url, publishableKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      apikey: publishableKey,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok) {
+    throw new Error(String(result.msg || result.message || result.error_description || 'Could not update password.'));
+  }
+}
+
 export async function refreshSession(session: OrythSession): Promise<OrythSession> {
   const result = await request('token?grant_type=refresh_token', { refresh_token: session.refresh_token });
   const updated = asSession(result);
