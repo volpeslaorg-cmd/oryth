@@ -74,6 +74,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         ai: t('set.ai'),
         about: t('set.about'),
         account: lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup',
+        updates: 'Updates',
       } as Record<string, string>)[section] : t('set.title')} sub={section ? undefined : t('set.sub')} onBack={section ? () => setSection(null) : onBack} />
 
 {!section && (
@@ -86,7 +87,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
             ['account', 'cloud', lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup', lang === 'fa' ? 'ورود اختیاری و نگهداری پیشرفت در فضای ابری' : 'Optional sign-in and cloud backup'],
             ['ai', 'sparkles', t('set.ai'), lang === 'fa' ? 'تنظیمات همراه هوشمند' : 'Companion preferences'],
-            ['about', 'info', t('set.about'), lang === 'fa' ? 'نسخه و اطلاعات برنامه' : 'Version and app information'],
+            ['about', 'info', 'About', lang === 'fa' ? 'اطلاعات و ارتباط با ORYTH' : 'About ORYTH and ways to connect'],
           ] as [string, string, string, string][]).map(([id, icon, title, description]) => (
             <button type="button" className="settings-entry" key={id} onClick={() => setSection(id)}>
               <span className="settings-entry-icon"><Icon name={icon} size={19} /></span>
@@ -97,6 +98,15 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </div>
       )}
       {section === 'account' && <AccountSection lang={lang} />}
+
+      {section === 'updates' && (
+        <section className="card settings-card">
+          <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2></div>
+          <p className="tiny muted" style={{ lineHeight: 1.85 }}>{lang === 'fa' ? 'تغییرات و یادداشت‌های نسخه‌های ORYTH در این بخش نمایش داده خواهند شد.' : 'Release notes and changes for ORYTH will appear here.'}</p>
+          <span className="badge">{lang === 'fa' ? 'به‌زودی' : 'Coming soon'}</span>
+        </section>
+      )}
+
 
       {section === 'themes' && (
       <section className="card settings-card">
@@ -356,6 +366,23 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <p className="tiny muted" style={{ lineHeight: 1.85 }}>{t('set.about.text')}</p>
         <p className="tiny dim">{t('set.about.version', { v: APP_VERSION })}</p>
         <p className="tiny dim">{t('set.about.credits')}</p>
+        <div className="settings-list" style={{ marginTop: 16 }}>
+          <button type="button" className="settings-entry" onClick={() => go('reports')}>
+            <span className="settings-entry-icon"><Icon name="life-buoy" size={19} /></span>
+            <span className="grow settings-entry-copy"><strong>Report &amp; Support</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
+            <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
+          </button>
+          <button type="button" className="settings-entry" onClick={() => setSection('updates')}>
+            <span className="settings-entry-icon"><Icon name="refresh-cw" size={19} /></span>
+            <span className="grow settings-entry-copy"><strong>Updates</strong><small>{lang === 'fa' ? 'تغییرات و نسخه‌های جدید' : 'Release notes and new versions'}</small></span>
+            <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
+          </button>
+          <a className="settings-entry" href="https://t.me/VOLPESLADev" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+            <span className="settings-entry-icon"><Icon name="send" size={19} /></span>
+            <span className="grow settings-entry-copy"><strong>Our Channel</strong><small>{lang === 'fa' ? 'کانال رسمی توسعه‌دهنده' : 'Follow the official developer channel'}</small></span>
+            <Icon name="external-link" size={17} />
+          </a>
+        </div>
       </section>
       )}
 
