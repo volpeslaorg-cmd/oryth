@@ -109,9 +109,9 @@ async function callAccountFunction(body: Record<string, unknown>, accessToken?: 
 }
 
 /** Converts the current anonymous identity and transfers its cloud rows without replacing an existing backup. */
-export async function createOrythIdAccount(session: OrythSession, password: string): Promise<OrythCredentials> {
-  if (session.user.is_anonymous !== true && session.user.email) throw new Error('فقط حساب مهمان را می‌توان به ORYTH ID تبدیل کرد.');
-  const result = await callAccountFunction({ action: 'create', password }, session.access_token);
+export async function createOrythIdAccount(session: OrythSession | null, password: string): Promise<OrythCredentials> {
+  if (session && session.user.is_anonymous !== true && session.user.email) throw new Error('فقط حساب مهمان را می‌توان به ORYTH ID تبدیل کرد.');
+  const result = await callAccountFunction({ action: 'create', password }, session?.access_token);
   const orythId = String(result.oryth_id || '');
   const recoveryCode = String(result.recovery_code || '');
   if (!orythId || !recoveryCode) throw new Error('ORYTH account was created, but the recovery details were not returned. Keep the current device and contact support before signing out.');
