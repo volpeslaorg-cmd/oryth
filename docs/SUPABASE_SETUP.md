@@ -50,7 +50,7 @@ The client uses these tables:
 
 ## Not yet available
 
-- Password recovery is intentionally not exposed in the app until the Android deep-link return and secure new-password flow are implemented and tested.
+- Password recovery now sends a Supabase recovery email to `com.volpesla.oryth://auth/callback`; the Android build registers this deep link and the app accepts only recovery tokens delivered to that exact callback. The new-password request uses the short-lived recovery access token and does not persist it. This flow still requires a real-device email round-trip test before public release.
 - Google sign-in, phone/SMS sign-in, and automatic background sync are not implemented.
 - The separate `user_planets` identity row is not yet reconciled with an existing guest planet. The visible planet and its progression remain in `user_app_state.app_data.planet`; do not treat the separate row as the visible planet source.
 
