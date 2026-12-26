@@ -110,7 +110,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="cloud" size={17} color="var(--accent)" />{fa ? 'حساب و پشتیبان ابری' : 'Account & cloud backup'}</h2></div>
     {!session ? <>
       <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'بدون حساب هم می‌توانی از ORYTH استفاده کنی. با حساب گوگل وارد شو تا بتوانی پیشرفتت را به‌صورت دستی در فضای ابری ذخیره و بین دستگاه‌ها منتقل کنی.' : 'You can use ORYTH without an account. Sign in with Google to manually back up and transfer your progress between devices.'}</p>
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { setBusy(true); setMessage(fa ? 'در حال باز کردن ورود گوگل…' : 'Opening Google sign-in…'); startGoogleSignIn(); }}>
+      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { setBusy(true); setMessage(fa ? 'در حال باز کردن ورود گوگل…' : 'Opening Google sign-in…'); void startGoogleSignIn().catch((error) => { setBusy(false); setMessage(error instanceof Error ? error.message : 'Could not open Google sign-in.'); }); }}>
         <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, marginInlineEnd: 8, borderRadius: 5, background: '#fff', color: '#4285F4', fontWeight: 800 }}>G</span>
         {fa ? 'ورود با حساب گوگل' : 'Continue with Google'}
       </button>
