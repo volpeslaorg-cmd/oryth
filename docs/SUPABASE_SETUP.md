@@ -27,6 +27,12 @@ For local development, copy `.env.example` to `.env.local` and set the same two 
 
 The app currently supports optional email/password sign-up and sign-in. Guest mode remains available and does not require an account.
 
+In Authentication → URL Configuration, add this exact value to **Redirect URLs** (keep the Site URL as your normal project/site URL; do not use the custom scheme as the Site URL):
+
+`com.volpesla.oryth://auth/callback`
+
+This exact callback is used by Android password recovery. A mismatch prevents the recovery link from reopening ORYTH.
+
 ## Database migration
 
 Run the SQL in `supabase/migrations/202612260001_initial_schema.sql` once in the Supabase SQL Editor. A successful execution normally reports that the query completed; this migration creates the profile, app-state, and planet tables plus their RLS policies and the new-user trigger.
@@ -60,9 +66,10 @@ Test on a physical Android device:
 
 1. Guest use and offline persistence.
 2. Sign-up, email confirmation, and sign-in.
-3. First upload from a device with guest progress.
-4. Restore to a second device/account session without losing the source device's local data.
-5. Explicit cloud replacement and the stale-version conflict guard.
-6. Sign-out and sign-in again; confirm the local progress remains intact.
+3. Password recovery email opens the installed app through the exact callback above; set a new password and sign in again.
+4. First upload from a device with guest progress; verify the saved cloud snapshot is shown after upload.
+5. Restore to a second device/account session without losing the source device's local data.
+6. Explicit cloud replacement and the stale-version conflict guard.
+7. Sign-out and sign-in again; confirm the local progress remains intact and remote sign-out succeeds when online.
 
 Do not merge the backend branch into `main` or call the backend production-ready until these manual checks have passed.
