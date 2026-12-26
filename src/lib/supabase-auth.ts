@@ -48,6 +48,13 @@ function asSession(value: Record<string, any>): OrythSession | null {
   saveSession(session);
   return session;
 }
+/** Creates a Supabase anonymous user; Anonymous Sign-Ins must be enabled in the Supabase dashboard. */
+export async function startAnonymousCloudSignIn(): Promise<OrythSession> {
+  const result = await request('signup', {});
+  const session = asSession(result);
+  if (!session) throw new Error('Supabase did not return an anonymous session. Check that Anonymous Sign-Ins are enabled.');
+  return session;
+}
 export async function startGoogleSignIn(): Promise<void> {
   const { url } = getSupabaseConfig();
   const redirect = encodeURIComponent('com.volpesla.oryth://auth/callback');
