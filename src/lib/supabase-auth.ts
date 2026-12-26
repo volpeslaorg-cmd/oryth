@@ -47,6 +47,27 @@ function asSession(value: Record<string, any>): OrythSession | null {
   saveSession(session);
   return session;
 }
+export function startGoogleSignIn() {
+  const { url } = getSupabaseConfig();
+  const redirect = encodeURIComponent('com.volpesla.oryth://auth/callback');
+  window.location.assign(`${url}/auth/v1/authorize?provider=google&redirect_to=${redirect}&prompt=select_account`);
+}
+export async function completeGoogleSignIn(accessToken: string, refreshToken: string, expiresIn: number): Promise<OrythSession> {
+  const { url, publishableKey } = getSupabaseConfig();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    headers: { apikey: publishableKey, Authorization: `Bearer ${accessToken}` },
+  });
+  const user = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok || !user.id) throw new Error(String(user.message || user.msg || 'Google sign-in could not retrieve the account.'));
+  const session: OrythSession = {
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+    user: { id: String(user.id), email: user.email ? String(user.email) : undefined },
+  };
+  saveSession(session);
+  return session;
+}
 export async function signUpWithEmail(email: string, password: string) {
   const result = await request('signup', { email: email.trim().toLowerCase(), password });
   return { session: asSession(result), confirmationRequired: !result.access_token };
