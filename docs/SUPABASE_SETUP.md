@@ -9,67 +9,41 @@ Use the project origin only:
 Do not append `/rest/v1/` to `VITE_SUPABASE_URL`.
 
 The Android build expects these GitHub Actions repository variables:
+- `VITE_SUPABASE_URL`: the Supabase project origin.
+- `VITE_SUPABASE_ANON_KEY`: the project's publishable key (or legacy anon key).
 
-- `VITE_SUPABASE_URL`: `https://nyfkbsrgvqwhrdotanuy.supabase.co`
-- `VITE_SUPABASE_ANON_KEY`: the project's `sb_publishable_` key (or legacy anon key).
+Never use or expose a `sb_secret_` or `service_role` key in the app, source repository, GitHub Actions variables, or APK.
 
-A publishable/anon key is designed for client apps when Row Level Security (RLS) is enabled. Never use or expose a `sb_secret_` or `service_role` key in the app, source repository, GitHub Actions variables, or APK.
+## Enable Google sign-in
 
-For local development, copy `.env.example` to `.env.local` and set the same two variables. Do not commit `.env.local`.
+1. Open the ORYTH Supabase project.
+2. Go to Authentication → Sign In / Providers → Google and enable it.
+3. Create a Google OAuth client with application type **Web application** in Google Cloud Console.
+4. In Google Cloud Console, add the exact Supabase callback URL displayed in the Supabase Google provider setup as an authorized redirect URI. It normally resembles `https://<project-ref>.supabase.co/auth/v1/callback`.
+5. Copy the Google Client ID and Client Secret into the Google provider settings in Supabase and save.
+6. In Authentication → URL Configuration → Redirect URLs, make sure this exact Android callback is listed: `com.volpesla.oryth://auth/callback`.
+7. Keep Site URL as the normal website URL. Do not put the Android custom scheme in Site URL.
 
-## Supabase dashboard setup
+The Google Client Secret belongs only in the Supabase dashboard. Never add it to GitHub, app code, repository variables, or an APK.
 
-1. Open the Supabase project for ORYTH.
-2. In Authentication → Providers, make sure Email is enabled.
-3. Keep phone/SMS and third-party OAuth disabled unless they are deliberately implemented later.
-4. If email confirmation is enabled, users must confirm their address before they can sign in. Use a properly configured SMTP provider before public release; Supabase's default sender is rate-limited and intended for testing.
-5. In Project Settings / API, use the publishable key only for the client variable above.
-
-The app currently supports optional email/password sign-up and sign-in. Guest mode remains available and does not require an account.
-
-In Authentication → URL Configuration, add this exact value to **Redirect URLs** (keep the Site URL as your normal project/site URL; do not use the custom scheme as the Site URL):
-
-`com.volpesla.oryth://auth/callback`
-
-This exact callback is used by Android password recovery. A mismatch prevents the recovery link from reopening ORYTH.
+Detailed instructions: [GOOGLE_SIGN_IN_SETUP.md](./GOOGLE_SIGN_IN_SETUP.md).
 
 ## Database migration
 
-Run the SQL in `supabase/migrations/202612260001_initial_schema.sql` once in the Supabase SQL Editor. A successful execution normally reports that the query completed; this migration creates the profile, app-state, and planet tables plus their RLS policies and the new-user trigger.
+Run `supabase/migrations/202612260001_initial_schema.sql` once in the Supabase SQL Editor. It creates the profile, app-state, and planet tables plus their RLS policies and new-user trigger.
 
-The client uses these tables:
+## Account and cloud data
 
-- `user_profiles`: private profile metadata for the authenticated user.
-- `user_app_state`: one private JSON snapshot per user.
-- `user_planets`: a generated planet identity record. It is not yet the source of truth for the visible in-app planet.
-
-## How account and cloud data work
-
-- ORYTH remains local-first. Guest progress is stored on the device and remains usable offline.
-- Creating an account does not automatically upload or replace local or cloud data.
+- Guest mode remains available and does not require an account.
+- The account screen now offers Google sign-in instead of email/password forms.
+- Email/password UI and password-recovery UI have been removed from the app. Existing Supabase email/password users and their cloud records are not deleted.
+- Signing in does not automatically upload or replace local or cloud data.
 - After sign-in, use **Check cloud backup** in Settings.
-- If no cloud backup exists, **Upload this device data** creates the first backup (insert-only; it cannot overwrite an existing backup).
+- If no cloud backup exists, **Upload this device data** creates the first backup (insert-only).
 - If a backup exists, choose explicitly whether to restore the cloud copy onto this device or replace the cloud copy with this device's data.
-- A replacement is allowed only if the cloud snapshot is still the exact version you inspected. If it changed meanwhile, the operation stops and asks you to check again.
-- Sample/demo data is blocked from upload, and the AI provider API key is stripped from the cloud snapshot.
-- Cloud transfer is manual. Automatic background sync is not implemented.
-
-## Not yet available
-
-- Password recovery now sends a Supabase recovery email to `com.volpesla.oryth://auth/callback`; the Android build registers this deep link and the app accepts only recovery tokens delivered to that exact callback. The new-password request uses the short-lived recovery access token and does not persist it. This flow still requires a real-device email round-trip test before public release.
-- Google sign-in, phone/SMS sign-in, and automatic background sync are not implemented.
-- The separate `user_planets` identity row is not yet reconciled with an existing guest planet. The visible planet and its progression remain in `user_app_state.app_data.planet`; do not treat the separate row as the visible planet source.
+- Cloud transfer is manual; automatic background sync is not implemented.
+- Sample/demo data cannot be uploaded, and the AI provider API key is stripped from the cloud snapshot.
 
 ## Before public release
 
-Test on a physical Android device:
-
-1. Guest use and offline persistence.
-2. Sign-up, email confirmation, and sign-in.
-3. Password recovery email opens the installed app through the exact callback above; set a new password and sign in again.
-4. First upload from a device with guest progress; verify the saved cloud snapshot is shown after upload.
-5. Restore to a second device/account session without losing the source device's local data.
-6. Explicit cloud replacement and the stale-version conflict guard.
-7. Sign-out and sign-in again; confirm the local progress remains intact and remote sign-out succeeds when online.
-
-Do not merge the backend branch into `main` or call the backend production-ready until these manual checks have passed.
+Test Google sign-in on a physical Android device, including first install/cold-start callback, existing session refresh, sign-out, guest-to-cloud upload, restore, and guarded replacement. No APK has been built for the Google sign-in change yet.
