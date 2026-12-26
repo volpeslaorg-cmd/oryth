@@ -157,7 +157,7 @@ html.lang-en .page-title {
   letter-spacing: -0.035em;
 }
 
-@media (prefers-reduced-motion: reduce), :root[data-motion='reduced'] {
+@media (prefers-reduced-motion: reduce) {
   .home-icon-action.ai-action::before,
   .home-icon-action.ai-action svg {
     animation: none !important;
@@ -167,6 +167,17 @@ html.lang-en .page-title {
   .settings-action svg {
     transition: none !important;
   }
+}
+
+:root[data-motion='reduced'] .home-icon-action.ai-action::before,
+:root[data-motion='reduced'] .home-icon-action.ai-action svg {
+  animation: none !important;
+}
+
+:root[data-motion='reduced'] .nav-item,
+:root[data-motion='reduced'] .nav-item svg,
+:root[data-motion='reduced'] .settings-action svg {
+  transition: none !important;
 }
 
 .cal-day.activity-intensity-6 { background: color-mix(in srgb, var(--accent) 52%, transparent); }
