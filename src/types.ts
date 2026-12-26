@@ -79,6 +79,10 @@ export interface PlanetLog {
 
 export interface PlanetState {
   totalXp: number;
+  /** Stable per-planet procedural seed, synchronized with the account. */
+  seed: PlanetSeed;
+  /** User-placed build regions; never generated automatically. */
+  builds: BuildRegion[];
   /** منابع قابل خرج */
   resources: Resources;
   /** مجموع منابعی که تاکنون به دست آمده */
