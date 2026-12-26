@@ -25,3 +25,9 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: TypeScript validation (no app or APK build)
         run: npm run typecheck
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Validate Supabase Edge Function
+        run: deno check supabase/functions/oryth-account/index.ts
