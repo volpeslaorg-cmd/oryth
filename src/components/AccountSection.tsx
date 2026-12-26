@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state';
 import { isSupabaseConfigured } from '../lib/supabase-config';
-import { getFreshSession, readSession, sendPasswordReset, signInWithEmail, signOutLocal, signUpWithEmail, updatePasswordWithRecoveryToken, type OrythSession } from '../lib/supabase-auth';
+import { getFreshSession, readSession, revokeSession, sendPasswordReset, signInWithEmail, signOutLocal, signUpWithEmail, updatePasswordWithRecoveryToken, type OrythSession } from '../lib/supabase-auth';
 import { subscribeToPasswordRecovery, clearPendingPasswordRecovery } from '../lib/auth-deep-link';
 import { createCloudAppState, fetchCloudAppState, replaceCloudAppState } from '../lib/supabase-state';
 import Icon from '../components/Icon';
@@ -145,9 +145,24 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     setPendingCloud(null);
   };
 
-  const signOut = () => {
-    signOutLocal(); setSession(null); setCloudExists(null); setPendingCloud(null);
-    setMessage(fa ? 'از حساب خارج شدی. اطلاعات محلی این گوشی حفظ شده است.' : 'Signed out. Local data on this device has been kept.');
+  const signOut = async () => {
+    setBusy(true);
+    let remoteRevoked = true;
+    try {
+      if (session) await revokeSession(session);
+    } catch {
+      // Always clear the local session, even when the device is offline.
+      remoteRevoked = false;
+    } finally {
+      signOutLocal();
+      setSession(null);
+      setCloudExists(null);
+      setPendingCloud(null);
+      setBusy(false);
+      setMessage(remoteRevoked
+        ? (fa ? 'از حساب خارج شدی. اطلاعات محلی این گوشی حفظ شده است.' : 'Signed out. Local data on this device has been kept.')
+        : (fa ? 'از این گوشی خارج شدی و اطلاعات محلی حفظ شد؛ اما به‌دلیل قطعی اتصال، لغو نشست ابری تأیید نشد.' : 'Signed out on this device and kept local data, but remote session revocation could not be confirmed.'));
+    }
   };
 
   if (!isSupabaseConfigured) return <section className="card settings-card">
