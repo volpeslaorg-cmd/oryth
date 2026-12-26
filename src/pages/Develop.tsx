@@ -6,6 +6,7 @@ import { useApp } from '../state';
 import { useT } from '../lib/useT';
 import { num } from '../lib/date';
 import { hasResources } from '../lib/scoring';
+import { evolutionOf } from '../lib/game';
 import { BUILD_CATEGORIES, BUILD_ITEMS, buildCounts, buildItem, type BuildItemInfo } from '../lib/builds';
 import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
 
@@ -51,6 +52,11 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <div className="builds-summary-stats">
           <div><strong>{num(totalUnits, lang)}</strong><span>{fa ? 'سازه' : 'Builds'}</span></div>
           <div><strong>{num(regionCount, lang)}</strong><span>{fa ? 'منطقه' : 'Regions'}</span></div>
+        </div>
+        <div className="builds-wallet" aria-label={fa ? 'منابع فعلی' : 'Current resources'}>
+          {(['knowledge', 'life', 'energy', 'matter'] as const).map((resource) => (
+            <span key={resource}><ResourceIcon id={resource} size={13} /><strong>{num(planet.resources[resource], lang)}</strong></span>
+          ))}
         </div>
       </section>
 
@@ -128,7 +134,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         )}
         <div className={selected ? 'builds-planet-frame placing' : 'builds-planet-frame'}>
           <Planet
-            evolution={0}
+            evolution={evolutionOf(planet)}
             variant="explorer"
             quality={app.data.prefs.quality}
             motion={app.data.prefs.motion}
