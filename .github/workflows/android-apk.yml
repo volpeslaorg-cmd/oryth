@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - backend-foundation
     tags:
       - "android-*"
   workflow_dispatch:
@@ -55,10 +56,16 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
+      - name: Update lockfile for Capacitor App deep-link support
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install npm dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Build web assets
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Add Android project

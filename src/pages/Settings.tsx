@@ -8,6 +8,7 @@ import type { TKey } from '../lib/i18n';
 import { PageHeader, Toggle } from '../components/Common';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
+import AccountSection from '../components/AccountSection';
 
 const APP_VERSION = '2.1.0';
 
@@ -72,6 +73,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         categories: t('set.categories'),
         ai: t('set.ai'),
         about: t('set.about'),
+        account: lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup',
       } as Record<string, string>)[section] : t('set.title')} sub={section ? undefined : t('set.sub')} onBack={section ? () => setSection(null) : onBack} />
 
 {!section && (
@@ -82,6 +84,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             ['notifications', 'bell', t('set.notifications'), lang === 'fa' ? 'یادآوری‌ها و اعلان‌ها' : 'Reminders and alerts'],
             ['language', 'globe', t('set.language'), lang === 'fa' ? 'زبان و چینش برنامه' : 'App language and layout'],
             ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
+            ['account', 'cloud', lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup', lang === 'fa' ? 'ورود اختیاری و نگهداری پیشرفت در فضای ابری' : 'Optional sign-in and cloud backup'],
             ['ai', 'sparkles', t('set.ai'), lang === 'fa' ? 'تنظیمات همراه هوشمند' : 'Companion preferences'],
             ['about', 'info', t('set.about'), lang === 'fa' ? 'نسخه و اطلاعات برنامه' : 'Version and app information'],
           ] as [string, string, string, string][]).map(([id, icon, title, description]) => (
@@ -93,6 +96,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           ))}
         </div>
       )}
+      {section === 'account' && <AccountSection lang={lang} />}
+
       {section === 'themes' && (
       <section className="card settings-card">
         <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</h2></div>

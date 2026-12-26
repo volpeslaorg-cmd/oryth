@@ -5,3 +5,8 @@ dist-ssr
 .DS_Store
 npm-debug.log*
 /freebuff-sites-build/
+
+# Local environment files (keep the example template tracked)
+.env
+.env.*
+!.env.example
