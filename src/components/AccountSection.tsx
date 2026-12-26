@@ -21,17 +21,15 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   useEffect(() => {
     if (!session) return;
     let active = true;
-    const ensureFresh = async () => {
-      try {
-        if (session.expires_at && session.expires_at * 1000 < Date.now() + 60_000) {
-          const fresh = await refreshSession(session);
-          if (active) setSession(fresh);
-        }
-      } catch {
-        if (active) { signOutLocal(); setSession(null); }
+    void getFreshSession().then((fresh) => {
+      if (active && fresh) setSession(fresh);
+    }).catch(() => {
+      if (active) {
+        signOutLocal();
+        setSession(null);
+        setMessage(fa ? 'نشست ورود منقضی شده؛ دوباره وارد شو.' : 'Your session expired. Please sign in again.');
       }
-    };
-    void ensureFresh();
+    });
     return () => { active = false; };
   }, []);
 
