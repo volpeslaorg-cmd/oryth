@@ -94,12 +94,13 @@ Deno.serve(async (request) => {
   const action = body.action;
   if (action === "create") {
     const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    if (!bearer) return json(401, { error: "A guest session is required." });
-
-    const { data: authData, error: authError } = await admin.auth.getUser(bearer);
-    const guest = authData.user;
-    if (authError || !guest) return json(401, { error: "Guest session is invalid or expired." });
-    if (guest.is_anonymous !== true) return json(409, { error: "Only a guest account can be converted." });
+    let guest: { id: string; is_anonymous?: boolean } | null = null;
+    if (bearer) {
+      const { data: authData, error: authError } = await admin.auth.getUser(bearer);
+      guest = authData.user;
+      if (authError || !guest) return json(401, { error: "Guest session is invalid or expired." });
+      if (guest.is_anonymous !== true) return json(409, { error: "Only a guest account can be converted." });
+    }
 
     let password: string;
     try {
@@ -145,15 +146,17 @@ Deno.serve(async (request) => {
       });
       if (stored.error) throw stored.error;
 
-      const transferred = await admin.rpc("transfer_oryth_guest_data", {
-        p_guest_id: guest.id,
-        p_account_id: createdUserId,
-      });
-      if (transferred.error) throw transferred.error;
+      if (guest) {
+        const transferred = await admin.rpc("transfer_oryth_guest_data", {
+          p_guest_id: guest.id,
+          p_account_id: createdUserId,
+        });
+        if (transferred.error) throw transferred.error;
 
-      // The cloud data now belongs to the permanent account. If deleting the
-      // now-empty guest identity fails, the new account remains valid and safe.
-      await admin.auth.admin.deleteUser(guest.id).catch(() => undefined);
+        // The cloud data now belongs to the permanent account. If deleting the
+        // now-empty guest identity fails, the new account remains valid and safe.
+        await admin.auth.admin.deleteUser(guest.id).catch(() => undefined);
+      }
 
       return json(200, { oryth_id: accountId, recovery_code: recovery.code });
     } catch (error) {
