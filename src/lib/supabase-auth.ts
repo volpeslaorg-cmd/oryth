@@ -16,7 +16,7 @@ export interface OrythSession {
 export interface OrythCredentials {
   orythId: string;
   recoveryCode: string;
-  session: OrythSession;
+  session: OrythSession | null;
 }
 const SESSION_KEY = 'oryth:supabase-session:v1';
 
@@ -111,7 +111,8 @@ export async function createOrythIdAccount(session: OrythSession, password: stri
   const orythId = String(result.oryth_id || '');
   const recoveryCode = String(result.recovery_code || '');
   if (!orythId || !recoveryCode) throw new Error('ORYTH account was created, but the recovery details were not returned. Keep the current device and contact support before signing out.');
-  const signedIn = await signInWithOrythId(orythId, password);
+  let signedIn: OrythSession | null = null;
+  try { signedIn = await signInWithOrythId(orythId, password); } catch { /* Credentials are still returned so the user can sign in manually. */ }
   return { orythId, recoveryCode, session: signedIn };
 }
 
