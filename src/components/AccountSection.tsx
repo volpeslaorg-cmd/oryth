@@ -10,8 +10,6 @@ import {
   revokeSession,
   signInWithOrythId,
   signOutLocal,
-  startAnonymousCloudSignIn,
-  startGoogleSignIn,
   type OrythSession,
 } from '../lib/supabase-auth';
 import { subscribeToGoogleSignIn } from '../lib/auth-deep-link';
@@ -28,6 +26,7 @@ function hasLocalProgress(data: ReturnType<typeof useApp>['data']): boolean {
     data.personalMissions.length > 0 ||
     data.planet.totalXp > 0 ||
     data.planet.log.length > 0 ||
+    data.planet.builds.length > 0 ||
     Object.values(data.planet.dev).some((level) => level > 0);
 }
 
@@ -39,7 +38,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const [message, setMessage] = useState('');
   const [cloudExists, setCloudExists] = useState<boolean | null>(null);
   const [pendingCloud, setPendingCloud] = useState<CloudAppState | null>(null);
-  const [mode, setMode] = useState<'login' | 'recover'>('login');
+  const [mode, setMode] = useState<'login' | 'recover' | 'create'>('create');
   const [orythId, setOrythId] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -135,49 +134,52 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     setBusy(true); setMessage('');
     try {
       const current = await getFreshSession();
-      if (!current) throw new Error(fa ? 'ابتدا حساب مهمان ابری بساز.' : 'Create a cloud guest account first.');
-      const cloud = await fetchCloudAppState(current.user.id, current.access_token);
-      if (!cloud) {
-        await createCloudAppState(current.user.id, current.access_token, app.data);
-      } else if (JSON.stringify(cloud.app_data) !== JSON.stringify(app.data)) {
-        const replace = window.confirm(fa
-          ? 'یک نسخهٔ ابری قدیمی‌تر یا متفاوت پیدا شد. آیا نسخهٔ همین گوشی جایگزین آن شود؟ اگر «لغو» را بزنی، نسخهٔ ابری قبلی حفظ می‌شود و اطلاعات محلی هم روی این گوشی باقی می‌ماند.'
-          : 'A different cloud backup exists. Replace it with this device copy? Cancel keeps the existing cloud backup and leaves local data on this device.');
-        if (replace) {
-          await replaceCloudAppState(current.user.id, current.access_token, app.data, cloud.updated_at);
+      if (current && current.user.is_anonymous !== true) {
+        throw new Error(fa ? 'برای ساخت ORYTH ID ابتدا از حساب فعلی خارج شو.' : 'Sign out of the current account before creating a new ORYTH ID.');
+      }
+
+      if (current) {
+        const cloud = await fetchCloudAppState(current.user.id, current.access_token);
+        if (!cloud) {
+          await createCloudAppState(current.user.id, current.access_token, app.data);
+        } else if (JSON.stringify(cloud.app_data) !== JSON.stringify(app.data)) {
+          const replace = window.confirm(fa
+            ? 'یک نسخهٔ ابری متفاوت پیدا شد. آیا نسخهٔ همین گوشی جایگزین آن شود؟ اگر لغو کنی، نسخهٔ ابری قبلی حفظ می‌شود.'
+            : 'A different cloud backup exists. Replace it with this device copy? Cancel keeps the existing cloud backup.');
+          if (replace) await replaceCloudAppState(current.user.id, current.access_token, app.data, cloud.updated_at);
         }
       }
+
       const result = await createOrythIdAccount(current, createPassword);
       setIssuedRecoveryCode(result.recoveryCode);
       setOrythId(result.orythId);
       setCreatePassword('');
       setCreatePasswordConfirm('');
+
       if (result.session) {
         setSession(result.session);
-        setCloudExists(true);
-        setPendingCloud(await fetchCloudAppState(result.session.user.id, result.session.access_token));
-        setMessage(fa ? 'حساب ORYTH ID ساخته شد. شناسه و کد بازیابی را همین حالا در جای امن ذخیره کن.' : 'ORYTH ID created. Save your ID and recovery code somewhere safe now.');
+        const cloud = await fetchCloudAppState(result.session.user.id, result.session.access_token);
+        if (!cloud) {
+          await createCloudAppState(result.session.user.id, result.session.access_token, app.data);
+          setCloudExists(true);
+          setPendingCloud(await fetchCloudAppState(result.session.user.id, result.session.access_token));
+          setMessage(fa ? 'حساب ORYTH ID ساخته شد و اطلاعات این دستگاه ذخیره شد. شناسه و کد بازیابی را در جای امن نگه دار.' : 'ORYTH ID created and this device data was saved. Store your ID and recovery code safely.');
+        } else {
+          setCloudExists(true);
+          setPendingCloud(cloud);
+          setMessage(fa ? 'حساب ساخته شد. نسخهٔ ابری قبلی دست‌نخورده باقی ماند؛ قبل از همگام‌سازی آن را بررسی کن.' : 'Account created. The existing cloud backup was left untouched; review it before syncing.');
+        }
       } else {
         setSession(null);
         setMode('login');
         setPassword('');
-        setMessage(fa ? 'حساب ساخته شد، اما ورود خودکار انجام نشد. شناسه و رمز را برای ورود دستی وارد کن؛ کد بازیابی هم نمایش داده شده است.' : 'Account created, but automatic sign-in failed. Sign in manually with your new ID and password; the recovery code is shown below.');
+        setMessage(fa ? 'حساب ساخته شد، اما ورود خودکار انجام نشد. با شناسه و رمز جدید وارد شو؛ کد بازیابی را هم ذخیره کن.' : 'Account created, but automatic sign-in failed. Sign in with your new ID and password; save the recovery code too.');
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not create ORYTH ID.');
     } finally { setBusy(false); }
   };
 
-  const createGuest = async () => {
-    setBusy(true); setMessage(fa ? 'در حال ساخت حساب مهمان ابری…' : 'Creating a cloud guest account…');
-    try {
-      const next = await startAnonymousCloudSignIn();
-      setSession(next);
-      setMessage(fa ? 'حساب مهمان ابری ساخته شد. اطلاعاتت هنوز روی گوشی است؛ برای نگهداری بین دستگاه‌ها، ORYTH ID بساز.' : 'Cloud guest account created. Your data is still on this device; create an ORYTH ID to keep it across devices.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not create a cloud guest account.');
-    } finally { setBusy(false); }
-  };
 
   const inspectCloud = async () => {
     if (!session) return;
@@ -271,7 +273,18 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
 
     {!session && <>
       <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'با شناسه و رمز ORYTH از هر دستگاهی وارد شو؛ برای این حساب به جیمیل، شماره تلفن یا Google Cloud نیاز نیست.' : 'Sign in on any device with your ORYTH ID and password. No email, phone number, or Google Cloud is required.'}</p>
-      {mode === 'login' ? <>
+      {mode === 'create' ? <>
+        <div className="field">
+          <label className="field-label" htmlFor="oryth-create-password">{fa ? 'رمز عبور (حداقل ۱۰ نویسه)' : 'Password (at least 10 characters)'}</label>
+          <input id="oryth-create-password" className="input ltr" type="password" autoComplete="new-password" value={createPassword} onChange={(event) => setCreatePassword(event.target.value)} />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="oryth-create-password-confirm">{fa ? 'تکرار رمز عبور' : 'Confirm password'}</label>
+          <input id="oryth-create-password-confirm" className="input ltr" type="password" autoComplete="new-password" value={createPasswordConfirm} onChange={(event) => setCreatePasswordConfirm(event.target.value)} />
+        </div>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void createId()}>{fa ? 'ساخت حساب و ورود به ORYTH' : 'Create account & enter ORYTH'}</button>
+        <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('login')}>{fa ? 'قبلاً حساب دارم؛ ورود' : 'I already have an account'}</button>
+      </> : mode === 'login' ? <>
         <div className="field">
           <label className="field-label" htmlFor="oryth-login-id">{fa ? 'شناسه ORYTH' : 'ORYTH ID'}</label>
           <input id="oryth-login-id" className="input ltr" autoCapitalize="characters" autoComplete="username" value={orythId} placeholder="ORY-XXXX-XXXX-XXXX" onChange={(event) => setOrythId(event.target.value)} />
@@ -302,15 +315,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void recover()}>{fa ? 'بازیابی حساب' : 'Recover account'}</button>
         <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('login')}>{fa ? 'بازگشت به ورود' : 'Back to sign in'}</button>
       </>}
-      <div className="divider" />
-      <button type="button" className="btn" disabled={busy} onClick={() => void createGuest()}>{fa ? 'ادامه با حساب مهمان رایگان' : 'Continue as free guest'}</button>
-      <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => {
-        setBusy(true); setMessage(fa ? 'در حال باز کردن ورود گوگل…' : 'Opening Google sign-in…');
-        void startGoogleSignIn().catch((error) => { setBusy(false); setMessage(error instanceof Error ? error.message : 'Could not open Google sign-in.'); });
-      }}>
-        <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, marginInlineEnd: 8, borderRadius: 5, background: '#fff', color: '#4285F4', fontWeight: 800 }}>G</span>
-        {fa ? 'ورود با حساب گوگل' : 'Continue with Google'}
-      </button>
+      {mode !== 'create' && <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('create')}>{fa ? 'ساخت حساب ORYTH ID جدید' : 'Create a new ORYTH ID'}</button>}
     </>}
 
     {session && <>
