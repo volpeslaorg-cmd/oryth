@@ -11,12 +11,6 @@ on:
 permissions:
   contents: read
 
-# Share the Android workflow's concurrency group so this source-only run
-# supersedes any queued/in-flight APK build while the feature is being edited.
-concurrency:
-  group: android-debug-apk
-  cancel-in-progress: true
-
 jobs:
   typecheck:
     runs-on: ubuntu-latest
