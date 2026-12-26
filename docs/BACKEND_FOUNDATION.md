@@ -15,13 +15,13 @@ Supabase provides optional email/password authentication and a private cloud sna
 
 - Guest mode is the default; no sign-up is required.
 - Email/password sign-up and sign-in use Supabase Auth REST endpoints.
-- Sessions are stored locally and refreshed when close to expiry.
+- Sessions are stored locally and refreshed when close to expiry. Sign-out attempts to revoke the remote Supabase session before clearing the local session; if offline, the app still clears its local session.
 - Cloud backup and restore are user-initiated. The app offers explicit upload, restore, or replace choices rather than silently overwriting local or cloud data.
 - First upload is insert-only. It cannot replace an existing cloud backup.
 - Explicit replacement uses an `updated_at` compare-and-swap guard. If the cloud snapshot changed since it was inspected, the replacement is rejected.
 - The upload helper removes `ai.apiKey` and blocks sample/demo data.
 - Automatic background sync is not implemented.
-- Password recovery is not available in the Settings UI yet. A secure Android deep-link callback and new-password flow must be implemented and tested before enabling it.
+- Password recovery is implemented in Settings through a verified Android deep-link callback and a short-lived recovery access token. The physical-device email round-trip still needs testing.
 - Phone/SMS authentication and Google OAuth are not configured.
 
 ## Supabase setup
