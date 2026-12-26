@@ -251,7 +251,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     <p className="tiny muted">{fa ? 'تنظیمات اتصال Supabase در نسخهٔ برنامه موجود نیست.' : 'Supabase configuration is missing from this app build.'}</p>
   </section>;
 
-  const isGuest = !!session && session.user.is_anonymous === true;
+  const isGuest = !!session && (session.user.is_anonymous === true || !session.user.email);
   const isOrythId = !!session?.user.oryth_id;
 
   return <section className="card settings-card">
