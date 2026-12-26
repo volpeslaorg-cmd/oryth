@@ -1,90 +1,48 @@
 # ORYTH backend foundation
 
-## Current architecture
+## Architecture
 
-ORYTH is a React 19 + TypeScript + Vite application packaged for Android with Capacitor. Its current app state is held in one versioned `AppData` object and persisted to localStorage under `oryth:data:v2`. The existing loader also migrates v1 data without deleting the old key.
+ORYTH is a React + TypeScript + Vite app packaged for Android with Capacitor. The existing app remains local-first: its versioned `AppData` snapshot is stored in localStorage under `oryth:data:v2`. Guest use and offline features remain available without an account.
 
-## Backend strategy
+Supabase provides optional email/password authentication and a private cloud snapshot:
 
-Use Supabase (PostgreSQL + Supabase Auth) while retaining the current local-first state model.
+- `user_profiles`: private profile metadata keyed by the Supabase Auth user UUID.
+- `user_app_state`: one versioned `AppData` JSON snapshot per authenticated user.
+- `user_planets`: a generated persistent planet identity record.
+- Row Level Security restricts access to each authenticated user's own rows.
 
-- `user_profiles`: non-public profile metadata keyed by the Supabase Auth user UUID.
-- `user_app_state`: the complete versioned `AppData` JSON snapshot, one row per authenticated user.
-- `user_planets`: immutable randomly assigned planet identity (`planet_type` + `planet_seed`) and separately stored appearance/progression metadata.
-- Row Level Security ensures authenticated users can only read/write their own app-state row and read their own planet.
+## Account and backup behavior
 
-## Guest and account behavior
+- Guest mode is the default; no sign-up is required.
+- Email/password sign-up and sign-in use Supabase Auth REST endpoints.
+- Sessions are stored locally and refreshed when close to expiry.
+- Cloud backup and restore are user-initiated. The app offers explicit upload, restore, or replace choices rather than silently overwriting local or cloud data.
+- The upload helper removes `ai.apiKey` and blocks sample/demo data.
+- Automatic background sync is not implemented.
+- Password recovery is not available in the Settings UI yet. A secure Android deep-link callback and new-password flow must be implemented and tested before enabling it.
+- Phone/SMS authentication and Google OAuth are not configured.
 
-- Guest mode remains the default; no account is required to use the app.
-- Guest progress remains local on the device and the existing features continue to work offline.
-- Optional account creation/sign-in uses email and password; no phone number, SMS provider, or SIM balance is needed.
-- Auth sessions are stored locally and refreshed when nearing expiry.
-- After sign-in, the user explicitly checks for a cloud snapshot. If none exists, they may upload local progress. If one exists, the app offers explicit restore or replace actions; neither copy is silently overwritten.
-- The current cloud transfer helper removes `ai.apiKey` before upload and blocks sample/demo data.
-- Cloud transfer is currently user-initiated. Automatic background sync is not enabled yet.
+## Supabase setup
 
-## Supabase configuration
+The Android GitHub Actions workflow reads these repository variables:
 
-The Android workflow reads two GitHub Actions repository variables:
-
-- `VITE_SUPABASE_URL`: `https://<project-ref>.supabase.co` (without `/rest/v1/`).
+- `VITE_SUPABASE_URL`: project origin only, e.g. `https://<project-ref>.supabase.co`; do not append `/rest/v1/`.
 - `VITE_SUPABASE_ANON_KEY`: the Supabase publishable key (or legacy anon key).
 
-Never place a service-role or `sb_secret_` key in the app, repository, or APK. The publishable key is intended for client use with RLS enabled.
+A publishable key is intended for client-side use with RLS enabled. Never put a `sb_secret_` or `service_role` key in frontend code, GitHub, or an APK.
 
-Supabase Auth must have Email provider enabled. If email confirmation is enabled, users must confirm their email before the first sign-in. Configure a production SMTP provider in Supabase before public release; Supabase's default email sender is rate-limited and intended for testing.
+Enable the Email provider in Supabase Auth. If email confirmation is enabled, users must confirm their email before signing in. Configure a production SMTP provider before public release; the default Supabase sender is rate-limited and intended for testing.
 
-## Database migration
+Apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor before relying on the database tables.
 
-Apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor before using cloud snapshot or planet tables. The migration creates the profile and stable planet rows when an Auth user is created.
+## Planet identity boundary
 
-## Current implementation boundaries
+The visible planet and its progression currently live inside `user_app_state.app_data.planet`. The separate `user_planets` row is currently an independent generated identity record; it is not yet reconciled with the guest planet or used as the renderer's source of truth. Do not switch the visible planet to that row until a deliberate migration preserves existing planet progress.
 
-- Email/password sign-up, sign-in, password recovery, local session persistence and explicit cloud transfer controls are implemented in the app account settings.
-- Existing guest use and local storage are not gated by authentication.
-- Cloud transfer is manual and conflict-aware; it is not automatic continuous sync.
-- AI provider API keys remain device-local and are never uploaded.
-- Phone/SMS auth and Google OAuth are not configured.
+## Verification status — 2026-12-26
 
-
-## Current architecture
-
-ORYTH is a React 19 + TypeScript + Vite application packaged for Android with Capacitor. Its current app state is held in one versioned `AppData` object and persisted to localStorage under `oryth:data:v2`. The existing loader also migrates v1 data without deleting the old key.
-
-## Backend strategy
-
-Use Supabase (PostgreSQL + Supabase Auth) while retaining the current local-first state model during the first migration stage.
-
-- `user_profiles`: non-public profile metadata keyed by the Supabase Auth user UUID.
-- `user_app_state`: the complete versioned `AppData` JSON snapshot, one row per authenticated user. This avoids rewriting every feature at once and supports a safe initial migration.
-- `user_planets`: immutable randomly assigned planet identity (`planet_type` + `planet_seed`) and separately stored appearance/progression metadata.
-- Row Level Security ensures authenticated users can only read/write their own app-state row and read their own planet. Planet identity is created by a trusted database trigger and cannot be changed by normal client policies.
-
-The app must continue to work offline. The local snapshot remains the immediate cache; authenticated cloud sync is added as a separate layer with explicit conflict handling. Do not replace local storage with network-only reads. The first client-side sync helpers are in `src/lib/supabase-state.ts`; they require a verified access token and user UUID from the future auth layer and are not yet called by the app UI.
-
-## Migration order
-
-1. Create a Supabase project and apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor.
-2. Configure the Supabase project URL and publishable/anon key as public client build variables (for Vite, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`). These are intended for client use; never put a service-role key in the app, repository, or APK.
-3. Add Supabase client configuration and phone OTP sign-in. SMS delivery requires enabling Phone auth and configuring a supported SMS provider/template in Supabase Auth.
-4. Add authenticated cloud snapshot sync. On first sign-in, offer to upload the current local snapshot if no cloud snapshot exists; never silently overwrite either side. When a cloud snapshot exists, compare timestamps and ask/resolve safely before choosing a source.
-5. Read the user's existing planet row and use its stable type/seed to drive the planet renderer. Never randomize again on later sign-ins.
-6. Add support/report records and admin access separately, with stricter policies and no public exposure of phone numbers.
-
-## Important implementation constraints
-
-- Do not store phone numbers in public profile fields. Supabase Auth owns the verified phone identity.
-- Do not ship a service-role key in frontend code or GitHub Actions build artifacts.
-- Keep existing local data, sample data behavior, import/export, and offline operation intact.
-- Treat AI provider keys already stored in local preferences as device-local secrets; do not upload them in the AppData snapshot. The current snapshot helper explicitly blanks `ai.apiKey` before upload and rejects sample/demo data.
-- Database migrations must be applied explicitly in the Supabase project before client code relies on the tables.
-
-
-## Verification status (2026-12-26)
-
-- Email/password sign-up and password sign-in are implemented through Supabase Auth REST endpoints.
-- The persisted session is refreshed before cloud backup operations when it is close to expiry. A refresh failure clears the invalid local session.
-- Password-recovery email delivery is **not exposed in the Settings UI yet**. The app does not yet have a verified Android deep-link/callback flow to receive the recovery token and securely set a new password. Do not configure or advertise password recovery as complete until that flow is implemented and tested on a real Android device.
-- The app currently keeps planet progression inside the user_app_state.app_data.planet snapshot. The separate user_planets row is currently an independent generated identity record; do not treat it as the source of the visible planet appearance/progression until a deliberate reconciliation/migration is implemented.
-- The last known successful APK workflow run predates the latest session-refresh commits. A new successful build for the current branch head has not yet been verified.
-- Do not merge this draft PR until the latest branch build, email confirmation, guest-to-cloud transfer, restore/replace behavior, and Android email callback requirements have been tested.
+- The latest Android debug APK workflow for branch `backend-foundation` succeeded.
+- Workflow run: [Build ORYTH APK](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883010715).
+- The workflow uploaded the `ORYTH-debug-apk` artifact. It did not publish a GitHub Release because this run was on the feature branch.
+- CI success confirms the configured web build and Android debug APK packaging completed. It does not replace testing sign-up, email confirmation, guest-to-cloud transfer, restore/replace, or the app on a physical Android device.
+- The draft pull request remains unmerged. Do not merge until those manual checks are completed.
