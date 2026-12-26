@@ -2695,3 +2695,8 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   .build-category-card,.build-item-card { transition: none; }
 }
+
+
+.builds-wallet { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.builds-wallet > span { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 7px 4px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.025); }
+.builds-wallet strong { font-size: 10px; font-variant-numeric: tabular-nums; }
