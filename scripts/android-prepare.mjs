@@ -2,8 +2,28 @@
 // - keeps INTERNET permission because optional Supabase accounts/cloud backup need network access
 // - dark window background behind the WebView
 // - dark adaptive icon background
+// - Android versionCode/versionName aligned with src/lib/app-version.ts
 // Usage: node scripts/android-prepare.mjs
 import fs from 'node:fs';
+
+const versionSource = fs.readFileSync('src/lib/app-version.ts', 'utf8');
+const versionMatch = versionSource.match(/APP_VERSION\\s*=\\s*['"]([0-9]+)\\.([0-9]+)\\.([0-9]+)['"]/);
+if (!versionMatch) throw new Error('Could not read a semantic APP_VERSION from src/lib/app-version.ts.');
+const [, majorText, minorText, patchText] = versionMatch;
+const versionName = `${majorText}.${minorText}.${patchText}`;
+const versionCode = Number(majorText) * 10000 + Number(minorText) * 100 + Number(patchText);
+if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) {
+  throw new Error('APP_VERSION produces an invalid Android versionCode.');
+}
+
+const gradlePath = 'android/app/build.gradle';
+let gradle = fs.readFileSync(gradlePath, 'utf8');
+if (!/versionCode\\s*=?\\s*\\d+/.test(gradle) || !/versionName\\s*=?\\s*["'][^"']+["']/.test(gradle)) {
+  throw new Error('Could not locate Android versionCode/versionName in android/app/build.gradle.');
+}
+gradle = gradle.replace(/versionCode\\s*=?\\s*\\d+/, `versionCode ${versionCode}`);
+gradle = gradle.replace(/versionName\\s*=?\\s*["'][^"']+["']/, `versionName "${versionName}"`);
+fs.writeFileSync(gradlePath, gradle);
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
 let manifest = fs.readFileSync(manifestPath, 'utf8');
@@ -42,4 +62,4 @@ if (fs.existsSync(bgPath)) {
   fs.writeFileSync(bgPath, fs.readFileSync(bgPath, 'utf8').replace(/#FFFFFF/gi, '#070b18'));
 }
 
-console.log('android project patched (INTERNET permission retained for Supabase)');
+console.log(`android project patched (version ${versionName}, code ${versionCode}; INTERNET permission retained for Supabase)`);
