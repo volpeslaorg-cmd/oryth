@@ -76,3 +76,16 @@ export async function refreshSession(session: OrythSession): Promise<OrythSessio
   return updated;
 }
 export function signOutLocal() { saveSession(null); }
+
+/** Returns a refreshed persisted session when it is close to expiry. */
+export async function getFreshSession(): Promise<OrythSession | null> {
+  const current = readSession();
+  if (!current) return null;
+  if (!current.expires_at || current.expires_at * 1000 > Date.now() + 60_000) return current;
+  try {
+    return await refreshSession(current);
+  } catch (error) {
+    signOutLocal();
+    throw error;
+  }
+}
