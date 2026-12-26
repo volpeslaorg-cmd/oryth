@@ -43,8 +43,9 @@ The visible planet and its progression currently live inside `user_app_state.app
 
 ## Verification status — 2026-12-26
 
-- Latest backend branch commit before this verification note: `02d4b480f258afa54d1499c4a72c86cbb4a7a443`.
-- Android workflow run [51983612009](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009) completed successfully for that commit. The `build-apk` job completed all steps, including web build, Android packaging, and APK artifact upload.
-- The current APK artifact is [ORYTH-debug-apk](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009/artifacts/17924734678). It expires on 2027-03-26.
+- Latest code change: `2589e74668a63d55f0a8099455b23b9e4b0d8f7f`. Latest branch documentation change: `b89f6be3c7f6e357fcc70a8edd947cb1467e4e8a`.
+- Android workflow run [51983612009](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009) completed successfully for code commit `02d4b480f258afa54d1499c4a72c86cbb4a7a443). The `build-apk` job completed the web build, Android packaging, and APK artifact upload.
+- Artifact [ORYTH-debug-apk](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009/artifacts/17924734678) is available until 2027-03-26. It predates the subsequent cloud-upload UI fix, so use a newer successful build for final installation testing.
+- Workflow run [51984074252](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51984074252) was queued for the subsequent code/docs commits when this note was prepared. Do not treat those later commits as build-verified until their run succeeds.
 - CI success confirms compilation and debug APK packaging. It does not prove that Supabase's live schema/settings or email delivery work, nor does it replace testing on a physical Android device.
 - The draft pull request remains unmerged and `main` is unchanged. Do not merge until the live Supabase setup and physical-device checks below have passed.
