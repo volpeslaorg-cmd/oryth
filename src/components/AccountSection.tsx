@@ -352,6 +352,11 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {app.data.sampleActive && <p className="tiny dim">{fa ? 'برای جلوگیری از انتقال دادهٔ نمایشی، ابتدا از حالت نمونه خارج شو.' : 'Sample/demo data cannot be uploaded. Exit sample mode first.'}</p>}
       <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void signOut()}>{fa ? 'خروج از حساب' : 'Sign out'}</button>
     </>}
+    {!session && issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
+      <strong>{fa ? 'کد بازیابی جدید — همین حالا ذخیره‌اش کن' : 'New recovery code — save it now'}</strong>
+      <code className="ltr" style={{ display: 'block', overflowWrap: 'anywhere', marginTop: 8 }}>{issuedRecoveryCode}</code>
+      <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد.' : 'Recovery code copied.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
+    </div>}
     {message && <p className="tiny" role="status" style={{ lineHeight: 1.8, overflowWrap: 'anywhere' }}>{message}</p>}
   </section>;
 }
