@@ -147,13 +147,21 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         }
       }
       const result = await createOrythIdAccount(current, createPassword);
-      setSession(result.session);
       setIssuedRecoveryCode(result.recoveryCode);
+      setOrythId(result.orythId);
       setCreatePassword('');
       setCreatePasswordConfirm('');
-      setCloudExists(true);
-      setPendingCloud(await fetchCloudAppState(result.session.user.id, result.session.access_token));
-      setMessage(fa ? 'حساب ORYTH ID ساخته شد. شناسه و کد بازیابی را همین حالا در جای امن ذخیره کن.' : 'ORYTH ID created. Save your ID and recovery code somewhere safe now.');
+      if (result.session) {
+        setSession(result.session);
+        setCloudExists(true);
+        setPendingCloud(await fetchCloudAppState(result.session.user.id, result.session.access_token));
+        setMessage(fa ? 'حساب ORYTH ID ساخته شد. شناسه و کد بازیابی را همین حالا در جای امن ذخیره کن.' : 'ORYTH ID created. Save your ID and recovery code somewhere safe now.');
+      } else {
+        setSession(null);
+        setMode('login');
+        setPassword('');
+        setMessage(fa ? 'حساب ساخته شد، اما ورود خودکار انجام نشد. شناسه و رمز را برای ورود دستی وارد کن؛ کد بازیابی هم نمایش داده شده است.' : 'Account created, but automatic sign-in failed. Sign in manually with your new ID and password; the recovery code is shown below.');
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not create ORYTH ID.');
     } finally { setBusy(false); }
