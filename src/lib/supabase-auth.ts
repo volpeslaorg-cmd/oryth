@@ -21,9 +21,12 @@ export interface OrythCredentials {
 const SESSION_KEY = 'oryth:supabase-session:v1';
 
 function saveSession(session: OrythSession | null) {
+  const previousUserId = readSession()?.user.id ?? null;
   if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   else localStorage.removeItem(SESSION_KEY);
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('oryth:auth-changed'));
+  if (previousUserId !== (session?.user.id ?? null) && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('oryth:auth-changed'));
+  }
 }
 export function readSession(): OrythSession | null {
   try {
