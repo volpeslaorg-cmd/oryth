@@ -193,6 +193,60 @@ function sanitizeActivity(raw: unknown): Activity | null {
   };
 }
 
+function sanitizePlanetSeed(raw: unknown): PlanetSeed {
+  if (Array.isArray(raw) && raw.length === 3 && raw.every((v) => isNum(v))) {
+    const values = raw.map((v) => Math.max(-10000, Math.min(10000, v))) as PlanetSeed;
+    if (Math.hypot(...values) > 0.001) return values;
+  }
+  // Preserve the procedural seed used by older installations before it moved
+  // into the synchronized planet record.
+  try {
+    const legacy = localStorage.getItem('oryth-planet-seed-v1');
+    if (legacy) {
+      const parsed: unknown = JSON.parse(legacy);
+      if (Array.isArray(parsed) && parsed.length === 3 && parsed.every((v) => isNum(v)) && Math.hypot(...parsed) > 0.001) {
+        return parsed as PlanetSeed;
+      }
+    }
+  } catch { /* use a new stable seed below */ }
+  return makePlanetSeed();
+}
+
+function sanitizeBuildRegions(raw: unknown): BuildRegion[] {
+  if (!Array.isArray(raw)) return [];
+  const allowedCategories: BuildCategoryId[] = ['plants', 'infrastructure', 'science', 'exploration'];
+  const allowedItems: BuildItemId[] = [
+    'grove', 'orchard', 'wetland', 'settlement', 'solar-grid', 'city-district',
+    'laboratory', 'observatory', 'research-campus', 'outpost', 'rover-base', 'orbital-relay',
+  ];
+  return raw
+    .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
+    .map((entry): BuildRegion | null => {
+      const category = entry.category as BuildCategoryId;
+      const itemId = entry.itemId as BuildItemId;
+      const positionRaw = entry.position;
+      if (!allowedCategories.includes(category) || !allowedItems.includes(itemId)) return null;
+      if (!Array.isArray(positionRaw) || positionRaw.length !== 3 || !positionRaw.every((v) => isNum(v))) return null;
+      const vector = positionRaw.map((v) => Math.max(-1, Math.min(1, v))) as PlanetSeed;
+      const length = Math.hypot(...vector);
+      if (length < 0.001) return null;
+      const position = vector.map((v) => v / length) as PlanetSeed;
+      const units = Math.max(1, Math.min(100, toInt(entry.units, 1)));
+      return {
+        id: str(entry.id, 80) || `region-${Math.random().toString(36).slice(2, 10)}`,
+        category,
+        itemId,
+        position,
+        units,
+        radius: Math.max(0.035, Math.min(0.2, isNum(entry.radius) ? entry.radius : 0.045 + (units - 1) * 0.004)),
+        createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : new Date().toISOString(),
+        updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : new Date().toISOString(),
+      };
+    })
+    .filter((region): region is BuildRegion => region !== null)
+    .slice(0, 300);
+}
+
 function sanitizePlanet(raw: unknown): PlanetState {
   if (!raw || typeof raw !== 'object') return emptyPlanet();
   const r = raw as Record<string, unknown>;
