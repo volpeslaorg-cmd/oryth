@@ -14,7 +14,7 @@ const MANIFEST_URL =
   'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/main/public/update.json';
 
 export function compareVersions(left: string, right: string): number {
-  const parse = (value: string) => value.split(/[.+-]/, 1)[0].split('.').map((part) => {
+  const parse = (value: string) => value.split(/[+-]/, 1)[0].split('.').map((part) => {
     const number = Number.parseInt(part, 10);
     return Number.isFinite(number) ? number : 0;
   });
