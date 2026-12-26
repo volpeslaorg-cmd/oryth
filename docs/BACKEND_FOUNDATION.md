@@ -43,8 +43,8 @@ The visible planet and its progression currently live inside `user_app_state.app
 
 ## Verification status — 2026-12-26
 
-- The latest backend branch commit is `f13ed9b7ab52afbf92941a53b04792b489f46720`.
-- The last confirmed successful Android APK workflow is [51884368883](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51884368883), for commit `54b9b38033b13492bf36a8e97b6b1325aa8b859a`. It predates the latest password-recovery validation and remote sign-out changes, so its APK does not contain those latest fixes.
-- A workflow run for the latest commit has not yet been confirmed. Do not treat the latest source changes as build-verified until a new Actions run succeeds.
-- CI success confirms the configured web build and Android debug APK packaging completed. It does not replace testing sign-up, email confirmation, password recovery, guest-to-cloud transfer, restore/replace, remote sign-out, or the app on a physical Android device.
-- The draft pull request remains unmerged and `main` is unchanged. Do not merge until a current build and the manual checks below have passed.
+- Latest backend branch commit before this verification note: `02d4b480f258afa54d1499c4a72c86cbb4a7a443`.
+- Android workflow run [51983612009](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009) completed successfully for that commit. The `build-apk` job completed all steps, including web build, Android packaging, and APK artifact upload.
+- The current APK artifact is [ORYTH-debug-apk](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51983612009/artifacts/17924734678). It expires on 2027-03-26.
+- CI success confirms compilation and debug APK packaging. It does not prove that Supabase's live schema/settings or email delivery work, nor does it replace testing on a physical Android device.
+- The draft pull request remains unmerged and `main` is unchanged. Do not merge until the live Supabase setup and physical-device checks below have passed.
