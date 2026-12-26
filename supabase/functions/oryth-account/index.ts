@@ -107,6 +107,26 @@ function json(status: number, body: Record<string, unknown>) {
   });
 }
 
+async function enforceRateLimit(request: Request, action: "create" | "recover"): Promise<"allowed" | "limited" | "unavailable"> {
+  const ip = request.headers.get("cf-connecting-ip")?.trim()
+    || request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!ip) return "unavailable";
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip));
+  const keyHash = toHex(new Uint8Array(digest));
+  const { data, error } = await admin.rpc("consume_oryth_rate_limit", {
+    p_key_hash: keyHash,
+    p_action: action,
+    p_limit: action === "create" ? 5 : 8,
+    p_window_seconds: action === "create" ? 900 : 1800,
+  });
+  if (error || typeof data !== "boolean") {
+    console.error("ORYTH rate-limit check failed:", error);
+    return "unavailable";
+  }
+  return data ? "allowed" : "limited";
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
@@ -121,6 +141,10 @@ Deno.serve(async (request) => {
 
   const action = body.action;
   if (action === "create") {
+    const limit = await enforceRateLimit(request, "create");
+    if (limit === "limited") return json(429, { error: "تعداد درخواست‌های ساخت حساب زیاد است. ۱۵ دقیقه دیگر دوباره تلاش کن." });
+    if (limit === "unavailable") return json(503, { error: "سرویس محافظت از ثبت‌نام موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
+
     try {
       if (!await allowRequest(request, "create")) {
         return json(429, { error: "Too many account creation attempts. Please try again later." });
@@ -202,6 +226,10 @@ Deno.serve(async (request) => {
   }
 
   if (action === "recover") {
+    const limit = await enforceRateLimit(request, "recover");
+    if (limit === "limited") return json(429, { error: "تعداد درخواست‌های بازیابی زیاد است. ۳۰ دقیقه دیگر دوباره تلاش کن." });
+    if (limit === "unavailable") return json(503, { error: "سرویس محافظت از بازیابی موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
+
     try {
       if (!await allowRequest(request, "recover")) {
         return json(429, { error: "Too many recovery attempts. Please try again later." });
