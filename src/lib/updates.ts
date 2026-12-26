@@ -11,7 +11,7 @@ export interface OrythUpdateManifest {
 }
 
 const MANIFEST_URL =
-  'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/main/public/update.json';
+  'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/backend-foundation/public/update.json';
 
 export function compareVersions(left: string, right: string): number {
   const parse = (value: string) => value.split(/[+-]/, 1)[0].split('.').map((part) => {
@@ -38,7 +38,7 @@ export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
   if (
     data.app !== 'ORYTH' ||
     typeof data.latestVersion !== 'string' ||
-    !/^\\d+\\.\\d+\\.\\d+/.test(data.latestVersion) ||
+    !/^\d+\.\d+\.\d+/.test(data.latestVersion) ||
     data.store !== 'myket'
   ) {
     throw new Error('The update information is invalid.');
