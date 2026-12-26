@@ -54,7 +54,7 @@ export default function Home({ go, onAddActivity }: HomeProps) {
           variant="home"
           quality={app.data.prefs.quality}
           motion={app.data.prefs.motion}
-          dev={planet.dev}
+          builds={planet.builds}\n          seed={planet.seed}
         />
         <div className="planet-hero-caption">
           <span className="planet-name">{t('home.planet')}</span>
