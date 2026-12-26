@@ -1,6 +1,10 @@
 import type {
   Activity,
   AppData,
+  BuildRegion,
+  BuildCategoryId,
+  BuildItemId,
+  PlanetSeed,
   AiSettings,
   BranchId,
   Category,
@@ -54,9 +58,15 @@ export function defaultPrefs(): Prefs {
   return { ...DEFAULT_PREFS, notifications: { ...DEFAULT_PREFS.notifications } };
 }
 
+function makePlanetSeed(): PlanetSeed {
+  return [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+}
+
 export function emptyPlanet(): PlanetState {
   return {
     totalXp: 0,
+    seed: makePlanetSeed(),
+    builds: [],
     resources: { ...ZERO_RESOURCES },
     earned: { ...ZERO_RESOURCES },
     dev: { nature: 0, science: 0, infrastructure: 0, exploration: 0 },
@@ -310,6 +320,8 @@ function sanitizePlanet(raw: unknown): PlanetState {
   };
   return {
     totalXp: Math.max(0, toInt(r.totalXp) - invalidPlanetXp),
+    seed: sanitizePlanetSeed(r.seed),
+    builds: sanitizeBuildRegions(r.builds),
     resources,
     earned,
     dev,
