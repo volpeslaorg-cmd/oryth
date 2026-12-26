@@ -43,7 +43,8 @@ The visible planet and its progression currently live inside `user_app_state.app
 
 ## Verification status — 2026-12-26
 
-- Android workflow run [51883729371](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883729371) was triggered for commit `e76e13f556a3575306d5296b4ab257129db9ff29` on branch `backend-foundation`; its last checked state was still in progress.
-- Earlier successful run [51883010715](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883010715) uploaded an `ORYTH-debug-apk` artifact for an older code commit. That APK is not the latest version.
-- CI success confirms the configured web build and Android debug APK packaging completed. It does not replace testing sign-up, email confirmation, guest-to-cloud transfer, restore/replace, or the app on a physical Android device.
-- The draft pull request remains unmerged. Do not merge until the current build and manual checks have passed.
+- The latest backend branch commit is `f13ed9b7ab52afbf92941a53b04792b489f46720`.
+- The last confirmed successful Android APK workflow is [51884368883](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51884368883), for commit `54b9b38033b13492bf36a8e97b6b1325aa8b859a`. It predates the latest password-recovery validation and remote sign-out changes, so its APK does not contain those latest fixes.
+- A workflow run for the latest commit has not yet been confirmed. Do not treat the latest source changes as build-verified until a new Actions run succeeds.
+- CI success confirms the configured web build and Android debug APK packaging completed. It does not replace testing sign-up, email confirmation, password recovery, guest-to-cloud transfer, restore/replace, remote sign-out, or the app on a physical Android device.
+- The draft pull request remains unmerged and `main` is unchanged. Do not merge until a current build and the manual checks below have passed.
