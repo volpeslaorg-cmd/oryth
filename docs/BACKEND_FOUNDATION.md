@@ -78,3 +78,13 @@ The app must continue to work offline. The local snapshot remains the immediate 
 - Keep existing local data, sample data behavior, import/export, and offline operation intact.
 - Treat AI provider keys already stored in local preferences as device-local secrets; do not upload them in the AppData snapshot. The current snapshot helper explicitly blanks `ai.apiKey` before upload and rejects sample/demo data.
 - Database migrations must be applied explicitly in the Supabase project before client code relies on the tables.
+
+
+## Verification status (2026-12-26)
+
+- Email/password sign-up and password sign-in are implemented through Supabase Auth REST endpoints.
+- The persisted session is refreshed before cloud backup operations when it is close to expiry. A refresh failure clears the invalid local session.
+- Password-recovery email delivery is **not exposed in the Settings UI yet**. The app does not yet have a verified Android deep-link/callback flow to receive the recovery token and securely set a new password. Do not configure or advertise password recovery as complete until that flow is implemented and tested on a real Android device.
+- The app currently keeps planet progression inside the user_app_state.app_data.planet snapshot. The separate user_planets row is currently an independent generated identity record; do not treat it as the source of the visible planet appearance/progression until a deliberate reconciliation/migration is implemented.
+- The last known successful APK workflow run predates the latest session-refresh commits. A new successful build for the current branch head has not yet been verified.
+- Do not merge this draft PR until the latest branch build, email confirmation, guest-to-cloud transfer, restore/replace behavior, and Android email callback requirements have been tested.
