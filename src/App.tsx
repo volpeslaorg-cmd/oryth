@@ -48,7 +48,7 @@ function hasProgress(data: AppData): boolean {
     data.personalMissions.length > 0 ||
     data.planet.totalXp > 0 ||
     data.planet.log.length > 0 ||
-    Object.values(data.planet.dev).some((level) => level > 0);
+    Object.values(data.planet.dev).some((level) => level > 0) ||\n    data.planet.builds.length > 0;
 }
 
 function sameCloudSnapshot(local: AppData, cloud: AppData): boolean {
