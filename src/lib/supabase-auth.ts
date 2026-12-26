@@ -1,4 +1,5 @@
 import { getSupabaseConfig } from './supabase-config';
+import { Browser } from '@capacitor/browser';
 
 export interface OrythAuthUser { id: string; email?: string }
 export interface OrythSession {
@@ -47,10 +48,10 @@ function asSession(value: Record<string, any>): OrythSession | null {
   saveSession(session);
   return session;
 }
-export function startGoogleSignIn() {
+export async function startGoogleSignIn(): Promise<void> {
   const { url } = getSupabaseConfig();
   const redirect = encodeURIComponent('com.volpesla.oryth://auth/callback');
-  window.location.assign(`${url}/auth/v1/authorize?provider=google&redirect_to=${redirect}&prompt=select_account`);
+  await Browser.open({ url: `${url}/auth/v1/authorize?provider=google&redirect_to=${redirect}&prompt=select_account` });
 }
 export async function completeGoogleSignIn(accessToken: string, refreshToken: string, expiresIn: number): Promise<OrythSession> {
   const { url, publishableKey } = getSupabaseConfig();
