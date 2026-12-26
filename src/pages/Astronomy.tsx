@@ -267,6 +267,20 @@ export default function Astronomy({ onBack }: { onBack: () => void }) {
   };
   const passed = lesson ? read.has(lesson.id) && (app.data.planet.quizScores[lesson.id] ?? 0) >= 75 : false;
 
+  // Astronomy is intentionally unavailable until its next release.
+  return (
+    <div className="page astro-course">
+      <PageHeader title={lang === 'fa' ? 'نجوم' : 'Astronomy'} onBack={onBack} />
+      <section className="card astro-intro" style={{ textAlign: 'center', padding: 28 }}>
+        <Icon name="lock" size={34} color="var(--accent)" />
+        <h2 style={{ marginTop: 12 }}>{lang === 'fa' ? 'به‌زودی...' : 'Coming soon...'}</h2>
+        <p className="tiny muted" style={{ marginTop: 8, lineHeight: 1.9 }}>
+          {lang === 'fa' ? 'بخش نجوم در حال آماده‌سازی است و در نسخه‌ای آینده فعال خواهد شد.' : 'The Astronomy section is being prepared and will return in a future release.'}
+        </p>
+      </section>
+    </div>
+  );
+
   const openLesson = (id: string) => {
     setOpenId(id);
     setPageIndex(0);
