@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state';
 import { isSupabaseConfigured } from '../lib/supabase-config';
 import { getFreshSession, readSession, signInWithEmail, signOutLocal, signUpWithEmail, type OrythSession } from '../lib/supabase-auth';
-import { fetchCloudAppState, saveCloudAppState } from '../lib/supabase-state';
+import { createCloudAppState, fetchCloudAppState, replaceCloudAppState } from '../lib/supabase-state';
 import Icon from '../components/Icon';
 
 type Mode = 'signup' | 'signin';
@@ -81,11 +81,28 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       const current = await getFreshSession();
       if (!current) throw new Error(fa ? 'نشست ورود منقضی شده؛ دوباره وارد شو.' : 'Your session expired. Please sign in again.');
       setSession(current);
-      await saveCloudAppState(current.user.id, current.access_token, app.data);
+      await createCloudAppState(current.user.id, current.access_token, app.data);
       setCloudExists(true); setPendingCloud(null);
-      setMessage(fa ? 'اطلاعات این دستگاه با موفقیت در فضای ابری ذخیره شد.' : 'This device data was uploaded to the cloud.');
+      setMessage(fa ? 'اطلاعات این دستگاه بدون جایگزین‌کردن نسخهٔ قبلی در فضای ابری ذخیره شد.' : 'This device data was safely transferred without replacing an existing cloud backup.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Cloud upload failed.'); }
     finally { setBusy(false); }
+  };
+
+  const replaceCloud = async () => {
+    if (!session || !pendingCloud) return;
+    setBusy(true); setMessage('');
+    try {
+      const current = await getFreshSession();
+      if (!current) throw new Error(fa ? 'نشست ورود منقضی شده؛ دوباره وارد شو.' : 'Your session expired. Please sign in again.');
+      setSession(current);
+      await replaceCloudAppState(current.user.id, current.access_token, app.data, pendingCloud.updated_at);
+      setCloudExists(true);
+      setMessage(fa ? 'نسخهٔ ابری با اطلاعات این گوشی جایگزین شد.' : 'The cloud backup was replaced with this device data.');
+      const latest = await fetchCloudAppState(current.user.id, current.access_token);
+      setPendingCloud(latest);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Cloud replacement failed.');
+    } finally { setBusy(false); }
   };
 
   const restoreCloud = () => {
@@ -125,7 +142,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {cloudExists === true && <div className="field">
         <p className="tiny dim">{fa ? 'نسخهٔ ابری و نسخهٔ این گوشی جدا نگه داشته شده‌اند؛ هیچ‌کدام خودکار جایگزین نمی‌شوند.' : 'Cloud and device copies are kept separate; neither is overwritten automatically.'}</p>
         <button type="button" className="btn" disabled={busy} onClick={restoreCloud}>{fa ? 'جایگزینی اطلاعات گوشی با نسخهٔ ابری' : 'Restore cloud copy to this device'}</button>
-        <button type="button" className="btn btn-ghost" disabled={busy || app.data.sampleActive} onClick={() => void uploadLocal()}>{fa ? 'جایگزینی نسخهٔ ابری با اطلاعات این گوشی' : 'Replace cloud copy with this device data'}</button>
+        <button type="button" className="btn btn-ghost" disabled={busy || app.data.sampleActive} onClick={() => void replaceCloud()}>{fa ? 'جایگزینی نسخهٔ ابری با اطلاعات این گوشی' : 'Replace cloud copy with this device data'}</button>
       </div>}
       {app.data.sampleActive && <p className="tiny dim">{fa ? 'برای جلوگیری از انتقال دادهٔ نمایشی، ابتدا از حالت نمونه خارج شو.' : 'Sample/demo data cannot be uploaded. Exit sample mode first.'}</p>}
       <button type="button" className="btn btn-ghost" disabled={busy} onClick={signOut}>{fa ? 'خروج از حساب' : 'Sign out'}</button>
