@@ -24,7 +24,7 @@ if (!manifest.includes('android:scheme="com.volpesla.oryth"')) {
   const activityEnd = '</activity>';
   const activityIndex = manifest.indexOf(activityEnd, launcherIndex);
   if (launcherIndex < 0 || activityIndex < 0) throw new Error('Could not locate the Capacitor launcher activity to register the auth deep link.');
-  manifest = manifest.slice(0, activityIndex) + recoveryFilter + '\\n        ' + manifest.slice(activityIndex);
+  manifest = manifest.slice(0, activityIndex) + recoveryFilter + '\n        ' + manifest.slice(activityIndex);
 }
 fs.writeFileSync(manifestPath, manifest);
 
