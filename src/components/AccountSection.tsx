@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state';
 import { isSupabaseConfigured } from '../lib/supabase-config';
-import { getFreshSession, readSession, sendPasswordReset, signInWithEmail, signOutLocal, signUpWithEmail, type OrythSession } from '../lib/supabase-auth';
+import { getFreshSession, readSession, signInWithEmail, signOutLocal, signUpWithEmail, type OrythSession } from '../lib/supabase-auth';
 import { fetchCloudAppState, saveCloudAppState } from '../lib/supabase-state';
 import Icon from '../components/Icon';
 
@@ -115,7 +115,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       <div className="field"><label className="field-label" htmlFor="oryth-account-email">{fa ? 'ایمیل' : 'Email'}</label><input id="oryth-account-email" className="input ltr" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></div>
       <div className="field"><label className="field-label" htmlFor="oryth-account-password">{fa ? 'رمز عبور (حداقل ۸ نویسه)' : 'Password (at least 8 characters)'}</label><input id="oryth-account-password" className="input ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void onAuth()}>{busy ? (fa ? 'در حال انجام…' : 'Please wait…') : mode === 'signup' ? (fa ? 'ساخت حساب' : 'Create account') : (fa ? 'ورود به حساب' : 'Sign in')}</button>
-      {mode === 'signin' && <button type="button" className="link-btn" disabled={busy || !email.trim()} onClick={async () => { setBusy(true); try { await sendPasswordReset(email); setMessage(fa ? 'لینک بازیابی رمز به ایمیلت ارسال شد.' : 'Password recovery email sent.'); } catch (e) { setMessage(e instanceof Error ? e.message : 'Error'); } finally { setBusy(false); } }}>{fa ? 'فراموشی رمز عبور' : 'Forgot password?'}</button>}
+      {mode === 'signin' && <p className="tiny dim">{fa ? 'بازیابی رمز عبور پس از تکمیل مسیر امن بازگشت از ایمیل به اپلیکیشن فعال می‌شود.' : 'Password recovery will be enabled after the secure email-to-app return flow is completed.'}</p>}
     </> : <>
       <p className="tiny muted">{fa ? 'واردشده با:' : 'Signed in as:'} <b className="ltr">{session.user.email}</b></p>
       <p className="tiny muted">{fa ? 'پیشرفت فعلی همچنان روی گوشی ذخیره می‌شود؛ همگام‌سازی ابری را خودت کنترل می‌کنی.' : 'Progress is still saved locally; you control cloud transfers.'}</p>
