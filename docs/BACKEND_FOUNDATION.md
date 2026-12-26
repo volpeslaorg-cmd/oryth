@@ -17,6 +17,8 @@ Supabase provides optional email/password authentication and a private cloud sna
 - Email/password sign-up and sign-in use Supabase Auth REST endpoints.
 - Sessions are stored locally and refreshed when close to expiry.
 - Cloud backup and restore are user-initiated. The app offers explicit upload, restore, or replace choices rather than silently overwriting local or cloud data.
+- First upload is insert-only. It cannot replace an existing cloud backup.
+- Explicit replacement uses an `updated_at` compare-and-swap guard. If the cloud snapshot changed since it was inspected, the replacement is rejected.
 - The upload helper removes `ai.apiKey` and blocks sample/demo data.
 - Automatic background sync is not implemented.
 - Password recovery is not available in the Settings UI yet. A secure Android deep-link callback and new-password flow must be implemented and tested before enabling it.
@@ -33,7 +35,7 @@ A publishable key is intended for client-side use with RLS enabled. Never put a 
 
 Enable the Email provider in Supabase Auth. If email confirmation is enabled, users must confirm their email before signing in. Configure a production SMTP provider before public release; the default Supabase sender is rate-limited and intended for testing.
 
-Apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor before relying on the database tables.
+Apply `supabase/migrations/202612260001_initial_schema.sql` in the Supabase SQL Editor before relying on the database tables. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for dashboard setup and manual verification steps.
 
 ## Planet identity boundary
 
@@ -41,8 +43,7 @@ The visible planet and its progression currently live inside `user_app_state.app
 
 ## Verification status — 2026-12-26
 
-- The latest Android debug APK workflow for branch `backend-foundation` succeeded.
-- Workflow run: [Build ORYTH APK](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883010715).
-- The workflow uploaded the `ORYTH-debug-apk` artifact. It did not publish a GitHub Release because this run was on the feature branch.
+- Android workflow run [51883729371](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883729371) was triggered for commit `e76e13f556a3575306d5296b4ab257129db9ff29` on branch `backend-foundation`; its last checked state was still in progress.
+- Earlier successful run [51883010715](https://github.com/volpeslaorg-cmd/oryth/actions/runs/51883010715) uploaded an `ORYTH-debug-apk` artifact for an older code commit. That APK is not the latest version.
 - CI success confirms the configured web build and Android debug APK packaging completed. It does not replace testing sign-up, email confirmation, guest-to-cloud transfer, restore/replace, or the app on a physical Android device.
-- The draft pull request remains unmerged. Do not merge until those manual checks are completed.
+- The draft pull request remains unmerged. Do not merge until the current build and manual checks have passed.
