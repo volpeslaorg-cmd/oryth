@@ -2618,3 +2618,24 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   .app-shell.ai-shell { padding-bottom: calc(var(--nav-h) + 10px + var(--safe-b)) !important; }
   .ai-chat-page > .page-head { min-height: 32px; }
 }
+
+
+/* ORYTH version update panel */
+.update-panel { gap: 16px; }
+.update-status { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: rgba(80, 140, 220, .07); }
+.update-status-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 14px; color: var(--accent); background: rgba(84, 184, 245, .12); }
+.update-status-available { border-color: rgba(95, 224, 164, .35); background: rgba(95, 224, 164, .07); }
+.update-status-available .update-status-icon { color: var(--good); background: rgba(95, 224, 164, .13); }
+.update-status-error { border-color: rgba(255, 138, 155, .28); }
+.update-status-error .update-status-icon { color: var(--bad); }
+.update-status-checking .update-status-icon { animation: update-pulse 1.3s ease-in-out infinite; }
+.update-version-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.update-version-grid > div { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: rgba(255,255,255,.025); }
+.update-version-grid small, .update-meta { color: var(--muted); font-size: 11px; }
+.update-version-grid strong { font-size: 17px; direction: ltr; text-align: start; }
+.update-notes { display: grid; gap: 8px; }
+.update-notes h3 { font-size: 13px; }
+.update-notes ul { margin: 0; padding-inline-start: 20px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+.update-meta { display: flex; flex-wrap: wrap; gap: 7px 14px; }
+.update-action { align-self: stretch; justify-content: center; gap: 8px; }
+@keyframes update-pulse { 50% { opacity: .45; transform: scale(.94); } }
