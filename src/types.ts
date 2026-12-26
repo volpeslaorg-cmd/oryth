@@ -1,5 +1,26 @@
 export type ResourceId = 'knowledge' | 'life' | 'energy' | 'matter';
 export type BranchId = 'nature' | 'science' | 'infrastructure' | 'exploration';
+export type BuildCategoryId = 'plants' | 'infrastructure' | 'science' | 'exploration';
+export type BuildItemId =
+  | 'grove' | 'orchard' | 'wetland'
+  | 'settlement' | 'solar-grid' | 'city-district'
+  | 'laboratory' | 'observatory' | 'research-campus'
+  | 'outpost' | 'rover-base' | 'orbital-relay';
+export type PlanetSeed = [number, number, number];
+
+export interface BuildRegion {
+  id: string;
+  category: BuildCategoryId;
+  itemId: BuildItemId;
+  /** Unit vector in the planet's local coordinate space. */
+  position: PlanetSeed;
+  /** Number of times this exact build was placed in this regional cluster. */
+  units: number;
+  /** Tangent-plane visual radius, in planet radii. */
+  radius: number;
+  createdAt: string;
+  updatedAt: string;
+}
 export type Importance = 1 | 2 | 3 | 4 | 5;
 export type TimeMode = 'timer' | 'manual' | 'none';
 
