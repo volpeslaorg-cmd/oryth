@@ -77,6 +77,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     setCloudExists(!!cloud);
     if (cloud && restoreIfEmpty && !hasLocalProgress(app.data)) {
       app.replaceAll(cloud.app_data);
+      window.dispatchEvent(new Event('oryth:cloud-sync-reset'));
       setPendingCloud(null);
       setMessage(fa ? 'پیشرفت قبلی از فضای ابری روی این دستگاه بازیابی شد.' : 'Your previous progress has been restored from the cloud.');
     } else if (cloud) {
@@ -199,6 +200,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       setSession(current);
       await createCloudAppState(current.user.id, current.access_token, app.data);
       await refreshCloudState(current);
+      window.dispatchEvent(new Event('oryth:cloud-sync-reset'));
       setMessage(fa ? 'اطلاعات این دستگاه در فضای ابری ذخیره شد.' : 'This device data was saved to the cloud.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Cloud upload failed.'); }
     finally { setBusy(false); }
@@ -213,6 +215,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       setSession(current);
       await replaceCloudAppState(current.user.id, current.access_token, app.data, pendingCloud.updated_at);
       await refreshCloudState(current);
+      window.dispatchEvent(new Event('oryth:cloud-sync-reset'));
       setMessage(fa ? 'نسخهٔ ابری با اطلاعات این گوشی جایگزین شد.' : 'Cloud backup replaced with this device data.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Cloud replacement failed.'); }
     finally { setBusy(false); }
@@ -221,6 +224,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const restoreCloud = () => {
     if (!pendingCloud) return;
     app.replaceAll(pendingCloud.app_data);
+    window.dispatchEvent(new Event('oryth:cloud-sync-reset'));
     setMessage(fa ? 'اطلاعات ابری روی این دستگاه بارگذاری شد.' : 'Cloud data was restored to this device.');
     setPendingCloud(null);
   };
