@@ -71,7 +71,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const requestPasswordReset = async () => {
     setBusy(true); setMessage('');
     try {
-      if (!email.trim() || !/^\\S+@\\S+\\.\\S+$/.test(email.trim())) throw new Error(fa ? 'ابتدا ایمیل معتبر حسابت را وارد کن.' : 'Enter your account email first.');
+      if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error(fa ? 'ابتدا ایمیل معتبر حسابت را وارد کن.' : 'Enter your account email first.');
       await sendPasswordReset(email);
       setMessage(fa ? 'اگر این ایمیل در ORYTH ثبت شده باشد، لینک بازیابی برایش ارسال می‌شود. پوشهٔ هرزنامه را هم بررسی کن.' : 'If this email has an ORYTH account, a recovery link has been sent. Check your spam folder too.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Password recovery request failed.'); }
