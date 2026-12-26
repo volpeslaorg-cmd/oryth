@@ -78,8 +78,9 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     if (!session) return;
     setBusy(true); setMessage('');
     try {
-      const current = session.expires_at && session.expires_at * 1000 < Date.now() + 60_000 ? await refreshSession(session) : session;
-      if (current !== session) setSession(current);
+      const current = await getFreshSession();
+      if (!current) throw new Error(fa ? 'نشست ورود منقضی شده؛ دوباره وارد شو.' : 'Your session expired. Please sign in again.');
+      setSession(current);
       await saveCloudAppState(current.user.id, current.access_token, app.data);
       setCloudExists(true); setPendingCloud(null);
       setMessage(fa ? 'اطلاعات این دستگاه با موفقیت در فضای ابری ذخیره شد.' : 'This device data was uploaded to the cloud.');
