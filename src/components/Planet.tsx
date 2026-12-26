@@ -1321,7 +1321,7 @@ export default function Planet({
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
       for (const d of structureDisposables) d.dispose();
-      for (const d of buildDisposables) d.dispose();\n      for (const d of buildDisposables) d.dispose();
+      for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
       surfaceGeo.dispose();
