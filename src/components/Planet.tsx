@@ -940,23 +940,42 @@ export default function Planet({
             }
           } else if (region.category === 'science') {
             addMesh(cluster, buildGeometries.box, buildMaterials.science, x, 0.009, z, 0.022, 0.012, 0.018);
-            addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, region.itemId === 'observatory' ? 1.15 : 0.85, 0.9, 0.95);
-            addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
             if (region.itemId === 'observatory') {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 1.15, 0.9, 0.95);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
               addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.012, 0.031, z - 0.009, 1, 0.7, 1, Math.PI / 2, 0, 0.4);
+            } else if (region.itemId === 'research-campus') {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.92, 0.85, 0.92);
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x - 0.018, 0.008, z + 0.004, 0.012, 0.012, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x + 0.018, 0.008, z - 0.004, 0.012, 0.012, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x, 0.005, z + 0.018, 0.04, 0.002, 0.003);
+            } else {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.8, 0.8, 0.9);
+              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x + 0.013, 0.012, z, 0.004, 0.006, 0.012);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x - 0.012, 0.025, z - 0.009);
             }
           } else {
             if (region.itemId === 'orbital-relay') {
               addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.009, z, 0.014, 0.008, 0.014);
               addMesh(cluster, buildGeometries.mast, buildMaterials.white, x, 0.027, z);
               addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.006, 0.035, z, 1.2, 0.8, 1.2, 0.45, 0, 0);
-            } else {
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.02, 0.01, 0.024);
-              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.012, 0.006, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.018, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.018, 0.014, z, 0.018, 0.002, 0.012);
+            } else if (region.itemId === 'rover-base') {
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.022, 0.009, 0.026);
+              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.013, 0.005, 0.014);
               for (const side of [-1, 1]) {
-                addMesh(cluster, buildGeometries.cylinder, buildMaterials.white, x + side * 0.012, 0.006, z, 1, 1, 1, 0, 0, Math.PI / 2);
+                for (const front of [-1, 1]) {
+                  addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.012, 0.008, z + front * 0.009, 1, 1, 1, 0, Math.PI / 2, 0);
+                }
               }
               addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.008, 0.031, z - 0.008);
+            } else {
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.024, 0.012, 0.022);
+              addMesh(cluster, buildGeometries.dome, buildMaterials.purple, x, 0.019, z, 0.82, 0.7, 0.82);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.02, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.02, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.01, 0.033, z - 0.01);
             }
           }
         }
