@@ -25,4 +25,4 @@ npx supabase functions deploy oryth-account
 - A cloud snapshot is never overwritten silently. If a different cloud snapshot exists, the app asks before replacing it.
 - The recovery code is displayed only when issued or rotated. Store it somewhere safe outside the phone. The server stores only a PBKDF2 hash.
 - Losing both the ORYTH ID/password and the recovery code means the account cannot be recovered. There is no email-based recovery.
-- This feature provides cloud backup and cross-device restore. Background, continuous multi-device sync is a separate capability and is not implied by signing in alone.
+- After the first cloud snapshot is restored or explicitly reconciled, ORYTH ID automatically uploads local changes with a short debounce. If another device changed the cloud copy first, compare-and-swap stops the automatic write and asks the user to review/restore/replace; there is no silent last-write-wins overwrite or automatic merge of simultaneous edits.
