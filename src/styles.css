@@ -2172,12 +2172,6 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
   padding:7px 10px; color:var(--muted); font-size:10px; line-height:1.6;
   text-align:start; border-top:1px solid rgba(255,255,255,.06);
 }
-@media (max-width:380px) {
-}
-@media (prefers-reduced-motion:reduce) {
-    animation:none!important; transition:none!important;
-  }
-}
 
 
 /* AI chat: five main tabs at the top, scrollable conversation in the middle,
