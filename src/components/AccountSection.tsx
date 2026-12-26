@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state';
 import { isSupabaseConfigured } from '../lib/supabase-config';
-import { getFreshSession, readSession, revokeSession, signOutLocal, startGoogleSignIn, type OrythSession } from '../lib/supabase-auth';
+import { getFreshSession, readSession, revokeSession, signOutLocal, startAnonymousCloudSignIn, startGoogleSignIn, type OrythSession } from '../lib/supabase-auth';
 import { subscribeToGoogleSignIn } from '../lib/auth-deep-link';
 import { createCloudAppState, fetchCloudAppState, replaceCloudAppState, type CloudAppState } from '../lib/supabase-state';
 import Icon from '../components/Icon';
@@ -112,7 +112,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'بدون حساب هم می‌توانی از ORYTH استفاده کنی. با حساب گوگل وارد شو تا بتوانی پیشرفتت را به‌صورت دستی در فضای ابری ذخیره و بین دستگاه‌ها منتقل کنی.' : 'You can use ORYTH without an account. Sign in with Google to manually back up and transfer your progress between devices.'}</p>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => {
         setBusy(true); setMessage(fa ? 'در حال ساخت حساب مهمان ابری…' : 'Creating a cloud guest account…');
-        void import('../lib/supabase-auth').then(({ startAnonymousCloudSignIn }) => startAnonymousCloudSignIn()).then((next) => {
+        void startAnonymousCloudSignIn().then((next) => {
           setSession(next);
           setMessage(fa ? 'حساب مهمان ابری ساخته شد. اطلاعات گوشی هنوز جداست؛ برای انتقال، دکمهٔ انتقال را بزن.' : 'Cloud guest account created. Device data is still separate; use Upload to transfer it.');
         }).catch((error) => setMessage(error instanceof Error ? error.message : 'Could not create a cloud guest account.')).finally(() => setBusy(false));
@@ -124,7 +124,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         {fa ? 'ورود با حساب گوگل' : 'Continue with Google'}
       </button>
     </> : <>
-      <p className="tiny muted">{fa ? 'واردشده با:' : 'Signed in as:'} <b className="ltr">{session.user.email || 'Google account'}</b></p>
+      <p className="tiny muted">{fa ? 'واردشده با:' : 'Signed in as:'} <b className="ltr">{session.user.email || (fa ? 'حساب مهمان ابری' : 'Cloud guest account')}</b></p>
       <p className="tiny muted">{fa ? 'پیشرفت فعلی همچنان روی گوشی ذخیره می‌شود؛ انتقال ابری را خودت کنترل می‌کنی.' : 'Progress is still saved locally; you control cloud transfers.'}</p>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void inspectCloud()}>{fa ? 'بررسی نسخهٔ ابری' : 'Check cloud backup'}</button>
       {cloudExists === false && <button type="button" className="btn" disabled={busy || app.data.sampleActive} onClick={() => void uploadLocal()}>{fa ? 'انتقال اطلاعات این گوشی به حساب' : 'Upload this device data'}</button>}
