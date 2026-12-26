@@ -16,7 +16,7 @@ Never put the Google Client Secret in the app, GitHub repository variables, or a
 
 ## Android callback
 
-The app starts Google OAuth through Supabase Auth and requests the Android callback above. Supabase redirects back with an access token and refresh token in the URL fragment. The Capacitor deep-link listener reads those tokens, fetches the authenticated user from Supabase, and persists the session locally.
+The app starts Google OAuth through Supabase Auth using Capacitor Browser (system browser / Android Custom Tab), then requests the Android callback above. This avoids trying to run Google's login page inside the app's embedded WebView. Supabase redirects back with an access token and refresh token in the URL fragment. The Capacitor deep-link listener reads those tokens, fetches the authenticated user from Supabase, and persists the session locally.
 
 ## Existing data and limitations
 
