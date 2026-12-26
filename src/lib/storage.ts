@@ -236,6 +236,13 @@ function sanitizeBuildRegions(raw: unknown): BuildRegion[] {
       const itemId = entry.itemId as BuildItemId;
       const positionRaw = entry.position;
       if (!allowedCategories.includes(category) || !allowedItems.includes(itemId)) return null;
+      const expectedCategory: Record<BuildItemId, BuildCategoryId> = {
+        grove: 'plants', orchard: 'plants', wetland: 'plants',
+        settlement: 'infrastructure', 'solar-grid': 'infrastructure', 'city-district': 'infrastructure',
+        laboratory: 'science', observatory: 'science', 'research-campus': 'science',
+        outpost: 'exploration', 'rover-base': 'exploration', 'orbital-relay': 'exploration',
+      };
+      if (expectedCategory[itemId] !== category) return null;
       if (!Array.isArray(positionRaw) || positionRaw.length !== 3 || !positionRaw.every((v) => isNum(v))) return null;
       const vector = positionRaw.map((v) => Math.max(-1, Math.min(1, v))) as PlanetSeed;
       const length = Math.hypot(...vector);
