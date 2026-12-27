@@ -990,16 +990,19 @@ export default function Planet({
     /* ---------- کنترل‌ها ---------- */
 
     let controls: OrbitControls | null = null;
+    let interactionActive = false;
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = 0.11;
+      controls.dampingFactor = lowPower ? 0.12 : 0.085;
       controls.enablePan = false;
-      controls.rotateSpeed = 0.85;
-      controls.zoomSpeed = 0.8;
+      controls.rotateSpeed = 1;
+      controls.zoomSpeed = 0.9;
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
       controls.target.set(0, 0, 0);
+      controls.addEventListener('start', () => { interactionActive = true; });
+      controls.addEventListener('end', () => { interactionActive = false; });
     }
 
     // انتخاب سازه با لمس/کلیک در حالت کاوش
@@ -1196,7 +1199,8 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const frameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 45);
+    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 45);
+    const activeFrameInterval = lowPower ? 1000 / 40 : 1000 / 60;
     let inView = true;
     let lastFrameAt = 0;
 
@@ -1206,6 +1210,7 @@ export default function Planet({
         return;
       }
       raf = requestAnimationFrame(animate);
+      const frameInterval = interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
