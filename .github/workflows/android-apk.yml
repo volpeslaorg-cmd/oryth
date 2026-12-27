@@ -1,4 +1,4 @@
-name: Build Android debug APK
+name: Build Android signed release APK
 run-name: Stage ORYTH APK for owner review
 
 on:
@@ -83,23 +83,60 @@ jobs:
           test -f android/app/src/main/res/xml/oryth_file_paths.xml
           test -f android/app/src/main/java/com/volpesla/oryth/ApkInstallerPlugin.java
 
-      - name: Build debug APK
+      - name: Configure persistent APK signing
+        env:
+          ORYTH_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ORYTH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORYTH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORYTH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ORYTH_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64 secret."; exit 1; }
+          test -n "$ORYTH_KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD secret."; exit 1; }
+          test -n "$ORYTH_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS secret."; exit 1; }
+          test -n "$ORYTH_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD secret."; exit 1; }
+          printf '%s' "$ORYTH_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/oryth-release.jks"
+          test -s "$RUNNER_TEMP/oryth-release.jks"
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv('ORYTH_KEYSTORE_FILE'))
+                      storePassword System.getenv('ORYTH_KEYSTORE_PASSWORD')
+                      keyAlias System.getenv('ORYTH_KEY_ALIAS')
+                      keyPassword System.getenv('ORYTH_KEY_PASSWORD')
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          echo "ORYTH_KEYSTORE_FILE=$RUNNER_TEMP/oryth-release.jks" >> "$GITHUB_ENV"
+          echo "ORYTH_KEYSTORE_PASSWORD=$ORYTH_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ORYTH_KEY_ALIAS=$ORYTH_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ORYTH_KEY_PASSWORD=$ORYTH_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
       - name: Rename APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/ORYTH-debug.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/ORYTH.apk
           ls -la out
 
       - name: Upload owner-review artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ORYTH-owner-preview-apk
-          path: out/ORYTH-debug.apk
+          name: ORYTH-owner-preview-signed-apk
+          path: out/ORYTH.apk
           retention-days: 30
 
       # Preserve the currently published stable APK as the initial private baseline.
@@ -176,7 +213,7 @@ jobs:
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/vnd.android.package-archive" \
             -H "x-upsert: true" \
-            --data-binary "@out/ORYTH-debug.apk"
+            --data-binary "@out/ORYTH.apk"
           PAYLOAD="$(jq -n \
             --arg version "$VERSION" \
             --arg path "$OBJECT_PATH" \
