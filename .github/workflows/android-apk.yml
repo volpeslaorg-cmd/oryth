@@ -107,10 +107,18 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL."; exit 1; }
-          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Add SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add SUPABASE_ACCESS_TOKEN."; exit 1; }
+            API_KEYS="$(curl --fail-with-body --silent --show-error \
+              "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/api-keys?reveal=true" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")"
+            SUPABASE_SERVICE_ROLE_KEY="$(printf '%s' "$API_KEYS" | jq -r '([.[] | select(.type == "secret")][0].api_key) // ([.[] | select(.name == "service_role")][0].api_key) // empty')"
+          fi
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Could not obtain a Supabase server key. Add SUPABASE_SERVICE_ROLE_KEY to GitHub Actions secrets or grant API-key secret read access to SUPABASE_ACCESS_TOKEN."; exit 1; }
           STABLE_COUNT="$(curl --fail-with-body --silent --show-error \
             "${SUPABASE_URL}/rest/v1/app_releases?channel=eq.stable&select=channel" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
@@ -142,14 +150,22 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_URL" || {
             echo "::error::Set the VITE_SUPABASE_URL repository variable."
             exit 1
           }
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add SUPABASE_ACCESS_TOKEN."; exit 1; }
+            API_KEYS="$(curl --fail-with-body --silent --show-error \
+              "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/api-keys?reveal=true" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")"
+            SUPABASE_SERVICE_ROLE_KEY="$(printf '%s' "$API_KEYS" | jq -r '([.[] | select(.type == "secret")][0].api_key) // ([.[] | select(.name == "service_role")][0].api_key) // empty')"
+          fi
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
-            echo "::error::Add SUPABASE_SERVICE_ROLE_KEY to repository Actions secrets."
+            echo "::error::Could not obtain a Supabase server key. Add SUPABASE_SERVICE_ROLE_KEY to GitHub Actions secrets or grant API-key secret read access to SUPABASE_ACCESS_TOKEN."
             exit 1
           }
           VERSION="$(node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync('src/lib/app-version.ts','utf8'); const m=s.match(/APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]/); if(!m) process.exit(1); process.stdout.write(m[1]);")"
