@@ -23,8 +23,8 @@ jobs:
 
       - name: Read approved stable release
         env:
-          SUPABASE_URL: \${{ vars.VITE_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: \${{ vars.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "::error::VITE_SUPABASE_URL is missing."; exit 1; }
@@ -44,7 +44,7 @@ jobs:
 
       - name: Publish release and update legacy manifest
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VERSION="$(jq -r '.latestVersion' /tmp/oryth-stable.json)"
