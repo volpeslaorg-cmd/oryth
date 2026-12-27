@@ -129,10 +129,18 @@ void main() {
 
   // Every account seed reshapes the planet's continents and geological layers.
   vec3 seedOffset = uSeed * 0.37;
-  float cont = fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
-  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
-  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7);
-  float grain = fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
+  float cont = uDetail > 0.5
+    ? fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset)
+    : fbm3(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
+  float detail = uDetail > 0.5
+    ? fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9)
+    : noise(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
+  float micro = uDetail > 0.5
+    ? fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7)
+    : noise(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7);
+  float grain = uDetail > 0.5
+    ? fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1)
+    : noise(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
@@ -156,7 +164,7 @@ void main() {
   // Climate zones: forests, temperate regions, deserts and high terrain.
   float latitude = abs(p.y);
   float tropics = 1.0 - smoothstep(0.12, 0.68, latitude);
-  float wetness = fbm3(p * 5.2 + vec3(12.4, 3.1, 8.7));
+  float wetness = uDetail > 0.5 ? fbm3(p * 5.2 + vec3(12.4, 3.1, 8.7)) : noise(p * 5.2 + vec3(12.4, 3.1, 8.7));
   float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
