@@ -4,9 +4,9 @@ import Icon from '../components/Icon';
 import { getFreshSession, type OrythSession } from '../lib/supabase-auth';
 import {
   fetchSupportInbox,
+  isSupportAdmin,
   setSupportMessageStatus,
   submitSupportMessage,
-  SUPPORT_ADMIN_USER_ID,
   type SupportCategory,
   type SupportMessage,
   type SupportStatus,
@@ -29,6 +29,7 @@ const STATUS_LABELS: Record<SupportStatus, { fa: string; en: string }> = {
 export default function Support({ onBack }: { onBack: () => void }) {
   const [session, setSession] = useState<OrythSession | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [category, setCategory] = useState<SupportCategory>('bug');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -38,12 +39,22 @@ export default function Support({ onBack }: { onBack: () => void }) {
   const [inboxError, setInboxError] = useState('');
   const [filter, setFilter] = useState<'all' | SupportStatus>('all');
   const fa = document.documentElement.lang !== 'en';
-  const isAdmin = session?.user.id === SUPPORT_ADMIN_USER_ID;
 
   useEffect(() => {
     let active = true;
     getFreshSession()
-      .then((value) => { if (active) setSession(value); })
+      .then(async (value) => {
+        if (!active) return;
+        setSession(value);
+        if (value) {
+          try {
+            const admin = await isSupportAdmin(value);
+            if (active) setIsAdmin(admin);
+          } catch (error) {
+            if (active) setNotice(error instanceof Error ? error.message : 'Could not verify administrator access.');
+          }
+        }
+      })
       .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : 'Could not verify your account.'); })
       .finally(() => { if (active) setLoadingSession(false); });
     return () => { active = false; };
