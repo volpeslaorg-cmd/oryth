@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "supabase/functions/oryth-account/index.ts"
+      - "supabase/functions/oryth-updates/index.ts"
+      - "supabase/migrations/202612270004_support_inbox.sql"
+      - "supabase/migrations/202612270005_app_update_channels.sql"
       - ".github/workflows/deploy-oryth-account.yml"
   workflow_dispatch:
 
@@ -34,5 +37,13 @@ jobs:
             echo "::error::Add SUPABASE_ACCESS_TOKEN in repository Actions secrets."
             exit 1
           }
-          supabase link --project-ref nyfkbsrgvqwhrdotanuy
           supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
+          supabase functions deploy oryth-updates --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
+      - name: Apply database migrations when the database password is configured
+        if: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase link --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD" --yes

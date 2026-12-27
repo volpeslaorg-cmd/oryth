@@ -20,6 +20,9 @@ import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
 import type { Activity } from './types';
+import { App as CapacitorApp } from '@capacitor/app';
+import { APP_VERSION } from './lib/app-version';
+import { compareVersions, fetchUpdateManifest } from './lib/updates';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -55,6 +58,40 @@ function Shell() {
   const nextScrollPos = useRef(0);
 
   useReminders();
+
+  // Check on launch and whenever the app returns to the foreground.
+  const lastUpdateNotice = useRef('');
+  useEffect(() => {
+    let active = true;
+    const checkForRelease = async () => {
+      try {
+        const release = await fetchUpdateManifest();
+        if (!active || compareVersions(release.latestVersion, APP_VERSION) <= 0) return;
+        const key = release.channel + ':' + release.latestVersion;
+        if (lastUpdateNotice.current === key) return;
+        lastUpdateNotice.current = key;
+        app.notify(lang === 'fa'
+          ? `نسخهٔ جدید ORYTH آماده است: ${release.latestVersion}`
+          : `A new ORYTH update is available: ${release.latestVersion}`);
+      } catch {
+        // Update checks must never interrupt normal app startup.
+      }
+    };
+    void checkForRelease();
+    const updatePoll = window.setInterval(() => void checkForRelease(), 5 * 60 * 1000);
+    let listener: { remove: () => Promise<void> } | undefined;
+    void CapacitorApp.addListener('appStateChange', (state) => {
+      if (state.isActive) void checkForRelease();
+    }).then((handle) => {
+      listener = handle;
+      if (!active) void handle.remove();
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+      window.clearInterval(updatePoll);
+      if (listener) void listener.remove();
+    };
+  }, [app.notify, lang]);
 
   // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
   useEffect(() => {

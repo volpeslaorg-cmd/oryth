@@ -1,5 +1,5 @@
 name: Build Android debug APK
-run-name: Build ORYTH APK from latest main
+run-name: Stage ORYTH APK for owner review
 
 on:
   push:
@@ -8,17 +8,12 @@ on:
     tags:
       - "android-*"
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Release tag to publish the APK to"
-        required: false
-        default: "android-debug"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: android-debug-apk
+  group: android-owner-preview
   cancel-in-progress: true
 
 jobs:
@@ -55,7 +50,7 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
-      - name: Update lockfile for Capacitor App deep-link support
+      - name: Update lockfile for Capacitor native plugins
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Install npm dependencies
@@ -68,24 +63,22 @@ jobs:
         run: npm run build
 
       - name: Add Android project
-        run: |
-          npx cap add android
+        run: npx cap add android
 
-      # Generate launcher assets only AFTER the native Android project exists.
-      # Otherwise Capacitor's initial platform creation can overwrite the supplied icon.
-      - name: Generate icon and splash
+      - name: Generate icon, splash and native update installer
         run: |
           node scripts/make-assets.mjs
           npx capacitor-assets generate --android
           node scripts/android-prepare.mjs
           npx cap sync android
 
-      - name: Verify launcher icon resources
+      - name: Verify Android resources and update provider
         run: |
           test -f android/app/src/main/AndroidManifest.xml
-          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
-          find android/app/src/main/res -type f \( -name 'ic_launcher*' -o -name 'ic_launcher_foreground*' \) -print
-          test -n "$(find android/app/src/main/res -type f -name 'ic_launcher*' -print -quit)"
+          grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' android/app/src/main/AndroidManifest.xml
+          grep -q 'com.volpesla.oryth.fileprovider' android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/res/xml/oryth_file_paths.xml
+          test -f android/app/src/main/java/com/volpesla/oryth/ApkInstallerPlugin.java
 
       - name: Build debug APK
         run: |
@@ -99,30 +92,81 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk out/ORYTH-debug.apk
           ls -la out
 
-      - name: Upload APK artifact
+      - name: Upload owner-review artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ORYTH-debug-apk
+          name: ORYTH-owner-preview-apk
           path: out/ORYTH-debug.apk
+          retention-days: 30
 
-      # Every successful build on main, on android-* tags and on manual runs
-      # publishes the fresh APK to the android-debug release, so the public
-      # download link always points to the newest build.
-      - name: Publish to Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.event.inputs.tag || (startsWith(github.ref, 'refs/tags/android-') && github.ref_name) || 'android-debug' }}
-          name: ORYTH Android Debug APK
-          make_latest: "true"
-          body: |
-            نصب مستقیم روی گوشی اندروید (Android 8 یا بالاتر).
+      # Preserve the currently published stable APK as the initial private baseline.
+      - name: Seed the existing stable release when the channel is empty
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Add SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
+          STABLE_COUNT="$(curl --fail-with-body --silent --show-error \
+            "${SUPABASE_URL}/rest/v1/app_releases?channel=eq.stable&select=channel" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" | jq 'length')"
+          if [ "$STABLE_COUNT" = "0" ]; then
+            curl --fail-with-body --location --silent --show-error \
+              "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk" \
+              -o /tmp/ORYTH-2.1.2.apk
+            curl --fail-with-body --silent --show-error \
+              -X POST "${SUPABASE_URL}/storage/v1/object/oryth-updates/stable/ORYTH-2.1.2.apk" \
+              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              -H "x-upsert: true" \
+              --data-binary "@/tmp/ORYTH-2.1.2.apk"
+            PAYLOAD='{"channel":"stable","version":"2.1.2","storage_path":"stable/ORYTH-2.1.2.apk","title":"ORYTH 2.1.2","notes":[],"release_date":"2026-12-27","minimum_supported_version":"1.0.0"}'
+            curl --fail-with-body --silent --show-error \
+              -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
+              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: resolution=merge-duplicates,return=minimal" \
+              --data "$PAYLOAD"
+          fi
 
-            فایل `ORYTH-debug.apk` را دانلود کنید، بعد در گوشی روی آن بزنید و اجازهٔ نصب از این منبع را بدهید.
-
-            هر بیلد موفق روی شاخهٔ `main` همین فایل را به‌روز می‌کند.
-
-            ORYTH یک شبیه‌ساز رشد شخصی است: کارهای واقعی تو به منابع، سازه‌ها و یک سیارهٔ زنده تبدیل می‌شوند.
-            نسخهٔ اندروید بدون دسترسی اینترنت است و داده‌ها فقط روی خود گوشی ذخیره می‌شوند.
-          files: out/ORYTH-debug.apk
-          fail_on_unmatched_files: true
+      # The APK is stored in a private Supabase bucket. It is not published
+      # as a public GitHub Release until the owner approves it in ORYTH.
+      - name: Upload private owner preview
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" || {
+            echo "::error::Set the VITE_SUPABASE_URL repository variable."
+            exit 1
+          }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || {
+            echo "::error::Add SUPABASE_SERVICE_ROLE_KEY to repository Actions secrets."
+            exit 1
+          }
+          VERSION="$(node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync('src/lib/app-version.ts','utf8'); const m=s.match(/APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]/); if(!m) process.exit(1); process.stdout.write(m[1]);")"
+          OBJECT_PATH="owner/ORYTH-${VERSION}.apk"
+          curl --fail-with-body --silent --show-error \
+            -X POST "${SUPABASE_URL}/storage/v1/object/oryth-updates/${OBJECT_PATH}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "x-upsert: true" \
+            --data-binary "@out/ORYTH-debug.apk"
+          PAYLOAD="$(jq -n \
+            --arg version "$VERSION" \
+            --arg path "$OBJECT_PATH" \
+            --arg date "$(date -u +%F)" \
+            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["انتشار آزمایشی خصوصی برای مالک ORYTH","اعلان نسخهٔ جدید داخل برنامه","دریافت APK داخل ORYTH و نصب با تأیید کاربر"],release_date:$date,minimum_supported_version:"1.0.0"}')"
+          curl --fail-with-body --silent --show-error \
+            -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=minimal" \
+            --data "$PAYLOAD"

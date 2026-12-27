@@ -1,17 +1,20 @@
+import { getSupabaseConfig } from './supabase-config';
+import { getFreshSession } from './supabase-auth';
+
 export interface OrythUpdateManifest {
-  app: string;
-  channel: 'stable' | 'beta';
+  app: 'ORYTH';
+  channel: 'owner' | 'stable';
   latestVersion: string;
   minimumSupportedVersion?: string;
   releaseDate?: string;
-  store: 'github';
-  storeUrl?: string;
+  store: 'supabase';
+  storeUrl: string;
   title?: string;
-  notes?: string[];
+  notes: string[];
+  canApprove: boolean;
 }
 
-const MANIFEST_URL =
-  'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/main/public/update.json';
+const UPDATE_FUNCTION = '/functions/v1/oryth-updates';
 
 export function compareVersions(left: string, right: string): number {
   const parse = (value: string) => value.split(/[+-]/, 1)[0].split('.').map((part) => {
@@ -27,31 +30,52 @@ export function compareVersions(left: string, right: string): number {
   return 0;
 }
 
-export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
-  const response = await fetch(MANIFEST_URL, {
-    method: 'GET',
+async function callUpdateFunction(action: 'manifest' | 'approve'): Promise<Record<string, unknown>> {
+  const { url, publishableKey } = getSupabaseConfig();
+  const session = await getFreshSession().catch(() => null);
+  const response = await fetch(url + UPDATE_FUNCTION, {
+    method: 'POST',
     cache: 'no-store',
-    headers: { Accept: 'application/json' },
+    headers: {
+      apikey: publishableKey,
+      'Content-Type': 'application/json',
+      ...(session?.access_token ? { Authorization: 'Bearer ' + session.access_token } : {}),
+    },
+    body: JSON.stringify({ action }),
   });
-  if (!response.ok) throw new Error(`Update check failed (${response.status}).`);
-  const data = await response.json() as Partial<OrythUpdateManifest>;
+  const data = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(typeof data.error === 'string' ? data.error : 'ORYTH update service is unavailable.');
+  }
+  return data;
+}
+
+export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
+  const data = await callUpdateFunction('manifest');
   if (
     data.app !== 'ORYTH' ||
     typeof data.latestVersion !== 'string' ||
     !/^\d+\.\d+\.\d+/.test(data.latestVersion) ||
-    data.store !== 'github'
+    data.store !== 'supabase' ||
+    typeof data.storeUrl !== 'string' ||
+    !/^https:\/\/nyfkbsrgvqwhrdotanuy\.supabase\.co\/storage\/v1\/object\/sign\/oryth-updates\//i.test(data.storeUrl)
   ) {
     throw new Error('The update information is invalid.');
   }
   return {
     app: 'ORYTH',
-    channel: data.channel === 'beta' ? 'beta' : 'stable',
+    channel: data.channel === 'owner' ? 'owner' : 'stable',
     latestVersion: data.latestVersion,
-    minimumSupportedVersion: data.minimumSupportedVersion,
-    releaseDate: data.releaseDate,
-    store: 'github',
-    storeUrl: typeof data.storeUrl === 'string' ? data.storeUrl : '',
+    minimumSupportedVersion: typeof data.minimumSupportedVersion === 'string' ? data.minimumSupportedVersion : undefined,
+    releaseDate: typeof data.releaseDate === 'string' ? data.releaseDate : undefined,
+    store: 'supabase',
+    storeUrl: data.storeUrl,
     title: typeof data.title === 'string' ? data.title : undefined,
     notes: Array.isArray(data.notes) ? data.notes.filter((item): item is string => typeof item === 'string') : [],
+    canApprove: data.canApprove === true,
   };
+}
+
+export async function approveOwnerRelease(): Promise<void> {
+  await callUpdateFunction('approve');
 }
