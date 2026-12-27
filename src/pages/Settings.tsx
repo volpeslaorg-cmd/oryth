@@ -126,7 +126,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             prefs.motion,
             (motion) => app.setPrefs({ motion }),
             t('set.motion'),
-    
+          )}
           <p className="tiny dim">{t('set.motionHint')}</p>
         </div>
         <div className="field">
@@ -144,7 +144,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <p className="tiny dim">{t('set.qualityHint')}</p>
         </div>
       </section>
-      )}
+
 
       
       <section className="card settings-card">
@@ -162,10 +162,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           prefs.language,
           (language) => app.setPrefs({ language }),
           t('set.language'),
-  
+        )}
         <p className="tiny dim">{t('set.languageHint')}</p>
       </section>
-      )}
+
 
       
       <section className="card settings-card">
@@ -234,7 +234,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
                 >
                   <Icon name="close" size={12} />
                 </button>
-        
+              )}
             </span>
           ))}
         </div>
@@ -255,7 +255,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         </div>
         <p className="tiny dim">{t('set.catHint')}</p>
       </section>
-      )}
+
 
       
       <section className="card settings-card">
@@ -274,7 +274,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           provider,
           setProvider,
           t('set.ai'),
-  
+        )}
         {provider === 'openai' && (
           <>
             {seg<'direct' | 'proxy'>(
@@ -323,7 +323,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           {t('set.ai.manageMemory')}
         </button>
       </section>
-      )}
+
 
       
       <section className="card settings-card">
