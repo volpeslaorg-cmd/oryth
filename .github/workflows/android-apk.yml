@@ -108,28 +108,28 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL."; exit 1; }
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Add SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
-          STABLE_COUNT="$(curl --fail-with-body --silent --show-error \\
-            "${SUPABASE_URL}/rest/v1/app_releases?channel=eq.stable&select=channel" \\
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \\
+          STABLE_COUNT="$(curl --fail-with-body --silent --show-error \
+            "${SUPABASE_URL}/rest/v1/app_releases?channel=eq.stable&select=channel" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" | jq 'length')"
           if [ "$STABLE_COUNT" = "0" ]; then
-            curl --fail-with-body --location --silent --show-error \\
-              "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk" \\
+            curl --fail-with-body --location --silent --show-error \
+              "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk" \
               -o /tmp/ORYTH-2.1.2.apk
-            curl --fail-with-body --silent --show-error \\
-              -X POST "${SUPABASE_URL}/storage/v1/object/oryth-updates/stable/ORYTH-2.1.2.apk" \\
-              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \\
-              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \\
-              -H "Content-Type: application/vnd.android.package-archive" \\
-              -H "x-upsert: true" \\
+            curl --fail-with-body --silent --show-error \
+              -X POST "${SUPABASE_URL}/storage/v1/object/oryth-updates/stable/ORYTH-2.1.2.apk" \
+              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              -H "x-upsert: true" \
               --data-binary "@/tmp/ORYTH-2.1.2.apk"
             PAYLOAD='{"channel":"stable","version":"2.1.2","storage_path":"stable/ORYTH-2.1.2.apk","title":"ORYTH 2.1.2","notes":[],"release_date":"2026-12-27","minimum_supported_version":"1.0.0"}'
-            curl --fail-with-body --silent --show-error \\
-              -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \\
-              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \\
-              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \\
-              -H "Content-Type: application/json" \\
-              -H "Prefer: resolution=merge-duplicates,return=minimal" \\
+            curl --fail-with-body --silent --show-error \
+              -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
+              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: resolution=merge-duplicates,return=minimal" \
               --data "$PAYLOAD"
           fi
 
