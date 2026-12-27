@@ -1,4 +1,30 @@
--- ORYTH support inbox. Only the explicitly pinned owner account can read or manage submissions.
+-- ORYTH support inbox. Only user IDs explicitly inserted into support_admins can read or manage submissions.
+create table if not exists public.support_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.support_admins enable row level security;
+revoke all on table public.support_admins from anon, authenticated;
+grant all on table public.support_admins to service_role;
+
+create or replace function public.is_support_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select exists (
+    select 1 from public.support_admins where user_id = auth.uid()
+  );
+$;
+revoke all on function public.is_support_admin() from public, anon;
+grant execute on function public.is_support_admin() to authenticated;
+
+-- After verifying the permanent ORYTH account UUID, add exactly that account:
+-- insert into public.support_admins (user_id)
+-- values ('YOUR_PERMANENT_SUPABASE_AUTH_USER_UUID')
+-- on conflict (user_id) do nothing;
 create table if not exists public.support_messages (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -33,11 +59,11 @@ drop policy if exists "Only ORYTH owner can read support messages" on public.sup
 create policy "Only ORYTH owner can read support messages"
 on public.support_messages for select
 to authenticated
-using (auth.uid() = '3217f00c-6eda-4daa-abf3-d17c9d2e9ea9'::uuid);
+using (public.is_support_admin());
 
 drop policy if exists "Only ORYTH owner can update support messages" on public.support_messages;
 create policy "Only ORYTH owner can update support messages"
 on public.support_messages for update
 to authenticated
-using (auth.uid() = '3217f00c-6eda-4daa-abf3-d17c9d2e9ea9'::uuid)
-with check (auth.uid() = '3217f00c-6eda-4daa-abf3-d17c9d2e9ea9'::uuid);
+using (public.is_support_admin())
+with check (public.is_support_admin());
