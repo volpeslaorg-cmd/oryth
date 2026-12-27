@@ -260,7 +260,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     }
   };
 
-  if (!isSupabaseConfigured) return <section className="card settings-card">
+  if (!isSupabaseConfigured) return <section className="card settings-card account-screen">
     <h2 className="section-title">{fa ? 'حساب ORYTH' : 'ORYTH account'}</h2>
     <p className="tiny muted">{fa ? 'تنظیمات اتصال Supabase در نسخهٔ برنامه موجود نیست.' : 'Supabase configuration is missing from this app build.'}</p>
   </section>;
@@ -269,10 +269,10 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const isOrythId = !!session?.user.oryth_id;
 
   return <section className="card settings-card">
-    <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="cloud" size={17} color="var(--accent)" />{fa ? 'حساب ORYTH' : 'ORYTH account'}</h2></div>
+    <div className="account-brandbar"><div className="account-brandmark">O</div><div className="account-brandcopy"><strong>ORYTH</strong><span>YOUR PERSONAL UNIVERSE</span></div><span className="account-lock"><Icon name="shield-check" size={14} /> {fa ? 'امن' : 'SECURE'}</span></div><div className="account-heading"><h2>{fa ? 'به جهان خودت وارد شو' : 'Enter your universe'}</h2><p>{fa ? 'یک حساب بساز تا پیشرفتت در هر دستگاه همراهت بماند.' : 'Create an account to keep your progress with you on every device.'}</p></div>
 
     {!session && <>
-      <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'با شناسه و رمز ORYTH از هر دستگاهی وارد شو؛ برای این حساب به جیمیل، شماره تلفن یا Google Cloud نیاز نیست.' : 'Sign in on any device with your ORYTH ID and password. No email, phone number, or Google Cloud is required.'}</p>
+      <p className="account-intro">{fa ? 'برای شروع، یک رمز عبور قوی انتخاب کن.' : 'Choose a strong password to get started.'}</p>
       {mode === 'create' ? <>
         <div className="field">
           <label className="field-label" htmlFor="oryth-create-password">{fa ? 'رمز عبور (حداقل ۱۰ نویسه)' : 'Password (at least 10 characters)'}</label>
@@ -282,8 +282,8 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
           <label className="field-label" htmlFor="oryth-create-password-confirm">{fa ? 'تکرار رمز عبور' : 'Confirm password'}</label>
           <input id="oryth-create-password-confirm" className="input ltr" type="password" autoComplete="new-password" value={createPasswordConfirm} onChange={(event) => setCreatePasswordConfirm(event.target.value)} />
         </div>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void createId()}>{fa ? 'ساخت حساب و ورود به ORYTH' : 'Create account & enter ORYTH'}</button>
-        <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('login')}>{fa ? 'قبلاً حساب دارم؛ ورود' : 'I already have an account'}</button>
+        <button type="button" className="btn btn-primary account-submit" disabled={busy} onClick={() => void createId()}>{busy ? (fa ? 'در حال اتصال…' : 'Connecting…') : (fa ? 'ساخت حساب و ورود' : 'Create account & continue')}</button>
+        <button type="button" className="account-switch" disabled={busy} onClick={() => setMode('login')}>{fa ? 'از قبل حساب دارم' : 'I already have an account'} <span>←</span></button>
       </> : mode === 'login' ? <>
         <div className="field">
           <label className="field-label" htmlFor="oryth-login-id">{fa ? 'شناسه ORYTH' : 'ORYTH ID'}</label>
@@ -367,6 +367,6 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       <code className="ltr" style={{ display: 'block', overflowWrap: 'anywhere', marginTop: 8 }}>{issuedRecoveryCode}</code>
       <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد.' : 'Recovery code copied.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
     </div>}
-    {message && <p className="tiny" role="status" style={{ lineHeight: 1.8, overflowWrap: 'anywhere' }}>{message}</p>}
+    {message && <p className="account-message" role="status" style={{ overflowWrap: 'anywhere' }}>{message}</p>}
   </section>;
 }
