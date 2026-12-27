@@ -6,7 +6,7 @@ import { useApp } from '../state';
 import { useT } from '../lib/useT';
 import { num } from '../lib/date';
 import { hasResources } from '../lib/scoring';
-import { evolutionOf } from '../lib/game';
+import { BRANCHES, branchEffect, branchLevelName, branchName, checkUpgrade, evolutionOf, MAX_BRANCH_LEVEL, stageOf } from '../lib/game';
 import { BUILD_CATEGORIES, BUILD_ITEMS, buildCounts, buildItem, type BuildItemInfo } from '../lib/builds';
 import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
 
@@ -18,6 +18,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const [category, setCategory] = useState<BuildCategoryId>('plants');
   const [selectedItem, setSelectedItem] = useState<BuildItemId | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -35,8 +36,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const counts = useMemo(() => buildCounts(planet.builds), [planet.builds]);
   const items = BUILD_ITEMS.filter((item) => item.category === category);
   const selected = selectedItem ? buildItem(selectedItem) : undefined;
-  const totalUnits = planet.builds.reduce((sum, region) => sum + region.units, 0);
-  const regionCount = planet.builds.length;
 
   const nameOf = (item: BuildItemInfo) => fa ? item.name : item.nameEn;
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
@@ -56,22 +55,51 @@ export default function Develop({ onBack }: { onBack: () => void }) {
     <div className="page builds-page">
       <PageHeader title={fa ? 'ساخت‌وسازهای من' : 'My Builds'} onBack={onBack} />
 
-      <section className="builds-summary card">
-        <div className="builds-summary-main">
-          <div className="builds-summary-orb"><Icon name="globe-2" size={23} /></div>
-          <div className="grow">
-            <strong>{fa ? 'سیارهٔ شخصی من' : 'My Home Planet'}</strong>
-            <p className="tiny muted">{fa ? 'تمام سازه‌ها با انتخاب مستقیم تو ساخته می‌شوند.' : 'Every structure is placed manually by you.'}</p>
+      <section className="development-panel card">
+        <div className="development-panel-head">
+          <div className="development-progress-ring" style={{ '--progress-angle': (evolutionOf(planet) * 360) + 'deg' } as React.CSSProperties}>
+            <span>{Math.round(evolutionOf(planet) * 100)}<small>%</small></span>
           </div>
+          <div className="grow">
+            <strong>{fa ? 'توسعهٔ سیاره' : 'Planet development'}</strong>
+            <div className="development-resources">
+              {(['knowledge', 'life', 'energy', 'matter'] as const).map((resource) => (
+                <span key={resource}><ResourceIcon id={resource} size={12} />{num(planet.resources[resource], lang)}</span>
+              ))}
+            </div>
+          </div>
+          <button type="button" className="development-more" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails}>
+            {fa ? (showDetails ? 'کمتر' : 'بیشتر') : (showDetails ? 'Less' : 'More')}
+            <Icon name={showDetails ? 'chevron-up' : 'chevron-down'} size={14} />
+          </button>
         </div>
-        <div className="builds-summary-stats">
-          <div><strong>{num(totalUnits, lang)}</strong><span>{fa ? 'سازه' : 'Builds'}</span></div>
-          <div><strong>{num(regionCount, lang)}</strong><span>{fa ? 'منطقه' : 'Regions'}</span></div>
-        </div>
-        <div className="builds-wallet" aria-label={fa ? 'منابع فعلی' : 'Current resources'}>
-          {(['knowledge', 'life', 'energy', 'matter'] as const).map((resource) => (
-            <span key={resource}><ResourceIcon id={resource} size={13} /><strong>{num(planet.resources[resource], lang)}</strong></span>
-          ))}
+
+        <div className="development-branches">
+          {BRANCHES.map((entry) => {
+            const level = planet.dev[entry.id];
+            const upgrade = checkUpgrade(planet, entry.id, stageOf(planet).stage.index, lang);
+            const progress = Math.min(100, Math.round((level / MAX_BRANCH_LEVEL) * 100));
+            return (
+              <div className="development-branch" key={entry.id} style={{ '--branch-color': entry.color } as React.CSSProperties}>
+                <span className="development-branch-icon"><Icon name={entry.iconName} size={18} /></span>
+                <div className="development-branch-main">
+                  <div className="development-branch-title"><strong>{branchName(entry.id, lang)}</strong><small>{num(level, lang)}/{num(MAX_BRANCH_LEVEL, lang)}</small></div>
+                  <div className="development-progress-track"><span style={{ width: progress + '%' }} /></div>
+                </div>
+                <button type="button" className="development-upgrade" disabled={!upgrade.ok} onClick={() => app.upgradeBranch(entry.id)} aria-label={(fa ? 'ارتقای ' : 'Upgrade ') + branchName(entry.id, lang)}>
+                  <Icon name="plus" size={16} />
+                  {fa ? 'ارتقا' : 'Upgrade'}
+                </button>
+                {showDetails && (
+                  <div className="development-branch-details">
+                    <strong>{level > 0 ? branchLevelName(entry.id, level, lang) : (fa ? 'هنوز شروع نشده' : 'Not started')}</strong>
+                    <span>{level > 0 ? branchEffect(entry.id, level - 1, lang) : (fa ? 'با ارتقای این شاخه آغاز کن.' : 'Upgrade this branch to begin.')}</span>
+                    {!upgrade.ok && <small>{upgrade.reason}</small>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 
