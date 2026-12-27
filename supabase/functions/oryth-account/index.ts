@@ -80,11 +80,31 @@ function json(status: number, body: Record<string, unknown>) {
   });
 }
 
+function getClientIp(request: Request): string | null {
+  // Supabase's edge gateway and its upstream proxies may expose different
+  // trusted client-IP headers depending on the deployment path.
+  const candidates = [
+    request.headers.get("cf-connecting-ip"),
+    request.headers.get("true-client-ip"),
+    request.headers.get("x-real-ip"),
+    request.headers.get("x-forwarded-for")?.split(",")[0],
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0],
+    request.headers.get("fly-client-ip"),
+    request.headers.get("x-client-ip"),
+  ];
+  for (const candidate of candidates) {
+    const value = candidate?.trim();
+    if (value && value.length <= 128 && !/[\\r\\n]/.test(value)) return value;
+  }
+  return null;
+}
+
 async function enforceRateLimit(request: Request, action: "create" | "recover"): Promise<"allowed" | "limited" | "unavailable"> {
-  const ip = request.headers.get("cf-connecting-ip")?.trim()
-    || request.headers.get("x-real-ip")?.trim()
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (!ip) return "unavailable";
+  const ip = getClientIp(request);
+  if (!ip) {
+    console.error("ORYTH rate-limit check unavailable: no trusted client IP header was supplied.");
+    return "unavailable";
+  }
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip));
   const keyHash = toHex(new Uint8Array(digest));
   const { data, error } = await admin.rpc("consume_oryth_rate_limit", {
@@ -94,7 +114,13 @@ async function enforceRateLimit(request: Request, action: "create" | "recover"):
     p_window_seconds: action === "create" ? 900 : 1800,
   });
   if (error || typeof data !== "boolean") {
-    console.error("ORYTH rate-limit check failed:", error);
+    console.error("ORYTH rate-limit RPC failed:", {
+      action,
+      code: error?.code ?? null,
+      message: error?.message ?? "RPC returned a non-boolean result.",
+      details: error?.details ?? null,
+      hint: error?.hint ?? null,
+    });
     return "unavailable";
   }
   return data ? "allowed" : "limited";
