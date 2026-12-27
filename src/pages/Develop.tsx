@@ -85,7 +85,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             onClick={() => { setCategory(entry.id); setSelectedItem(null); }}
             aria-pressed={category === entry.id}
           >
-            <span className="build-category-icon">{entry.icon}</span>
+            <span className="build-category-icon"><Icon name={entry.icon} size={20} /></span>
             <span className="build-category-copy">
               <strong>{fa ? entry.name : entry.nameEn}</strong>
               <small>{fa ? entry.description : entry.descriptionEn}</small>
@@ -113,7 +113,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 aria-pressed={active}
                 style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties}
               >
-                <span className="build-item-top"><span className="build-item-icon">{item.icon}</span>{active && <Icon name="check-circle-2" size={17} />}</span>
+                <span className="build-item-top"><span className="build-item-icon"><Icon name={item.icon} size={23} /></span>{active && <Icon name="check-circle-2" size={17} />}</span>
                 <strong>{nameOf(item)}</strong>
                 <small>{descriptionOf(item)}</small>
                 <span className="build-costs">
@@ -140,7 +140,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </div>
         {selected ? (
           <div className="build-placement-hint" style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === selected.category)?.color ?? '#8abfff' } as React.CSSProperties}>
-            <span>{selected.icon}</span>
+            <span><Icon name={selected.icon} size={22} /></span>
             <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'در نمای کامل، نقطهٔ دلخواهت روی سطح سیاره را لمس کن.' : 'In the full view, tap the location you want on the planet.'}</small></div>
             <Icon name="map-pin" size={18} />
           </div>
@@ -189,7 +189,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             const cat = BUILD_CATEGORIES.find((entry) => entry.id === region.category);
             return (
               <div className="build-region-row" key={region.id}>
-                <span className="build-region-icon" style={{ '--build-color': cat?.color ?? '#8abfff' } as React.CSSProperties}>{item?.icon ?? '✦'}</span>
+                <span className="build-region-icon" style={{ '--build-color': cat?.color ?? '#8abfff' } as React.CSSProperties}><Icon name={item?.icon ?? 'sparkles'} size={19} /></span>
                 <div className="grow"><strong>{item ? nameOf(item) : region.itemId}</strong><small>{cat ? (fa ? cat.name : cat.nameEn) : region.category}</small></div>
                 <span className="build-region-units">×{num(region.units, lang)}</span>
               </div>
