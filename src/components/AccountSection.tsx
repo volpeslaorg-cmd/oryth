@@ -149,10 +149,10 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     try { if (session) await revokeSession(session); }
     catch { remoteRevoked = false; }
     finally {
-      signOutLocal(); setSession(null); setCloudExists(null); setPendingCloud(null); setIssuedRecoveryCode(''); setBusy(false);
+      signOutLocal(); setSession(null); setIssuedRecoveryCode(''); setBusy(false);
       setMessage(remoteRevoked
         ? (fa ? 'از حساب خارج شدی. اطلاعات محلی این گوشی حفظ شده است.' : 'Signed out. Local data on this device has been kept.')
-        : (fa ? 'از این گوشی خارج شدی و اطلاعات محلی حفظ شد؛ اما لغو نشست ابری تأیید نشد.' : 'Signed out locally and kept local data, but remote session revocation could not be confirmed.'));
+        : (fa ? 'از این گوشی خارج شدی و اطلاعات محلی حفظ شد؛ اما لغو نشست در سرور تأیید نشد.' : 'Signed out locally and kept local data, but server-side session revocation could not be confirmed.'));
     }
   };
 
