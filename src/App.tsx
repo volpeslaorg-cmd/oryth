@@ -20,6 +20,9 @@ import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
 import type { Activity } from './types';
+import { App as CapacitorApp } from '@capacitor/app';
+import { APP_VERSION } from './lib/app-version';
+import { compareVersions, fetchUpdateManifest } from './lib/updates';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
