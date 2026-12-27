@@ -527,7 +527,7 @@ export default function Planet({
       host.appendChild(rotateHitArea);
     }
     renderer.setClearColor(0x000000, 0);
-    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 1.5 : 1.3;
+    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 2 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -708,8 +708,8 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 384 : 320;
-    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 256 : 240;
+    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
+    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -981,18 +981,18 @@ export default function Planet({
       };
       buildDisposables.push(...Object.values(buildMaterials));
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
-        sphere: new THREE.SphereGeometry(0.5, 10, 7),
-        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 6),
-        branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, 5),
-        tree: new THREE.IcosahedronGeometry(0.012, 1),
-        shrub: new THREE.IcosahedronGeometry(0.007, 0),
+        sphere: new THREE.SphereGeometry(0.5, 24, 16),
+        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 10),
+        branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, 8),
+        tree: new THREE.IcosahedronGeometry(0.012, 2),
+        shrub: new THREE.IcosahedronGeometry(0.007, 1),
         box: new THREE.BoxGeometry(1, 1, 1),
-        dome: new THREE.SphereGeometry(0.012, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2),
-        dish: new THREE.SphereGeometry(0.011, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 5),
-        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 5, 10),
-        cone: new THREE.ConeGeometry(0.009, 0.012, 6),
-        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 6),
+        dome: new THREE.SphereGeometry(0.012, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        dish: new THREE.SphereGeometry(0.011, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 9),
+        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 8, 20),
+        cone: new THREE.ConeGeometry(0.009, 0.012, 12),
+        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 12),
       };
       buildDisposables.push(...Object.values(buildGeometries));
       const up = new THREE.Vector3(0, 1, 0);
