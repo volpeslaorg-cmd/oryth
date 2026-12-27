@@ -92,15 +92,21 @@ function internalEmailForOrythId(value: string): string {
 
 async function callAccountFunction(body: Record<string, unknown>, accessToken?: string) {
   const { url, publishableKey } = getSupabaseConfig();
-  const response = await fetch(`${url}/functions/v1/oryth-account`, {
-    method: 'POST',
-    headers: {
-      apikey: publishableKey,
-      'Content-Type': 'application/json',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${url}/functions/v1/oryth-account`, {
+      method: 'POST',
+      headers: {
+        apikey: publishableKey,
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    console.error('ORYTH account network request failed:', error);
+    throw new Error('ارتباط با سرور حساب ORYTH برقرار نشد. اتصال اینترنت یا دسترسی شبکهٔ برنامه را بررسی کن و دوباره تلاش کن.');
+  }
   const result = await response.json().catch(() => ({})) as Record<string, any>;
   if (!response.ok) {
     throw new Error(String(result.error || result.message || 'ORYTH account service is unavailable. Deploy the oryth-account Edge Function first.'));
