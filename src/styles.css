@@ -2649,7 +2649,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .build-category-card { min-width: 0; min-height: 76px; display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 15px; background: rgba(11,20,38,.78); color: var(--text); text-align: start; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .build-category-card.active { border-color: color-mix(in srgb,var(--build-color) 70%,transparent); background: color-mix(in srgb,var(--build-color) 10%,var(--panel-solid)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--build-color) 18%,transparent); }
 .build-category-card:active,.build-item-card:active { transform: scale(.985); }
-.build-category-icon { width: 35px; height: 35px; flex: none; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb,var(--build-color) 14%,transparent); font-size: 19px; }
+.build-category-icon { width: 35px; height: 35px; flex: none; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb,var(--build-color) 14%,transparent); color: var(--build-color); }
 .build-category-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
 .build-category-copy strong { font-size: 11.5px; }
 .build-category-copy small { color: var(--muted); font-size: 9px; line-height: 1.5; }
@@ -2659,7 +2659,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .build-item-card { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 11px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(150deg,rgba(17,29,49,.95),rgba(8,15,29,.92)); color: var(--text); text-align: start; }
 .build-item-card.selected { border-color: var(--build-color); box-shadow: 0 0 0 1px color-mix(in srgb,var(--build-color) 22%,transparent),0 0 22px color-mix(in srgb,var(--build-color) 10%,transparent); }
 .build-item-top { display: flex; align-items: center; justify-content: space-between; color: var(--build-color); }
-.build-item-icon { font-size: 22px; line-height: 1.2; }
+.build-item-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb,var(--build-color) 12%,transparent); color: var(--build-color); }
 .build-item-card > strong { font-size: 11.5px; }
 .build-item-card > small { min-height: 34px; color: var(--muted); font-size: 9.5px; line-height: 1.65; }
 .build-costs { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 3px; }
@@ -2667,7 +2667,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .build-cost.insufficient { opacity: .48; }
 .build-locked { color: var(--warn); font-size: 9px; }
 .build-placement-hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb,var(--build-color) 40%,transparent); border-radius: 13px; background: color-mix(in srgb,var(--build-color) 8%,transparent); }
-.build-placement-hint > span { font-size: 21px; }
+.build-placement-hint > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb,var(--build-color) 14%,transparent); color: var(--build-color); }
 .build-placement-hint > div { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .build-placement-hint strong { font-size: 11px; }
 .build-placement-hint small { color: var(--muted); font-size: 9.5px; }
@@ -2681,7 +2681,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .builds-planet-caption i { width: 6px; height: 6px; border-radius: 50%; background: #64dfa7; box-shadow: 0 0 9px #64dfa7; }
 .builds-planet-caption small { color: var(--muted); font-size: 8px; }
 .build-region-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(11,20,38,.58); }
-.build-region-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb,var(--build-color) 13%,transparent); font-size: 18px; }
+.build-region-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb,var(--build-color) 13%,transparent); color: var(--build-color); }
 .build-region-row .grow { display: flex; min-width: 0; flex-direction: column; }
 .build-region-row strong { font-size: 11px; }
 .build-region-row small { color: var(--muted); font-size: 9px; }
