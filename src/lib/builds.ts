@@ -23,7 +23,7 @@ export interface BuildItemInfo {
 
 export const BUILD_CATEGORIES: BuildCategoryInfo[] = [
   { id: 'plants', name: 'گیاهان', nameEn: 'Plants', description: 'جنگل‌ها و زیست‌بوم‌های طبیعی', descriptionEn: 'Forests and living natural regions', icon: 'leaf', color: '#62d995' },
-  { id: 'infrastructure', name: 'زیرساخت', nameEn: 'Infrastructure', description: 'آبادی‌ها و شهرهای روشن', descriptionEn: 'Settlements and illuminated cities', icon: 'skyline', color: '#ffbd70' },
+  { id: 'infrastructure', name: 'زیرساخت', nameEn: 'Infrastructure', description: 'آبادی‌ها و شهرهای روشن', descriptionEn: 'Settlements and illuminated cities', icon: 'building', color: '#ffbd70' },
   { id: 'science', name: 'علم', nameEn: 'Science', description: 'آزمایشگاه‌ها و مراکز پژوهشی', descriptionEn: 'Laboratories and research facilities', icon: 'atom', color: '#69c5ff' },
   { id: 'exploration', name: 'کاوش', nameEn: 'Exploration', description: 'پایگاه‌ها و تجهیزات اکتشافی', descriptionEn: 'Outposts and exploration equipment', icon: 'compass', color: '#b99aff' },
 ];
