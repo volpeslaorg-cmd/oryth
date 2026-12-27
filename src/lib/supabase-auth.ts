@@ -20,6 +20,21 @@ export interface OrythCredentials {
 }
 const SESSION_KEY = 'oryth:supabase-session:v1';
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 20000): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('سرور ORYTH پس از ۲۰ ثانیه پاسخ نداد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function saveSession(session: OrythSession | null) {
   const previousUserId = readSession()?.user.id ?? null;
   if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -39,7 +54,7 @@ export function readSession(): OrythSession | null {
 }
 async function request(path: string, body: Record<string, unknown>) {
   const { url, publishableKey } = getSupabaseConfig();
-  const response = await fetch(`${url}/auth/v1/${path}`, {
+  const response = await fetchWithTimeout(`${url}/auth/v1/${path}`, {
     method: 'POST',
     headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -94,7 +109,7 @@ async function callAccountFunction(body: Record<string, unknown>, accessToken?: 
   const { url, publishableKey } = getSupabaseConfig();
   let response: Response;
   try {
-    response = await fetch(`${url}/functions/v1/oryth-account`, {
+    response = await fetchWithTimeout(`${url}/functions/v1/oryth-account`, {
       method: 'POST',
       headers: {
         apikey: publishableKey,
@@ -105,6 +120,7 @@ async function callAccountFunction(body: Record<string, unknown>, accessToken?: 
     });
   } catch (error) {
     console.error('ORYTH account network request failed:', error);
+    if (error instanceof Error && error.message.includes('پس از ۲۰ ثانیه پاسخ نداد')) throw error;
     throw new Error('ارتباط با سرور حساب ORYTH برقرار نشد. اتصال اینترنت یا دسترسی شبکهٔ برنامه را بررسی کن و دوباره تلاش کن.');
   }
   const result = await response.json().catch(() => ({})) as Record<string, any>;
