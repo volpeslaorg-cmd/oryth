@@ -28,6 +28,11 @@ fs.writeFileSync(gradlePath, gradle);
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 
+// Explicitly bind both launcher variants to the freshly generated official icon.
+manifest = manifest.replace(/android:icon="[^"]+"/, 'android:icon="@mipmap/ic_launcher"');
+manifest = manifest.replace(/android:roundIcon="[^"]+"/, 'android:roundIcon="@mipmap/ic_launcher_round"');
+
+
 // Cloud authentication and backup require network access. Capacitor normally
 // adds this permission; make sure it remains present after native generation.
 if (!manifest.includes('android.permission.INTERNET')) {
