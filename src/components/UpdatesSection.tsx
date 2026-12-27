@@ -45,7 +45,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     notes: 'تغییرات این نسخه',
     date: 'تاریخ انتشار',
     source: 'روش دریافت',
-    myket: 'دانلود مستقیم APK',
+    github: 'دانلود مستقیم APK',
     unavailable: 'فعلاً امکان بررسی آنلاین وجود ندارد. اتصال اینترنت را بررسی کن.',
   } : {
     current: 'You are up to date',
@@ -61,7 +61,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     notes: 'What’s new',
     date: 'Release date',
     source: 'Get updates from',
-    myket: 'Direct APK download',
+    github: 'Direct APK download',
     unavailable: 'Online update check is unavailable. Check your connection.',
   };
 
@@ -99,7 +99,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
       ) : null}
 
       <div className="update-meta">
-        <span>{copy.source}: <strong>{copy.myket}</strong></span>
+        <span>{copy.source}: <strong>{copy.github}</strong></span>
         {manifest?.releaseDate ? <span>{copy.date}: {manifest.releaseDate}</span> : null}
         {checkedAt ? <span>{copy.checked}: {checkedAt.toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</span> : null}
       </div>
