@@ -98,31 +98,45 @@ function getClientIp(request: Request): string | null {
   return null;
 }
 
-async function enforceRateLimit(request: Request, action: "create" | "recover"): Promise<"allowed" | "limited" | "unavailable"> {
+async function enforceRateLimit(
+  request: Request,
+  action: "create" | "recover",
+  verifiedGuestId?: string,
+): Promise<"allowed" | "limited" | "unavailable"> {
+  const keys: string[] = [];
   const ip = getClientIp(request);
-  if (!ip) {
-    console.error("ORYTH rate-limit check unavailable: no trusted client IP header was supplied.");
+  if (ip) keys.push("ip:" + ip);
+  // A verified anonymous Supabase user is a safe fallback when the edge
+  // gateway does not forward a client-IP header to this function.
+  if (action === "create" && verifiedGuestId) keys.push("guest:" + verifiedGuestId);
+  if (keys.length === 0) {
+    console.error("ORYTH rate-limit check unavailable: no trusted IP or verified guest identity was supplied.");
     return "unavailable";
   }
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip));
-  const keyHash = toHex(new Uint8Array(digest));
-  const { data, error } = await admin.rpc("consume_oryth_rate_limit", {
-    p_key_hash: keyHash,
-    p_action: action,
-    p_limit: action === "create" ? 5 : 8,
-    p_window_seconds: action === "create" ? 900 : 1800,
-  });
-  if (error || typeof data !== "boolean") {
-    console.error("ORYTH rate-limit RPC failed:", {
-      action,
-      code: error?.code ?? null,
-      message: error?.message ?? "RPC returned a non-boolean result.",
-      details: error?.details ?? null,
-      hint: error?.hint ?? null,
+
+  let allowed = true;
+  for (const key of keys) {
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(key));
+    const keyHash = toHex(new Uint8Array(digest));
+    const { data, error } = await admin.rpc("consume_oryth_rate_limit", {
+      p_key_hash: keyHash,
+      p_action: action,
+      p_limit: action === "create" ? 5 : 8,
+      p_window_seconds: action === "create" ? 900 : 1800,
     });
-    return "unavailable";
+    if (error || typeof data !== "boolean") {
+      console.error("ORYTH rate-limit RPC failed:", {
+        action,
+        code: error?.code ?? null,
+        message: error?.message ?? "RPC returned a non-boolean result.",
+        details: error?.details ?? null,
+        hint: error?.hint ?? null,
+      });
+      return "unavailable";
+    }
+    if (!data) allowed = false;
   }
-  return data ? "allowed" : "limited";
+  return allowed ? "allowed" : "limited";
 }
 
 Deno.serve(async (request) => {
@@ -139,10 +153,6 @@ Deno.serve(async (request) => {
 
   const action = body.action;
   if (action === "create") {
-    const limit = await enforceRateLimit(request, "create");
-    if (limit === "limited") return json(429, { error: "تعداد درخواست‌های ساخت حساب زیاد است. ۱۵ دقیقه دیگر دوباره تلاش کن." });
-    if (limit === "unavailable") return json(503, { error: "سرویس محافظت از ثبت‌نام موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
-
     const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
     let guest: { id: string; is_anonymous?: boolean } | null = null;
     if (bearer) {
@@ -151,6 +161,10 @@ Deno.serve(async (request) => {
       if (authError || !guest) return json(401, { error: "Guest session is invalid or expired." });
       if (guest.is_anonymous !== true) return json(409, { error: "Only a guest account can be converted." });
     }
+
+    const limit = await enforceRateLimit(request, "create", guest?.id);
+    if (limit === "limited") return json(429, { error: "تعداد درخواست‌های ساخت حساب زیاد است. ۱۵ دقیقه دیگر دوباره تلاش کن." });
+    if (limit === "unavailable") return json(503, { error: "سرویس محافظت از ثبت‌نام موقتاً در دسترس نیست. کمی بعد دوباره تلاش کن." });
 
     let password: string;
     try {
