@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { APP_VERSION } from '../lib/app-version';
 import { compareVersions, fetchUpdateManifest, type OrythUpdateManifest } from '../lib/updates';
 import Icon from './Icon';
+import { Browser } from '@capacitor/browser';
 
 type CheckState = 'checking' | 'available' | 'current' | 'error';
 
@@ -27,7 +28,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const hasStoreLink = Boolean(manifest?.storeUrl && /^https:\/\//i.test(manifest.storeUrl));
   const openStore = () => {
     if (!hasStoreLink || !manifest?.storeUrl) return;
-    window.open(manifest.storeUrl, '_blank', 'noopener,noreferrer');
+    void Browser.open({ url: manifest.storeUrl });
   };
 
   const copy = lang === 'fa' ? {
@@ -36,15 +37,15 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     checking: 'در حال بررسی نسخه‌های جدید…',
     error: 'بررسی نسخه ممکن نشد',
     retry: 'تلاش دوباره',
-    update: 'به‌روزرسانی در مایکت',
-    noLink: 'لینک انتشار مایکت پس از انتشار رسمی اینجا فعال می‌شود.',
+    update: 'دانلود و نصب نسخهٔ جدید',
+    noLink: 'لینک دانلود مستقیم پس از انتشار نسخهٔ جدید فعال می‌شود.',
     installed: 'نسخهٔ نصب‌شده',
     latest: 'آخرین نسخه',
     checked: 'آخرین بررسی',
     notes: 'تغییرات این نسخه',
     date: 'تاریخ انتشار',
     source: 'روش دریافت',
-    myket: 'مایکت',
+    myket: 'دانلود مستقیم APK',
     unavailable: 'فعلاً امکان بررسی آنلاین وجود ندارد. اتصال اینترنت را بررسی کن.',
   } : {
     current: 'You are up to date',
@@ -52,15 +53,15 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     checking: 'Checking for updates…',
     error: 'Could not check for updates',
     retry: 'Try again',
-    update: 'Update via Myket',
-    noLink: 'The Myket listing link will be enabled after the official release.',
+    update: 'Download and install update',
+    noLink: 'The direct APK download link will be enabled after the next release.',
     installed: 'Installed version',
     latest: 'Latest version',
     checked: 'Last checked',
     notes: 'What’s new',
     date: 'Release date',
     source: 'Get updates from',
-    myket: 'Myket',
+    myket: 'Direct APK download',
     unavailable: 'Online update check is unavailable. Check your connection.',
   };
 
@@ -109,6 +110,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
         </button>
       ) : null}
       {state === 'available' && !hasStoreLink ? <p className="tiny dim">{copy.noLink}</p> : null}
+      {state === 'available' && hasStoreLink ? <p className="tiny dim">{lang === 'fa' ? 'پس از دانلود، فایل APK را باز کن و نصب را تأیید کن.' : 'After downloading, open the APK file and confirm installation.'}</p> : null}
       {state === 'error' ? <button type="button" className="btn btn-sm btn-ghost update-action" onClick={() => void check()}>{copy.retry}</button> : null}
       {state === 'current' ? <button type="button" className="btn btn-sm btn-ghost update-action" onClick={() => void check()}>{copy.retry}</button> : null}
     </section>
