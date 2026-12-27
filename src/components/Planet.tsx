@@ -714,7 +714,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: quality === 'high' ? 1 : 0 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
