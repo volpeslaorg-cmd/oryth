@@ -1,14 +1,15 @@
 {
   "app": "ORYTH",
   "channel": "stable",
-  "latestVersion": "2.1.0",
+  "latestVersion": "2.1.2",
   "minimumSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-26",
+  "releaseDate": "2026-12-27",
   "store": "myket",
-  "storeUrl": "",
-  "title": "ORYTH 2.1.0",
+  "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk",
+  "title": "ORYTH 2.1.2",
   "notes": [
-    "پایهٔ اولیهٔ سامانهٔ بررسی نسخه و نمایش یادداشت‌های انتشار.",
-    "بهبودهای پایداری و تجربهٔ کاربری."
+    "آیکون‌های برداری اختصاصی برای سازه‌ها و دسته‌های توسعهٔ سیاره.",
+    "تعامل نرم‌تر با سیاره و کنترل سریع‌تر چرخش و بزرگ‌نمایی.",
+    "بهبود صفحهٔ تنظیمات و مسیر دریافت نسخه‌های جدید."
   ]
 }
