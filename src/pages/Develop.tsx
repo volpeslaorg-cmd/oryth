@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Planet from '../components/Planet';
 import { PageHeader, ResourceIcon } from '../components/Common';
 import Icon from '../components/Icon';
@@ -17,6 +17,21 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const planet = app.data.planet;
   const [category, setCategory] = useState<BuildCategoryId>('plants');
   const [selectedItem, setSelectedItem] = useState<BuildItemId | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setViewerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [viewerOpen]);
   const counts = useMemo(() => buildCounts(planet.builds), [planet.builds]);
   const items = BUILD_ITEMS.filter((item) => item.category === category);
   const selected = selectedItem ? buildItem(selectedItem) : undefined;
@@ -118,21 +133,28 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       <section className="builds-planet-section">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{fa ? 'محل ساخت روی سیاره' : 'Place on your planet'}</h2>
-            <p className="tiny muted">{fa ? 'سیاره را بچرخان و نقطهٔ دلخواهت را لمس کن.' : 'Rotate the planet and tap the exact location you want.'}</p>
+            <h2 className="section-title">{fa ? 'نمای سیاره' : 'Planet view'}</h2>
+            <p className="tiny muted">{fa ? 'برای چرخاندن، بزرگ‌نمایی و انتخاب محل ساخت، نمای کامل را باز کن.' : 'Open the full view to rotate, zoom, and choose build locations.'}</p>
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
         {selected ? (
           <div className="build-placement-hint" style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === selected.category)?.color ?? '#8abfff' } as React.CSSProperties}>
             <span>{selected.icon}</span>
-            <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'حالا روی نقطهٔ موردنظرت در سطح سیاره بزن.' : 'Now tap a location on the planet surface.'}</small></div>
+            <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'در نمای کامل، نقطهٔ دلخواهت روی سطح سیاره را لمس کن.' : 'In the full view, tap the location you want on the planet.'}</small></div>
             <Icon name="map-pin" size={18} />
           </div>
         ) : (
-          <div className="build-placement-idle">{fa ? 'برای فعال‌شدن حالت ساخت، ابتدا یک سازه انتخاب کن.' : 'Choose a build above to activate placement mode.'}</div>
+          <div className="build-placement-idle">{fa ? 'ساخت‌وسازها و مناطق سیاره حفظ می‌شوند؛ برای مشاهده و چرخاندن سیاره، نمای کامل را باز کن.' : 'Your builds and regions stay here. Open the full view to explore your planet.'}</div>
         )}
-        <div className={selected ? 'builds-planet-frame placing' : 'builds-planet-frame'}>
+        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
+          <Icon name="maximize-2" size={17} />
+          {fa ? 'باز کردن نمای تمام‌صفحهٔ سیاره' : 'Open full-screen planet'}
+        </button>
+      </section>
+
+      {viewerOpen && (
+        <div className="planet-fullscreen" role="dialog" aria-modal="true" aria-label={fa ? 'نمای تمام‌صفحهٔ سیاره' : 'Full-screen planet viewer'}>
           <Planet
             evolution={evolutionOf(planet)}
             variant="explorer"
@@ -143,9 +165,21 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             placementEnabled={!!selected}
             onPlaceBuild={placeAt}
           />
-          <div className="builds-planet-caption"><span><i />{fa ? 'سیارهٔ زندهٔ تو' : 'Your personal planet'}</span><small>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Rotate: drag · Zoom: pinch'}</small></div>
+          <div className="planet-fullscreen-top">
+            <button type="button" className="planet-viewer-close" onClick={() => setViewerOpen(false)} aria-label={fa ? 'بستن' : 'Close'}>
+              <Icon name="x" size={21} />
+            </button>
+            <div>
+              <strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong>
+              <small>{selected ? (fa ? 'حالت انتخاب محل ساخت فعال است' : 'Build placement is active') : (fa ? 'سیاره را با انگشت بچرخان' : 'Drag to rotate your planet')}</small>
+            </div>
+          </div>
+          <div className="planet-fullscreen-bottom">
+            <span>{fa ? 'چرخش: کشیدن یک انگشت' : 'Rotate: drag'}</span>
+            <span>{fa ? 'بزرگ‌نمایی: دو انگشت' : 'Zoom: pinch'}</span>
+          </div>
         </div>
-      </section>
+      )}
 
       {planet.builds.length > 0 && (
         <section className="builds-regions">

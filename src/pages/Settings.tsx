@@ -23,7 +23,6 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   const [model, setModel] = useState(app.data.ai.model);
   const [apiKey, setApiKey] = useState(app.data.ai.apiKey);
   const [newCat, setNewCat] = useState('');
-  const [section, setSection] = useState<string | null>(null);
 
   const saveAi = () => {
     if (provider === 'openai') {
@@ -65,44 +64,21 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
   return (
     <div className="page">
-      <PageHeader title={section ? ({
-        appearance: t('set.appearance'),
-        themes: lang === 'fa' ? 'تم‌ها' : 'Themes',
-        language: t('set.language'),
-        notifications: t('set.notifications'),
-        categories: t('set.categories'),
-        ai: t('set.ai'),
-        about: t('set.about'),
-        account: 'ORYTH ID',
-        updates: 'Updates',
-      } as Record<string, string>)[section] : t('set.title')} sub={section ? undefined : t('set.sub')} onBack={section ? () => setSection(null) : onBack} />
+      <PageHeader title={t('set.title')} sub={t('set.sub')} onBack={onBack} />
 
-{!section && (
-        <div className="settings-menu">
-          {([
-            ['themes', 'palette', lang === 'fa' ? 'تم‌ها' : 'Themes', lang === 'fa' ? 'انتخاب رنگ و ظاهر برنامه' : 'Choose the app color theme'],
-            ['appearance', 'sliders', t('set.appearance'), lang === 'fa' ? 'حرکت و کیفیت نمایش سیاره' : 'Motion and planet display quality'],
-            ['notifications', 'bell', t('set.notifications'), lang === 'fa' ? 'یادآوری‌ها و اعلان‌ها' : 'Reminders and alerts'],
-            ['language', 'globe', t('set.language'), lang === 'fa' ? 'زبان و چینش برنامه' : 'App language and layout'],
-            ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
-            ['account', 'lock', 'ORYTH ID', lang === 'fa' ? 'ساخت حساب، ورود و مدیریت رمز عبور' : 'Create an account, sign in, and manage your password'],
-            ['ai', 'sparkles', t('set.ai'), lang === 'fa' ? 'تنظیمات همراه هوشمند' : 'Companion preferences'],
-            ['about', 'info', 'About', lang === 'fa' ? 'اطلاعات و ارتباط با ORYTH' : 'About ORYTH and ways to connect'],
-          ] as [string, string, string, string][]).map(([id, icon, title, description]) => (
-            <button type="button" className="settings-entry" key={id} onClick={() => setSection(id)}>
-              <span className="settings-entry-icon"><Icon name={icon} size={19} /></span>
-              <span className="grow settings-entry-copy"><strong>{title}</strong><small>{description}</small></span>
-              <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
-            </button>
-          ))}
-        </div>
-      )}
-      {section === 'account' && <AccountSection lang={lang} />}
+      <div className="settings-groups-intro tiny muted">{lang === 'fa' ? 'همهٔ تنظیمات در همین صفحه و در بخش‌های دسته‌بندی‌شده قرار دارند.' : 'All settings are organized below on this page.'}</div>
 
-      {section === 'updates' && <UpdatesSection lang={lang} />}
+      <section className="settings-group">
+        <h2 className="section-title"><Icon name="lock" size={16} color="var(--accent)" />ORYTH ID</h2>
+        <AccountSection lang={lang} />
+      </section>
+      <section className="settings-group" id="settings-updates">
+        <h2 className="section-title"><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2>
+        <UpdatesSection lang={lang} />
+      </section>
 
 
-      {section === 'themes' && (
+      
       <section className="card settings-card">
         <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</h2></div>
         <div className="field">
@@ -130,9 +106,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <p className="tiny dim">{t('set.themeHint')}</p>
         </div>
       </section>
-      )}
 
-      {section === 'appearance' && (
+
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -150,7 +126,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             prefs.motion,
             (motion) => app.setPrefs({ motion }),
             t('set.motion'),
-          )}
+    
           <p className="tiny dim">{t('set.motionHint')}</p>
         </div>
         <div className="field">
@@ -170,7 +146,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       </section>
       )}
 
-      {section === 'language' && (
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -186,12 +162,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           prefs.language,
           (language) => app.setPrefs({ language }),
           t('set.language'),
-        )}
+  
         <p className="tiny dim">{t('set.languageHint')}</p>
       </section>
       )}
 
-      {section === 'notifications' && (
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -230,9 +206,9 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           {t('set.notif.test')}
         </button>
       </section>
-      )}
 
-      {section === 'categories' && (
+
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -258,7 +234,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
                 >
                   <Icon name="close" size={12} />
                 </button>
-              )}
+        
             </span>
           ))}
         </div>
@@ -281,7 +257,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       </section>
       )}
 
-      {section === 'ai' && (
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -298,7 +274,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           provider,
           setProvider,
           t('set.ai'),
-        )}
+  
         {provider === 'openai' && (
           <>
             {seg<'direct' | 'proxy'>(
@@ -349,7 +325,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
       </section>
       )}
 
-      {section === 'about' && (
+      
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -366,7 +342,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             <span className="grow settings-entry-copy"><strong>Report &amp; Support</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
             <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
           </button>
-          <button type="button" className="settings-entry" onClick={() => setSection('updates')}>
+          <button type="button" className="settings-entry" onClick={() => document.getElementById('settings-updates')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             <span className="settings-entry-icon"><Icon name="refresh-cw" size={19} /></span>
             <span className="grow settings-entry-copy"><strong>Updates</strong><small>{lang === 'fa' ? 'تغییرات و نسخه‌های جدید' : 'Release notes and new versions'}</small></span>
             <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
@@ -378,7 +354,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           </a>
         </div>
       </section>
-      )}
+
 
       
 

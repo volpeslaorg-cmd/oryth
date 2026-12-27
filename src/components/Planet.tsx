@@ -485,7 +485,9 @@ export default function Planet({
     const host = hostRef.current;
     if (!host) return;
 
-    const lowPower = quality === 'low';
+    const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
+    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 3;
+    const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
@@ -508,7 +510,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = 'pan-y';
+    canvas.style.touchAction = variant === 'explorer' ? 'none' : 'pan-y';
     canvas.style.pointerEvents = variant === 'home' ? 'none' : 'auto';
     host.appendChild(canvas);
 
@@ -525,7 +527,8 @@ export default function Planet({
       host.appendChild(rotateHitArea);
     }
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2));
+    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 1.5 : 1.3;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 140);
@@ -575,7 +578,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 420 : 320) : variant === 'explorer' ? 1100 : 750;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 320 : 240) : variant === 'explorer' ? 820 : 560;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -618,7 +621,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = 280;
+    const DUST_COUNT = lowPower ? 90 : 180;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -711,7 +714,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: quality === 'low' ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: quality === 'high' ? 1 : 0 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -990,9 +993,9 @@ export default function Planet({
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
+      controls.dampingFactor = 0.11;
       controls.enablePan = false;
-      controls.rotateSpeed = 0.75;
+      controls.rotateSpeed = 0.85;
       controls.zoomSpeed = 0.8;
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
@@ -1150,7 +1153,7 @@ export default function Planet({
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -1193,7 +1196,7 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const frameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 60);
+    const frameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 45);
     let inView = true;
     let lastFrameAt = 0;
 
