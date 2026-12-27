@@ -53,7 +53,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="page builds-page">
-      <PageHeader title={fa ? 'ساخت‌وسازهای من' : 'My Builds'} onBack={onBack} />
+      <PageHeader title={fa ? 'توسعهٔ سیاره' : 'Planet Development'} onBack={onBack} />
 
       <section className="development-panel card">
         <div className="development-panel-head">
@@ -92,7 +92,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 </button>
                 {showDetails && (
                   <div className="development-branch-details">
-                    <strong>{level > 0 ? branchLevelName(entry.id, level, lang) : (fa ? 'هنوز شروع نشده' : 'Not started')}</strong>
+                    <strong>{level > 0 ? branchLevelName(entry.id, level - 1, lang) : (fa ? 'هنوز شروع نشده' : 'Not started')}</strong>
                     <span>{level > 0 ? branchEffect(entry.id, level - 1, lang) : (fa ? 'با ارتقای این شاخه آغاز کن.' : 'Upgrade this branch to begin.')}</span>
                     {!upgrade.ok && <small>{upgrade.reason}</small>}
                   </div>
