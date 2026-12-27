@@ -127,18 +127,19 @@ ${NOISE_GLSL}
 void main() {
   vec3 p = normalize(vObj);
 
-  // Stable Earth-like landmasses with layered geological detail.
-  float cont = fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1));
-  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0));
-  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0));
-  float grain = fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3));
+  // Every account seed reshapes the planet's continents and geological layers.
+  vec3 seedOffset = uSeed * 0.37;
+  float cont = fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
+  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
+  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7);
+  float grain = fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
   if (uDetail > 0.5) {
-    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1));
-    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6));
-    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4));
+    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
+    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
+    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
   }
 
   float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
@@ -249,6 +250,7 @@ const CLOUD_FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
+uniform vec3 uSeed;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -257,9 +259,10 @@ ${NOISE_GLSL}
 
 void main() {
   vec3 p = normalize(vObj);
-  vec3 cp = p * 3.1 + vec3(uTime * 0.008, 0.0, uTime * 0.003);
+  vec3 seedOffset = uSeed * 0.37;
+  vec3 cp = p * 3.1 + seedOffset + vec3(uTime * 0.008, 0.0, uTime * 0.003);
   float cl = fbm3(cp);
-  float wisps = fbm2(p * 10.5 + vec3(4.2, 1.7, 8.1));
+  float wisps = fbm2(p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1));
   float cover = mix(0.48, 0.58, uProgress);
   float mask = smoothstep(0.515, 0.69, cl + (wisps - 0.5) * 0.12) * cover;
 
@@ -727,7 +730,7 @@ export default function Planet({
     // لایهٔ ابر جدا و متحرک
     const cloudGeo = new THREE.SphereGeometry(1.014, segW, segH);
     const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun },
+      uniforms: { uTime, uProgress, uSun, uSeed },
       vertexShader: PLANET_VERTEX,
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
@@ -1304,7 +1307,7 @@ export default function Planet({
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = lowPower ? 0.12 : 0.085;
+      controls.dampingFactor = lowPower ? 0.09 : 0.065;
       controls.enablePan = false;
       controls.rotateSpeed = 1;
       controls.zoomSpeed = 0.9;
@@ -1378,6 +1381,7 @@ export default function Planet({
       if (variant !== 'home' || !rotateHitArea) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       gestureAxis = 'pending';
+      interactionActive = true;
       if (pointers.size === 1) {
         dragging = true;
         lastX = ev.clientX;
@@ -1431,6 +1435,7 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
+        interactionActive = false;
         gestureAxis = 'pending';
       } else if (pointers.size === 1) {
         const rest = [...pointers.values()][0];
@@ -1509,8 +1514,9 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 45);
-    const activeFrameInterval = lowPower ? 1000 / 40 : 1000 / 60;
+    // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
+    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 40) : (lowPower ? 1000 / 30 : 1000 / 45);
+    const activeFrameInterval = lowPower ? 1000 / 45 : 1000 / 60;
     let inView = true;
     let lastFrameAt = 0;
 
@@ -1541,10 +1547,12 @@ export default function Planet({
       if (variant === 'home') {
         // inertia + بازگشت نرم به چرخش خودکار وقتی دست نمی‌زنی
         if (!dragging && pointers.size === 0) {
-          yaw += velYaw;
-          pitch = clamp(pitch + velPitch, -1.32, 1.32);
-          velYaw *= 0.93;
-          velPitch *= 0.93;
+          const inertiaStep = dt * 60;
+          yaw += velYaw * inertiaStep;
+          pitch = clamp(pitch + velPitch * inertiaStep, -1.32, 1.32);
+          const inertiaDamping = Math.pow(0.93, inertiaStep);
+          velYaw *= inertiaDamping;
+          velPitch *= inertiaDamping;
           const idle = elapsed - lastInteraction > 1.6;
           autoBlend = clamp(autoBlend + (idle ? dt * 1.1 : -dt * 3), 0, 1);
         } else {
