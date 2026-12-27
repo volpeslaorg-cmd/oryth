@@ -276,7 +276,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const isGuest = !!session && (session.user.is_anonymous === true || !session.user.email);
   const isOrythId = !!session?.user.oryth_id;
 
-  return <section className="card settings-card">
+  return <section className="card settings-card account-screen">
     <div className="account-brandbar"><div className="account-brandmark">O</div><div className="account-brandcopy"><strong>ORYTH</strong><span>YOUR PERSONAL UNIVERSE</span></div><span className="account-lock"><Icon name="shield-check" size={14} /> {fa ? 'امن' : 'SECURE'}</span></div><div className="account-heading"><h2>{fa ? 'به جهان خودت وارد شو' : 'Enter your universe'}</h2><p>{fa ? 'یک حساب بساز تا پیشرفتت در هر دستگاه همراهت بماند.' : 'Create an account to keep your progress with you on every device.'}</p></div>
 
     {!session && <>
