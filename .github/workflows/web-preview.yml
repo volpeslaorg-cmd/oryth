@@ -1,8 +1,7 @@
 name: Deploy ORYTH Preview
 
+# Preview deployment is intentionally manual-only until the owner enables it.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
