@@ -9,7 +9,6 @@ on:
       - "android-*"
     paths-ignore:
       - "public/update.json"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
