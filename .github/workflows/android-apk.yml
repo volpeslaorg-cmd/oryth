@@ -31,8 +31,12 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set +x
-          [ -n "$ORYTH_KEYSTORE_PASSWORD" ] && echo "ORYTH_KEYSTORE_PASSWORD: available" || echo "ORYTH_KEYSTORE_PASSWORD: MISSING"
+          if [ -z "$ORYTH_KEYSTORE_PASSWORD" ]; then
+            echo "::error::GitHub did not provide ORYTH_KEYSTORE_PASSWORD. Add it under this repository's Settings > Secrets and variables > Actions > Repository secrets."
+            exit 1
+          fi
           [ -n "$SUPABASE_ACCESS_TOKEN" ] && echo "SUPABASE_ACCESS_TOKEN: available" || echo "SUPABASE_ACCESS_TOKEN: MISSING"
+          echo "ORYTH_KEYSTORE_PASSWORD: available"
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
