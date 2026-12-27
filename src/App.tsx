@@ -33,7 +33,7 @@ const TITLE_KEYS: Record<Page, TKey> = {
   inner: 'title.inner',
   stories: 'title.stories',
   reports: 'title.reports',
-  support: 'title.reports',
+  support: 'title.support',
   astronomy: 'title.astronomy',
   settings: 'title.settings',
 };
