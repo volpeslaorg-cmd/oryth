@@ -337,7 +337,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <p className="tiny dim">{t('set.about.version', { v: APP_VERSION })}</p>
         <p className="tiny dim">{t('set.about.credits')}</p>
         <div className="settings-list" style={{ marginTop: 16 }}>
-          <button type="button" className="settings-entry" onClick={() => go('reports')}>
+          <button type="button" className="settings-entry" onClick={() => go('support')}>
             <span className="settings-entry-icon"><Icon name="life-buoy" size={19} /></span>
             <span className="grow settings-entry-copy"><strong>Report &amp; Support</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
             <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
