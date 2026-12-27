@@ -86,6 +86,11 @@ Deno.serve(async (request) => {
     if (!ownerId) return json(403, { error: "Only the verified ORYTH owner can publish a release." });
     const { data: candidate, error } = await admin.from("app_releases").select("*").eq("channel", "owner").maybeSingle();
     if (error || !candidate) return json(404, { error: "There is no owner preview ready to publish." });
+    const { data: currentStable, error: currentError } = await admin.from("app_releases").select("version").eq("channel", "stable").maybeSingle();
+    if (currentError) return json(500, { error: "Could not verify the current public release." });
+    if (currentStable && compareVersions(candidate.version, currentStable.version) <= 0) {
+      return json(409, { error: "The owner preview is not newer than the public release." });
+    }
     const stable = { ...candidate, channel: "stable", updated_at: new Date().toISOString() };
     const { error: publishError } = await admin.from("app_releases").upsert(stable, { onConflict: "channel" });
     if (publishError) return json(500, { error: "Could not publish this release." });

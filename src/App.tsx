@@ -78,6 +78,7 @@ function Shell() {
       }
     };
     void checkForRelease();
+    const updatePoll = window.setInterval(() => void checkForRelease(), 5 * 60 * 1000);
     let listener: { remove: () => Promise<void> } | undefined;
     void CapacitorApp.addListener('appStateChange', (state) => {
       if (state.isActive) void checkForRelease();
@@ -87,6 +88,7 @@ function Shell() {
     }).catch(() => undefined);
     return () => {
       active = false;
+      window.clearInterval(updatePoll);
       if (listener) void listener.remove();
     };
   }, [app.notify, lang]);
