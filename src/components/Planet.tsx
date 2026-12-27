@@ -925,177 +925,170 @@ export default function Planet({
         }
         const count = Math.min(24, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
-        for (let i = 0; i < count; i++) {
-          const n = i + 1;
-          const angle = n * 2.399963229728653 + ((seedValue % 1000) / 1000) * Math.PI * 2;
-          const radial = region.radius * 0.76 * Math.sqrt(n / (count + 1));
-          const x = Math.cos(angle) * radial;
-          const z = Math.sin(angle) * radial;
-          if (region.category === 'plants') {
-            if (region.itemId === 'wetland') {
-              // An irregular, shallow water body with a muddy natural shoreline.
-              // The shoreline is deliberately organic: no green circular platform.
-              const waterGeo = new THREE.CircleGeometry(1, 40);
-              const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
-              for (let v = 1; v < waterPositions.count; v++) {
-                const px = waterPositions.getX(v);
-                const py = waterPositions.getY(v);
-                const angle = Math.atan2(py, px);
-                const wobble = 1 + 0.055 * Math.sin(angle * 3 + (seedValue % 17)) + 0.028 * Math.cos(angle * 5 + (seedValue % 11));
-                waterPositions.setXY(v, px * wobble, py * wobble);
-              }
-              waterGeo.computeVertexNormals();
-              buildDisposables.push(waterGeo);
-              const pond = addMesh(
-                cluster, waterGeo, buildMaterials.water, 0, 0.004, 0,
-                region.radius * 0.58, region.radius * 0.39, 1, -Math.PI / 2
-              );
-              pond.renderOrder = 1;
+        if (region.category === 'plants' && region.itemId === 'wetland') {
+          // A shallow, irregular pond with exposed muddy banks: no green base disc.
+          const waterGeo = new THREE.CircleGeometry(1, 40);
+          const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
+          for (let v = 1; v < waterPositions.count; v++) {
+            const px = waterPositions.getX(v);
+            const py = waterPositions.getY(v);
+            const edgeAngle = Math.atan2(py, px);
+            const wobble = 1 + 0.055 * Math.sin(edgeAngle * 3 + (seedValue % 17)) + 0.028 * Math.cos(edgeAngle * 5 + (seedValue % 11));
+            waterPositions.setXY(v, px * wobble, py * wobble);
+          }
+          waterGeo.computeVertexNormals();
+          buildDisposables.push(waterGeo);
+          const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.004, 0,
+            region.radius * 0.58, region.radius * 0.39, 1, -Math.PI / 2);
+          pond.renderOrder = 1;
 
-              // Broken muddy banks, small stones and clumps make the edge uneven.
-              for (let bank = 0; bank < 11; bank++) {
-                const angle = bank * 2.399963229728653 + (seedValue % 23) * 0.17;
-                const edge = region.radius * (0.57 + 0.045 * Math.sin(bank * 2.1));
-                const bx = Math.cos(angle) * edge;
-                const bz = Math.sin(angle) * edge * 0.66;
-                addMesh(cluster, buildGeometries.shrub, buildMaterials.mud, bx, 0.003, bz,
-                  0.72 + (bank % 3) * 0.18, 0.34 + (bank % 2) * 0.12, 0.65);
-                if (bank % 2 === 0) {
-                  addMesh(cluster, buildGeometries.shrub, buildMaterials.stone, bx * 1.08, 0.004, bz * 1.08,
-                    0.42, 0.38, 0.5);
-                }
-              }
+          // Uneven mud clumps and stones form a natural shoreline.
+          for (let bank = 0; bank < 11; bank++) {
+            const bankAngle = bank * 2.399963229728653 + (seedValue % 23) * 0.17;
+            const edge = region.radius * (0.57 + 0.045 * Math.sin(bank * 2.1));
+            const bx = Math.cos(bankAngle) * edge;
+            const bz = Math.sin(bankAngle) * edge * 0.66;
+            addMesh(cluster, buildGeometries.shrub, buildMaterials.mud, bx, 0.003, bz,
+              0.72 + (bank % 3) * 0.18, 0.34 + (bank % 2) * 0.12, 0.65);
+            if (bank % 2 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone, bx * 1.08, 0.004, bz * 1.08,
+                0.42, 0.38, 0.5);
+            }
+          }
 
-              // Reeds and cattails grow in loose groups around the water.
-              const reedCount = Math.max(8, Math.min(18, count));
-              for (let reedIndex = 0; reedIndex < reedCount; reedIndex++) {
-                const angle = reedIndex * 2.399963229728653 + (seedValue % 31) * 0.13;
-                const radius = region.radius * (0.52 + (reedIndex % 3) * 0.055);
-                const rx = Math.cos(angle) * radius;
-                const rz = Math.sin(angle) * radius * 0.67;
-                const height = 0.017 + (reedIndex % 4) * 0.003;
-                const stem = addMesh(cluster, buildGeometries.branch, buildMaterials.reed,
-                  rx, height * 0.5 + 0.004, rz, 0.9, height / 0.014, 0.9,
-                  0, 0, Math.sin(angle) * 0.16);
-                stem.rotation.z += Math.cos(angle) * 0.12;
-                addMesh(cluster, buildGeometries.cone, buildMaterials.reedLight,
-                  rx + Math.cos(angle) * 0.003, height + 0.003, rz + Math.sin(angle) * 0.003,
-                  0.34, 0.8, 0.34, 0, 0, Math.sin(angle) * 0.18);
-                if (reedIndex % 3 === 0) {
-                  addMesh(cluster, buildGeometries.sphere, buildMaterials.mud,
-                    rx, height + 0.007, rz, 0.38, 0.8, 0.38);
-                }
-              }
+          // Reeds and cattails grow in loose groups around the water.
+          const reedCount = Math.max(8, Math.min(18, count));
+          for (let reedIndex = 0; reedIndex < reedCount; reedIndex++) {
+            const reedAngle = reedIndex * 2.399963229728653 + (seedValue % 31) * 0.13;
+            const reedRadius = region.radius * (0.52 + (reedIndex % 3) * 0.055);
+            const rx = Math.cos(reedAngle) * reedRadius;
+            const rz = Math.sin(reedAngle) * reedRadius * 0.67;
+            const height = 0.017 + (reedIndex % 4) * 0.003;
+            const stem = addMesh(cluster, buildGeometries.branch, buildMaterials.reed,
+              rx, height * 0.5 + 0.004, rz, 0.9, height / 0.014, 0.9,
+              0, 0, Math.sin(reedAngle) * 0.16);
+            stem.rotation.z += Math.cos(reedAngle) * 0.12;
+            addMesh(cluster, buildGeometries.cone, buildMaterials.reedLight,
+              rx + Math.cos(reedAngle) * 0.003, height + 0.003, rz + Math.sin(reedAngle) * 0.003,
+              0.34, 0.8, 0.34, 0, 0, Math.sin(reedAngle) * 0.18);
+            if (reedIndex % 3 === 0) {
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.mud,
+                rx, height + 0.007, rz, 0.38, 0.8, 0.38);
+            }
+          }
 
-              // A few floating lily pads and subtle water rings.
-              for (let pad = 0; pad < 4; pad++) {
-                const angle = pad * 2.4 + (seedValue % 13) * 0.2;
-                const px = Math.cos(angle) * region.radius * (0.12 + (pad % 2) * 0.15);
-                const pz = Math.sin(angle) * region.radius * (0.08 + (pad % 3) * 0.08);
-                const padMesh = addMesh(cluster, buildGeometries.patch, buildMaterials.lily,
-                  px, 0.0055, pz, 0.006 + (pad % 2) * 0.002, 0.0045, 1, -Math.PI / 2);
-                padMesh.rotation.y = angle;
-              }
-            } else if (region.itemId === 'orchard') {
-              // A small orchard: individual fruit trees in deliberate rows, each
-              // with a trunk, branching limbs, layered crowns and visible fruit.
-              const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
-              const rows = Math.ceil(count / columns);
-              const spacing = region.radius * 0.48;
-              for (let treeIndex = 0; treeIndex < count; treeIndex++) {
-                const row = Math.floor(treeIndex / columns);
-                const column = treeIndex % columns;
-                const x = (column - (columns - 1) / 2) * spacing;
-                const z = (row - (rows - 1) / 2) * spacing;
-                const treeScale = 0.88 + (treeIndex % 4) * 0.07;
-                addMesh(cluster, buildGeometries.trunk, buildMaterials.wood,
-                  x, 0.014, z, 0.9, treeScale, 0.9);
+          // Small floating lily pads add detail without forming a platform.
+          for (let pad = 0; pad < 4; pad++) {
+            const padAngle = pad * 2.4 + (seedValue % 13) * 0.2;
+            const px = Math.cos(padAngle) * region.radius * (0.12 + (pad % 2) * 0.15);
+            const pz = Math.sin(padAngle) * region.radius * (0.08 + (pad % 3) * 0.08);
+            const padMesh = addMesh(cluster, buildGeometries.patch, buildMaterials.lily,
+              px, 0.0055, pz, 0.006 + (pad % 2) * 0.002, 0.0045, 1, -Math.PI / 2);
+            padMesh.rotation.y = padAngle;
+          }
+        } else if (region.category === 'plants' && region.itemId === 'orchard') {
+          // Individual fruit trees arranged in rows, with trunks, limbs, crowns and fruit.
+          const columns = Math.max(1, Math.ceil(Math.sqrt(count)));
+          const rows = Math.ceil(count / columns);
+          const spacing = region.radius * 0.48;
+          for (let treeIndex = 0; treeIndex < count; treeIndex++) {
+            const row = Math.floor(treeIndex / columns);
+            const column = treeIndex % columns;
+            const treeX = (column - (columns - 1) / 2) * spacing;
+            const treeZ = (row - (rows - 1) / 2) * spacing;
+            const treeScale = 0.88 + (treeIndex % 4) * 0.07;
+            addMesh(cluster, buildGeometries.trunk, buildMaterials.wood,
+              treeX, 0.014, treeZ, 0.9, treeScale, 0.9);
 
-                // Four visible limbs beneath the crown.
-                for (let limb = 0; limb < 4; limb++) {
-                  const angle = limb * Math.PI / 2 + treeIndex * 0.37;
-                  const lx = Math.cos(angle) * 0.0048;
-                  const lz = Math.sin(angle) * 0.0048;
-                  addMesh(cluster, buildGeometries.branch, buildMaterials.wood,
-                    x + lx * 0.45, 0.026, z + lz * 0.45,
-                    0.82, 0.9, 0.82, Math.sin(angle) * 0.55, 0, -Math.cos(angle) * 0.55);
-                }
+            for (let limb = 0; limb < 4; limb++) {
+              const limbAngle = limb * Math.PI / 2 + treeIndex * 0.37;
+              const limbX = Math.cos(limbAngle) * 0.0048;
+              const limbZ = Math.sin(limbAngle) * 0.0048;
+              addMesh(cluster, buildGeometries.branch, buildMaterials.wood,
+                treeX + limbX * 0.45, 0.026, treeZ + limbZ * 0.45,
+                0.82, 0.9, 0.82, Math.sin(limbAngle) * 0.55, 0, -Math.cos(limbAngle) * 0.55);
+            }
 
-                // Three overlapping foliage masses create a rounded, leafy crown.
-                addMesh(cluster, buildGeometries.tree, treeIndex % 2 === 0 ? buildMaterials.leaf : buildMaterials.leafLight,
-                  x, 0.038, z, 1.05 * treeScale, 1.12 * treeScale, 1.05 * treeScale);
-                addMesh(cluster, buildGeometries.tree, buildMaterials.leaf,
-                  x - 0.006, 0.034, z + 0.004, 0.72 * treeScale, 0.78 * treeScale, 0.72 * treeScale);
-                addMesh(cluster, buildGeometries.tree, buildMaterials.leafLight,
-                  x + 0.006, 0.035, z - 0.004, 0.68 * treeScale, 0.72 * treeScale, 0.68 * treeScale);
+            addMesh(cluster, buildGeometries.tree, treeIndex % 2 === 0 ? buildMaterials.leaf : buildMaterials.leafLight,
+              treeX, 0.038, treeZ, 1.05 * treeScale, 1.12 * treeScale, 1.05 * treeScale);
+            addMesh(cluster, buildGeometries.tree, buildMaterials.leaf,
+              treeX - 0.006, 0.034, treeZ + 0.004, 0.72 * treeScale, 0.78 * treeScale, 0.72 * treeScale);
+            addMesh(cluster, buildGeometries.tree, buildMaterials.leafLight,
+              treeX + 0.006, 0.035, treeZ - 0.004, 0.68 * treeScale, 0.72 * treeScale, 0.68 * treeScale);
 
-                // Actual small fruit meshes distributed around the outside of the crown.
-                for (let fruitIndex = 0; fruitIndex < 3; fruitIndex++) {
-                  const fruitAngle = fruitIndex * 2.094 + treeIndex * 0.61;
-                  addMesh(cluster, buildGeometries.sphere,
-                    (treeIndex + fruitIndex) % 2 === 0 ? buildMaterials.fruit : buildMaterials.fruitGold,
-                    x + Math.cos(fruitAngle) * 0.009,
-                    0.036 + (fruitIndex % 2) * 0.004,
-                    z + Math.sin(fruitAngle) * 0.009,
-                    0.55, 0.62, 0.55);
-                }
-              }
-            } else {
-              // Native grove: denser, irregular clusters of trees and low shrubs.
+            for (let fruitIndex = 0; fruitIndex < 3; fruitIndex++) {
+              const fruitAngle = fruitIndex * 2.094 + treeIndex * 0.61;
+              addMesh(cluster, buildGeometries.sphere,
+                (treeIndex + fruitIndex) % 2 === 0 ? buildMaterials.fruit : buildMaterials.fruitGold,
+                treeX + Math.cos(fruitAngle) * 0.009,
+                0.036 + (fruitIndex % 2) * 0.004,
+                treeZ + Math.sin(fruitAngle) * 0.009,
+                0.55, 0.62, 0.55);
+            }
+          }
+        } else {
+          // All remaining builds keep their own distinct mesh layouts.
+          for (let i = 0; i < count; i++) {
+            const n = i + 1;
+            const angle = n * 2.399963229728653 + ((seedValue % 1000) / 1000) * Math.PI * 2;
+            const radial = region.radius * 0.76 * Math.sqrt(n / (count + 1));
+            const x = Math.cos(angle) * radial;
+            const z = Math.sin(angle) * radial;
+            if (region.category === 'plants') {
               const trunk = addMesh(cluster, buildGeometries.trunk, buildMaterials.wood, x, 0.014, z);
               trunk.rotation.z = Math.sin(angle) * 0.12;
               const canopyMaterial = i % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf;
               addMesh(cluster, buildGeometries.tree, canopyMaterial, x, 0.031, z,
                 1 + (i % 3) * 0.12, 1 + (i % 2) * 0.12, 1 + (i % 3) * 0.12);
-            }
-          } else if (region.category === 'infrastructure') {
-            if (region.itemId === 'solar-grid') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x, 0.012, z, 0.022, 0.002, 0.013, -0.18, 0, 0.08);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.006, z - 0.009, 0.002, 0.008, 0.002);
-            } else {
-              const h = region.itemId === 'city-district' ? 0.028 + (i % 4) * 0.009 : 0.016 + (i % 3) * 0.004;
-              addMesh(cluster, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.004, z, 0.014 + (i % 2) * 0.004, h, 0.013 + (i % 3) * 0.002);
-              addMesh(cluster, buildGeometries.box, buildMaterials.roof, x, h + 0.006, z, 0.016 + (i % 2) * 0.004, 0.004, 0.015);
-              addMesh(cluster, buildGeometries.box, buildMaterials.light, x + 0.007, h * 0.55, z + 0.0068, 0.0022, 0.004, 0.001);
-            }
-          } else if (region.category === 'science') {
-            addMesh(cluster, buildGeometries.box, buildMaterials.science, x, 0.009, z, 0.022, 0.012, 0.018);
-            if (region.itemId === 'observatory') {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 1.15, 0.9, 0.95);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
-              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.012, 0.031, z - 0.009, 1, 0.7, 1, Math.PI / 2, 0, 0.4);
-            } else if (region.itemId === 'research-campus') {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.92, 0.85, 0.92);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x - 0.018, 0.008, z + 0.004, 0.012, 0.012, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x + 0.018, 0.008, z - 0.004, 0.012, 0.012, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x, 0.005, z + 0.018, 0.04, 0.002, 0.003);
-            } else {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.8, 0.8, 0.9);
-              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x + 0.013, 0.012, z, 0.004, 0.006, 0.012);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x - 0.012, 0.025, z - 0.009);
-            }
-          } else {
-            if (region.itemId === 'orbital-relay') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.009, z, 0.014, 0.008, 0.014);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.white, x, 0.027, z);
-              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.006, 0.035, z, 1.2, 0.8, 1.2, 0.45, 0, 0);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.018, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.018, 0.014, z, 0.018, 0.002, 0.012);
-            } else if (region.itemId === 'rover-base') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.022, 0.009, 0.026);
-              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.013, 0.005, 0.014);
-              for (const side of [-1, 1]) {
-                for (const front of [-1, 1]) {
-                  addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.012, 0.008, z + front * 0.009, 1, 1, 1, 0, Math.PI / 2, 0);
-                }
+            } else if (region.category === 'infrastructure') {
+              if (region.itemId === 'solar-grid') {
+                addMesh(cluster, buildGeometries.box, buildMaterials.panel, x, 0.012, z, 0.022, 0.002, 0.013, -0.18, 0, 0.08);
+                addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.006, z - 0.009, 0.002, 0.008, 0.002);
+              } else {
+                const h = region.itemId === 'city-district' ? 0.028 + (i % 4) * 0.009 : 0.016 + (i % 3) * 0.004;
+                addMesh(cluster, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.004, z, 0.014 + (i % 2) * 0.004, h, 0.013 + (i % 3) * 0.002);
+                addMesh(cluster, buildGeometries.box, buildMaterials.roof, x, h + 0.006, z, 0.016 + (i % 2) * 0.004, 0.004, 0.015);
+                addMesh(cluster, buildGeometries.box, buildMaterials.light, x + 0.007, h * 0.55, z + 0.0068, 0.0022, 0.004, 0.001);
               }
-              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.008, 0.031, z - 0.008);
+            } else if (region.category === 'science') {
+              addMesh(cluster, buildGeometries.box, buildMaterials.science, x, 0.009, z, 0.022, 0.012, 0.018);
+              if (region.itemId === 'observatory') {
+                addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 1.15, 0.9, 0.95);
+                addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
+                addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.012, 0.031, z - 0.009, 1, 0.7, 1, Math.PI / 2, 0, 0.4);
+              } else if (region.itemId === 'research-campus') {
+                addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.92, 0.85, 0.92);
+                addMesh(cluster, buildGeometries.box, buildMaterials.white, x - 0.018, 0.008, z + 0.004, 0.012, 0.012, 0.012);
+                addMesh(cluster, buildGeometries.box, buildMaterials.white, x + 0.018, 0.008, z - 0.004, 0.012, 0.012, 0.012);
+                addMesh(cluster, buildGeometries.box, buildMaterials.glass, x, 0.005, z + 0.018, 0.04, 0.002, 0.003);
+              } else {
+                addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.8, 0.8, 0.9);
+                addMesh(cluster, buildGeometries.box, buildMaterials.glass, x + 0.013, 0.012, z, 0.004, 0.006, 0.012);
+                addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x - 0.012, 0.025, z - 0.009);
+              }
             } else {
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.024, 0.012, 0.022);
-              addMesh(cluster, buildGeometries.dome, buildMaterials.purple, x, 0.019, z, 0.82, 0.7, 0.82);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.02, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.02, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.01, 0.033, z - 0.01);
+              if (region.itemId === 'orbital-relay') {
+                addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.009, z, 0.014, 0.008, 0.014);
+                addMesh(cluster, buildGeometries.mast, buildMaterials.white, x, 0.027, z);
+                addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.006, 0.035, z, 1.2, 0.8, 1.2, 0.45, 0, 0);
+                addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.018, 0.014, z, 0.018, 0.002, 0.012);
+                addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.018, 0.014, z, 0.018, 0.002, 0.012);
+              } else if (region.itemId === 'rover-base') {
+                addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.022, 0.009, 0.026);
+                addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.013, 0.005, 0.014);
+                for (const side of [-1, 1]) {
+                  for (const front of [-1, 1]) {
+                    addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.012, 0.008, z + front * 0.009, 1, 1, 1, 0, Math.PI / 2, 0);
+                  }
+                }
+                addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.008, 0.031, z - 0.008);
+              } else {
+                addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.024, 0.012, 0.022);
+                addMesh(cluster, buildGeometries.dome, buildMaterials.purple, x, 0.019, z, 0.82, 0.7, 0.82);
+                addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.02, 0.014, z, 0.018, 0.002, 0.012);
+                addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.02, 0.014, z, 0.018, 0.002, 0.012);
+                addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.01, 0.033, z - 0.01);
+              }
             }
           }
         }
