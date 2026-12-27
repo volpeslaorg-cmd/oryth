@@ -500,9 +500,9 @@ export default function Planet({
     if (!host) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
-    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
-    const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
+    const autoLowPower = mobileDevice || (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
+    const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
