@@ -859,10 +859,12 @@ export default function Planet({
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
+        // 4x texture resolution keeps tiny placed structures crisp on high-DPI screens.
+        canvas.width = 512;
+        canvas.height = 512;
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.scale(4, 4);
           ctx.fillStyle = base;
           ctx.fillRect(0, 0, 128, 128);
           if (kind === 'bark' || kind === 'wood') {
@@ -935,7 +937,7 @@ export default function Planet({
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(2, 2);
-        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         texture.needsUpdate = true;
         return texture;
       };
