@@ -1,0 +1,107 @@
+name: Publish approved ORYTH stable release
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-oryth-stable
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read approved stable release
+        env:
+          SUPABASE_URL: \${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: \${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" || { echo "::error::VITE_SUPABASE_URL is missing."; exit 1; }
+          test -n "$SUPABASE_ANON_KEY" || { echo "::error::VITE_SUPABASE_ANON_KEY is missing."; exit 1; }
+          curl --fail-with-body --silent --show-error \
+            -X POST "$SUPABASE_URL/functions/v1/oryth-updates" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            --data '{"action":"manifest"}' \
+            -o /tmp/oryth-stable.json
+          jq -e '
+            .app == "ORYTH" and
+            .channel == "stable" and
+            (.latestVersion | type == "string") and
+            (.storeUrl | type == "string" and startswith("https://"))
+          ' /tmp/oryth-stable.json > /dev/null
+
+      - name: Publish release and update legacy manifest
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r '.latestVersion' /tmp/oryth-stable.json)"
+          CURRENT_VERSION="$(jq -r '.latestVersion' public/update.json)"
+          if ! node -e '
+            const [a,b] = process.argv.slice(1).map(v => v.split(/[.+-]/).map(n => Number.parseInt(n,10)||0));
+            for (let i=0;i<Math.max(a.length,b.length);i++) {
+              const d=(a[i]||0)-(b[i]||0);
+              if (d!==0) process.exit(d>0?0:1);
+            }
+            process.exit(1);
+          ' "$VERSION" "$CURRENT_VERSION"; then
+            echo "No newer approved stable release (current $CURRENT_VERSION, candidate $VERSION)."
+            exit 0
+          fi
+
+          TAG="android-$VERSION"
+          APK_NAME="ORYTH-$VERSION.apk"
+          APK_PATH="/tmp/$APK_NAME"
+          DOWNLOAD_URL="$(jq -r '.storeUrl' /tmp/oryth-stable.json)"
+          TITLE="$(jq -r '.title // ("ORYTH "+.latestVersion)' /tmp/oryth-stable.json)"
+          curl --fail-with-body --location --silent --show-error "$DOWNLOAD_URL" -o "$APK_PATH"
+          test -s "$APK_PATH"
+
+          NOTES="$(jq -r 'if (.notes|length)>0 then (.notes | map("- "+.) | join("\n")) else "Approved ORYTH stable release." end' /tmp/oryth-stable.json)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" --title "$TITLE" --notes "$NOTES"
+          fi
+
+          RELEASE_URL="https://github.com/volpeslaorg-cmd/oryth/releases/download/$TAG/$APK_NAME"
+          jq \
+            --arg version "$VERSION" \
+            --arg url "$RELEASE_URL" \
+            --arg title "$TITLE" \
+            --arg date "$(jq -r '.releaseDate // (now | strftime("%Y-%m-%d"))' /tmp/oryth-stable.json)" \
+            --arg minimum "$(jq -r '.minimumSupportedVersion // "1.0.0"' /tmp/oryth-stable.json)" \
+            --argjson notes "$(jq '.notes // []' /tmp/oryth-stable.json)" \
+            '.app="ORYTH"
+             | .channel="stable"
+             | .latestVersion=$version
+             | .minimumSupportedVersion=$minimum
+             | .releaseDate=$date
+             | .store="github"
+             | .storeUrl=$url
+             | .title=$title
+             | .notes=$notes' \
+            public/update.json > /tmp/update.json
+          mv /tmp/update.json public/update.json
+
+          if git diff --quiet -- public/update.json; then
+            echo "Public update manifest already points to $VERSION."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/update.json
+          git commit -m "Publish approved ORYTH $VERSION update manifest"
+          git push origin HEAD:main
