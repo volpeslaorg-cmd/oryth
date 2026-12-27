@@ -1,0 +1,4 @@
+project_id = "nyfkbsrgvqwhrdotanuy"
+
+[functions.oryth-account]
+verify_jwt = false

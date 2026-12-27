@@ -21,14 +21,13 @@ import {
 } from '../lib/date';
 import { catName, categoryOf, dailyMissions, summarizeDay } from '../lib/game';
 import { useT } from '../lib/useT';
-import ActivityForm from '../components/ActivityForm';
 import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ConfirmModal, MissionIcon, PageHeader, RewardPills } from '../components/Common';
 
 type View = 'month' | 'week' | 'day';
 
-export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: string) => void }) {
+export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddActivity: (date: string) => void; onEditActivity: (activity: Activity) => void }) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
@@ -36,8 +35,6 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
   const [selected, setSelected] = useState(today);
   const [cursor, setCursor] = useState(() => calFromKey(today, lang));
   const [catFilter, setCatFilter] = useState<string>('all');
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Activity | null>(null);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [eventTitle, setEventTitle] = useState('');
   const [showEvent, setShowEvent] = useState(false);
@@ -102,8 +99,6 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
   };
 
   const openAdd = (date: string) => {
-    setEditing(null);
-    setFormOpen(false);
     setSelected(date);
     onAddActivity(date);
   };
@@ -316,8 +311,7 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
                       className="mini-btn"
                       aria-label={t('act.editAria')}
                       onClick={() => {
-                        setEditing(a);
-                        setFormOpen(true);
+                        onEditActivity(a);
                       }}
                     >
                       <Icon name="edit" size={16} />
@@ -413,15 +407,7 @@ export default function CalendarPage({ onAddActivity }: { onAddActivity: (date: 
         )}
       </section>
 
-      <ActivityForm
-        open={formOpen && editing !== null}
-        editing={editing}
-        defaultDate={selected}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-      />
+      {/* Editing from the calendar is handled in the Activities tab. */}
 
       <ConfirmModal
         open={deleting !== null}

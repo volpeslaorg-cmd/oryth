@@ -12,6 +12,9 @@ import type {
   Activity,
   AiSettings,
   AppData,
+  BuildCategoryId,
+  BuildItemId,
+  PlanetSeed,
   BranchId,
   Category,
   Importance,
@@ -47,6 +50,7 @@ import { addResources, hasResources, scoreActivity, subResources, ZERO_RESOURCES
 import { todayKey } from './lib/date';
 import { makeSampleData } from './lib/sample';
 import { LESSONS } from './lib/lessons';
+import { buildItem } from './lib/builds';
 
 export interface ActivityInput {
   title: string;
@@ -72,6 +76,7 @@ interface AppContextValue {
   deleteActivity(id: string): void;
   claimMission(key: string): void;
   upgradeBranch(branch: BranchId): void;
+  placeBuild(category: BuildCategoryId, itemId: BuildItemId, position: PlanetSeed): void;
   addPersonalMission(input: { title: string; description?: string; metric: 'count' | 'minutes'; category: string | 'any'; target: number; deadline?: string }): void;
   deletePersonalMission(id: string): void;
   addEvent(input: { date: string; title: string; note?: string }): void;
@@ -322,6 +327,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const placeBuild = useCallback((category: BuildCategoryId, itemId: BuildItemId, position: PlanetSeed) => {
+    const item = buildItem(itemId);
+    if (!item || item.category !== category) return;
+    const length = Math.hypot(position[0], position[1], position[2]);
+    if (length < 0.001) return;
+    const normalized: PlanetSeed = [position[0] / length, position[1] / length, position[2] / length];
+    const now = new Date().toISOString();
+    setData((prev) => {
+      if (!hasResources(prev.planet.resources, item.cost)) return prev;
+      const existing = prev.planet.builds.find((region) => {
+        if (region.category !== category || region.itemId !== itemId) return false;
+        const dot = region.position[0] * normalized[0] + region.position[1] * normalized[1] + region.position[2] * normalized[2];
+        return dot >= Math.cos(0.14);
+      });
+      const builds = existing
+        ? prev.planet.builds.map((region) => region.id === existing.id
+            ? { ...region, units: Math.min(100, region.units + 1), radius: Math.min(0.2, 0.045 + Math.min(99, region.units) * 0.0045), updatedAt: now }
+            : region)
+        : [...prev.planet.builds, {
+            id: uid('region'),
+            category,
+            itemId,
+            position: normalized,
+            units: 1,
+            radius: 0.045,
+            createdAt: now,
+            updatedAt: now,
+          }];
+      const nextPlanet: PlanetState = {
+        ...prev.planet,
+        resources: subResources(prev.planet.resources, item.cost),
+        builds,
+        log: [...prev.planet.log, makeLog('build', item.name, undefined, item.cost)].slice(-120),
+      };
+      return { ...prev, planet: nextPlanet };
+    });
+  }, []);
+
   const addPersonalMission = useCallback<AppContextValue['addPersonalMission']>((input) => {
     setData((prev) => ({
       ...prev,
@@ -524,6 +567,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteActivity,
       claimMission,
       upgradeBranch,
+      placeBuild,
       addPersonalMission,
       deletePersonalMission,
       addEvent,
@@ -556,6 +600,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteActivity,
       claimMission,
       upgradeBranch,
+      placeBuild,
       addPersonalMission,
       deletePersonalMission,
       addEvent,

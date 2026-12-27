@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { BranchId } from '../types';
+import type { BranchId, BuildRegion, PlanetSeed } from '../types';
 import { structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -15,6 +15,13 @@ interface PlanetProps {
   motion?: 'full' | 'reduced';
   /** سطح توسعهٔ شاخه‌ها برای نمایش سازه‌ها روی سطح سیاره */
   dev?: Record<BranchId, number>;
+  /** User-placed regions displayed on the same personal planet. */
+  builds?: BuildRegion[];
+  /** Stable seed stored with the user's planet and cloud backup. */
+  seed?: PlanetSeed;
+  /** Enable tap-to-place on the planet surface. */
+  placementEnabled?: boolean;
+  onPlaceBuild?: (position: PlanetSeed) => void;
   /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
   focusBranch?: BranchId | null;
   /** وقتی کاربر روی یک سازه در حالت کاوش بزند */
@@ -433,14 +440,20 @@ export default function Planet({
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
+  builds = [],
+  seed,
+  placementEnabled = false,
+  onPlaceBuild,
   focusBranch = null,
   onPickBranch,
 }: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const seedRef = useRef<[number, number, number]>(getPlanetSeed());
+  const seedRef = useRef<[number, number, number]>(seed ?? getPlanetSeed());
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
   const pickRef = useRef(onPickBranch);
+  const placeRef = useRef(onPlaceBuild);
+  const placementRef = useRef(placementEnabled);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -455,6 +468,17 @@ export default function Planet({
     pickRef.current = onPickBranch;
   }, [onPickBranch]);
 
+  useEffect(() => {
+    placeRef.current = onPlaceBuild;
+    placementRef.current = placementEnabled;
+  }, [onPlaceBuild, placementEnabled]);
+
+  useEffect(() => {
+    if (seed) seedRef.current = seed;
+  }, [seed]);
+
+  const buildsKey = JSON.stringify(builds);
+  const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
   useEffect(() => {
@@ -826,6 +850,140 @@ export default function Planet({
       }
     }
 
+    /* ---------- user-placed build regions ---------- */
+    const buildDisposables: { dispose(): void }[] = [];
+    if (builds.length > 0) {
+      const buildMaterials: Record<string, THREE.Material> = {
+        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1 }),
+        leaf: new THREE.MeshStandardMaterial({ color: 0x48a96a, roughness: 0.88 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: 0x8bcf78, roughness: 0.9 }),
+        water: new THREE.MeshStandardMaterial({ color: 0x267fa0, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.86 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0x795238, roughness: 0.92 }),
+        stone: new THREE.MeshStandardMaterial({ color: 0x64758c, roughness: 0.82 }),
+        building: new THREE.MeshStandardMaterial({ color: 0x8795a8, roughness: 0.72, metalness: 0.16 }),
+        roof: new THREE.MeshStandardMaterial({ color: 0x354b68, roughness: 0.76, metalness: 0.2 }),
+        glass: new THREE.MeshStandardMaterial({ color: 0x5ca9d5, roughness: 0.24, metalness: 0.35, emissive: 0x17405c, emissiveIntensity: 0.55 }),
+        light: new THREE.MeshStandardMaterial({ color: 0xffd78b, emissive: 0xffb94d, emissiveIntensity: 2.2, roughness: 0.35 }),
+        science: new THREE.MeshStandardMaterial({ color: 0x7bb9e7, roughness: 0.36, metalness: 0.28, emissive: 0x174a77, emissiveIntensity: 0.45 }),
+        white: new THREE.MeshStandardMaterial({ color: 0xd7e3ef, roughness: 0.48, metalness: 0.22 }),
+        purple: new THREE.MeshStandardMaterial({ color: 0x8b77c7, roughness: 0.45, metalness: 0.35, emissive: 0x35205f, emissiveIntensity: 0.6 }),
+        panel: new THREE.MeshStandardMaterial({ color: 0x245b91, roughness: 0.32, metalness: 0.72, emissive: 0x0d3156, emissiveIntensity: 0.6 }),
+      };
+      buildDisposables.push(...Object.values(buildMaterials));
+      const buildGeometries: Record<string, THREE.BufferGeometry> = {
+        patch: new THREE.CircleGeometry(1, 28),
+        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 6),
+        tree: new THREE.IcosahedronGeometry(0.012, 1),
+        shrub: new THREE.IcosahedronGeometry(0.007, 0),
+        box: new THREE.BoxGeometry(1, 1, 1),
+        dome: new THREE.SphereGeometry(0.012, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2),
+        dish: new THREE.SphereGeometry(0.011, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 5),
+        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 5, 10),
+        cone: new THREE.ConeGeometry(0.009, 0.012, 6),
+        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 6),
+      };
+      buildDisposables.push(...Object.values(buildGeometries));
+      const up = new THREE.Vector3(0, 1, 0);
+      const addMesh = (parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.rotation.set(rx, ry, rz);
+        parent.add(mesh);
+        return mesh;
+      };
+      const hashText = (text: string) => {
+        let h = 2166136261;
+        for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+        return h >>> 0;
+      };
+      for (const region of builds) {
+        const dir = new THREE.Vector3(...region.position).normalize();
+        const cluster = new THREE.Group();
+        cluster.position.copy(dir).multiplyScalar(1.006);
+        cluster.quaternion.setFromUnitVectors(up, dir);
+        world.add(cluster);
+        const color = region.category === 'plants' ? 0x4cae70 : region.category === 'infrastructure' ? 0xe7ad62 : region.category === 'science' ? 0x6abcf0 : 0xb69af0;
+        const patchMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
+        buildDisposables.push(patchMaterial);
+        const patch = addMesh(cluster, buildGeometries.patch, patchMaterial, 0, 0.0012, 0, region.radius, region.radius, 1, -Math.PI / 2);
+        patch.renderOrder = 2;
+        const count = Math.min(24, Math.max(1, region.units));
+        const seedValue = hashText(region.id + region.itemId);
+        for (let i = 0; i < count; i++) {
+          const n = i + 1;
+          const angle = n * 2.399963229728653 + ((seedValue % 1000) / 1000) * Math.PI * 2;
+          const radial = region.radius * 0.76 * Math.sqrt(n / (count + 1));
+          const x = Math.cos(angle) * radial;
+          const z = Math.sin(angle) * radial;
+          if (region.category === 'plants') {
+            if (region.itemId === 'wetland' && i === 0) {
+              addMesh(cluster, buildGeometries.patch, buildMaterials.water, x, 0.003, z, region.radius * 0.48, region.radius * 0.34, 1, -Math.PI / 2);
+            }
+            const trunk = addMesh(cluster, buildGeometries.trunk, buildMaterials.wood, x, 0.014, z);
+            trunk.rotation.z = Math.sin(angle) * 0.12;
+            const canopyMaterial = i % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf;
+            addMesh(cluster, region.itemId === 'wetland' ? buildGeometries.shrub : buildGeometries.tree, canopyMaterial, x, 0.031, z, 1 + (i % 3) * 0.12, 1 + (i % 2) * 0.12, 1 + (i % 3) * 0.12);
+            if (region.itemId === 'orchard') {
+              addMesh(cluster, buildGeometries.tree, buildMaterials.light, x + 0.004, 0.03, z + 0.004, 0.22, 0.22, 0.22);
+            }
+          } else if (region.category === 'infrastructure') {
+            if (region.itemId === 'solar-grid') {
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x, 0.012, z, 0.022, 0.002, 0.013, -0.18, 0, 0.08);
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.006, z - 0.009, 0.002, 0.008, 0.002);
+            } else {
+              const h = region.itemId === 'city-district' ? 0.028 + (i % 4) * 0.009 : 0.016 + (i % 3) * 0.004;
+              addMesh(cluster, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.004, z, 0.014 + (i % 2) * 0.004, h, 0.013 + (i % 3) * 0.002);
+              addMesh(cluster, buildGeometries.box, buildMaterials.roof, x, h + 0.006, z, 0.016 + (i % 2) * 0.004, 0.004, 0.015);
+              addMesh(cluster, buildGeometries.box, buildMaterials.light, x + 0.007, h * 0.55, z + 0.0068, 0.0022, 0.004, 0.001);
+            }
+          } else if (region.category === 'science') {
+            addMesh(cluster, buildGeometries.box, buildMaterials.science, x, 0.009, z, 0.022, 0.012, 0.018);
+            if (region.itemId === 'observatory') {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 1.15, 0.9, 0.95);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
+              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.012, 0.031, z - 0.009, 1, 0.7, 1, Math.PI / 2, 0, 0.4);
+            } else if (region.itemId === 'research-campus') {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.92, 0.85, 0.92);
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x - 0.018, 0.008, z + 0.004, 0.012, 0.012, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x + 0.018, 0.008, z - 0.004, 0.012, 0.012, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x, 0.005, z + 0.018, 0.04, 0.002, 0.003);
+            } else {
+              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.8, 0.8, 0.9);
+              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x + 0.013, 0.012, z, 0.004, 0.006, 0.012);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x - 0.012, 0.025, z - 0.009);
+            }
+          } else {
+            if (region.itemId === 'orbital-relay') {
+              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.009, z, 0.014, 0.008, 0.014);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.white, x, 0.027, z);
+              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.006, 0.035, z, 1.2, 0.8, 1.2, 0.45, 0, 0);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.018, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.018, 0.014, z, 0.018, 0.002, 0.012);
+            } else if (region.itemId === 'rover-base') {
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.022, 0.009, 0.026);
+              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.013, 0.005, 0.014);
+              for (const side of [-1, 1]) {
+                for (const front of [-1, 1]) {
+                  addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.012, 0.008, z + front * 0.009, 1, 1, 1, 0, Math.PI / 2, 0);
+                }
+              }
+              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.008, 0.031, z - 0.008);
+            } else {
+              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.024, 0.012, 0.022);
+              addMesh(cluster, buildGeometries.dome, buildMaterials.purple, x, 0.019, z, 0.82, 0.7, 0.82);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.02, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.02, 0.014, z, 0.018, 0.002, 0.012);
+              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.01, 0.033, z - 0.01);
+            }
+          }
+        }
+        // A larger unit count visibly widens the region without moving its manually chosen center.
+        cluster.scale.setScalar(1 + Math.min(0.7, (region.units - 1) * 0.025));
+      }
+    }
+
     /* ---------- کنترل‌ها ---------- */
 
     let controls: OrbitControls | null = null;
@@ -855,11 +1013,19 @@ export default function Planet({
     const onExplorerUp = (ev: PointerEvent) => {
       if (variant !== 'explorer') return;
       if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 7 || performance.now() - downT > 500) return;
-      if (!structureMeshes.length || !pickRef.current) return;
       const rect = canvas.getBoundingClientRect();
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
+      if (placementRef.current && placeRef.current) {
+        const hit = raycaster.intersectObject(surface, false)[0];
+        if (hit) {
+          const local = world.worldToLocal(hit.point.clone()).normalize();
+          placeRef.current([local.x, local.y, local.z]);
+        }
+        return;
+      }
+      if (!structureMeshes.length || !pickRef.current) return;
       const hits = raycaster.intersectObjects(structureMeshes, false);
       const branch = hits[0]?.object.userData.branch as BranchId | undefined;
       if (branch) pickRef.current(branch);
@@ -1175,6 +1341,7 @@ export default function Planet({
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
       for (const d of structureDisposables) d.dispose();
+      for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
       surfaceGeo.dispose();
@@ -1201,7 +1368,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, motionPref, devKey]);
+  }, [variant, quality, motionPref, devKey, buildsKey, seedKey]);
 
   return (
     <div

@@ -10,9 +10,9 @@ import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import { ConfirmModal, PageHeader, RewardPills } from '../components/Common';
 
-interface ActivitiesProps { formRequest?: number; formDate?: string; }
+interface ActivitiesProps { formRequest?: number; formDate?: string; requestedEdit?: Activity | null; }
 
-export default function Activities({ formRequest = 0, formDate }: ActivitiesProps) {
+export default function Activities({ formRequest = 0, formDate, requestedEdit = null }: ActivitiesProps) {
   const app = useApp();
   const { t, lang } = useT();
   const [filter, setFilter] = useState<string>('all');
@@ -22,8 +22,8 @@ export default function Activities({ formRequest = 0, formDate }: ActivitiesProp
   const [deleting, setDeleting] = useState<Activity | null>(null);
 
   useEffect(() => {
-    if (formRequest > 0) { setEditing(null); setFormOpen(true); }
-  }, [formRequest]);
+    if (formRequest > 0) { setEditing(requestedEdit); setFormOpen(true); }
+  }, [formRequest, requestedEdit]);
 
   const list = useMemo(() => {
     return [...app.data.activities]

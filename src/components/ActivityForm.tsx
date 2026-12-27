@@ -72,6 +72,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const [showNewTopic, setShowNewTopic] = useState(false);
   const [topicPickerOpen, setTopicPickerOpen] = useState(false);
   const tickRef = useRef<number | null>(null);
+  const formAnchorRef = useRef<HTMLElement | null>(null);
 
   // مقداردهی اولیه هنگام باز شدن
   useEffect(() => {
@@ -116,6 +117,15 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   useEffect(() => {
     try { localStorage.setItem('oryth:activity-topics:v1', JSON.stringify(customTopics)); } catch { /* ignore */ }
   }, [customTopics]);
+
+  // When the inline form is opened from Calendar or the activity list, bring it into view every time.
+  useEffect(() => {
+    if (!open || !inline) return;
+    const frame = window.requestAnimationFrame(() => {
+      formAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, inline, editing]);
 
   // تایمر
   useEffect(() => {
@@ -266,7 +276,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
         </div>
       )}
 
-      <section className="activity-entry-card">
+      <section ref={formAnchorRef} className="activity-entry-card">
       <div className="field">
         <label className="field-label" htmlFor="act-title">{t('af.fieldTitle')}</label>
         <div className="topic-picker">
