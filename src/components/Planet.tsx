@@ -1029,13 +1029,13 @@ export default function Planet({
       const addTree = (parent: THREE.Group, x: number, z: number, size: number, fruit = false, variant = 0) => {
         addMesh(parent, buildGeometries.trunk, buildMaterials.bark, x, 0.013 * size, z, 1.15 * size, size, 1.15 * size);
         // Exposed root flares and branching limbs break up the simple pole silhouette.
-        for (let root = 0; root < 4; root++) {
+        for (let root = 0; root < (lowPower ? 2 : 4); root++) {
           const a = root * Math.PI / 2 + variant * 0.41;
           addMesh(parent, buildGeometries.branch, buildMaterials.bark,
             x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
             1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
         }
-        for (let limb = 0; limb < 4; limb++) {
+        for (let limb = 0; limb < (lowPower ? 2 : 4); limb++) {
           const a = limb * Math.PI / 2 + variant * 0.7;
           const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
             x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
@@ -1054,13 +1054,14 @@ export default function Planet({
           [0.010, 0.003, 0.004, 0.0065, 0.0075, 0.0065],
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
+          if (lowPower && leafIndex > 3) return;
           addMesh(parent, buildGeometries.sphere,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
             sx * size, sy * size, sz * size);
         });
         if (fruit) {
-          for (let f = 0; f < 4; f++) {
+          for (let f = 0; f < (lowPower ? 2 : 4); f++) {
             const a = f * Math.PI / 2 + variant * 0.31;
             addMesh(parent, buildGeometries.sphere, f % 2 ? buildMaterials.fruitGold : buildMaterials.fruit,
               x + Math.cos(a) * 0.009 * size, crownY + (f % 2) * 0.003 * size,
@@ -1109,7 +1110,7 @@ export default function Planet({
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
-        const count = Math.min(18, Math.max(1, region.units));
+        const count = Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
         const seedAngle = ((seedValue % 1000) / 1000) * Math.PI * 2;
         const scatter = (i: number, total = count) => {
@@ -1119,7 +1120,7 @@ export default function Planet({
         };
 
         if (region.itemId === 'wetland') {
-          const waterGeo = new THREE.CircleGeometry(1, 48);
+          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 24 : 48);
           const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
           for (let v = 1; v < waterPositions.count; v++) {
             const px = waterPositions.getX(v), py = waterPositions.getY(v);
@@ -1132,14 +1133,14 @@ export default function Planet({
           const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0035, 0,
             region.radius * 0.62, region.radius * 0.43, 1, -Math.PI / 2);
           pond.renderOrder = 1;
-          for (let bank = 0; bank < 15; bank++) {
+          for (let bank = 0; bank < (lowPower ? 8 : 15); bank++) {
             const a = bank * 2.399963229728653 + seedAngle;
             const r = region.radius * (0.56 + 0.05 * Math.sin(bank * 1.7));
             const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.7;
             addMesh(cluster, buildGeometries.shrub, buildMaterials.mud, x, 0.0028, z, 1.1, 0.42, 0.8);
             if (bank % 2 === 0) addMesh(cluster, buildGeometries.shrub, buildMaterials.stone, x * 1.08, 0.004, z * 1.08, 0.5, 0.42, 0.55);
           }
-          const reeds = Math.min(24, Math.max(10, count + 5));
+          const reeds = Math.min(lowPower ? 8 : 24, Math.max(lowPower ? 4 : 10, count + 5));
           for (let i = 0; i < reeds; i++) {
             const a = i * 2.399963229728653 + seedAngle;
             const r = region.radius * (0.48 + (i % 4) * 0.045);
@@ -1154,7 +1155,7 @@ export default function Planet({
                 x + stalk * 0.002, h + 0.004, z, 0.0018, 0.0045, 0.0018);
             }
           }
-          for (let i = 0; i < 5; i++) {
+          for (let i = 0; i < (lowPower ? 3 : 5); i++) {
             const a = i * 2.4 + seedAngle;
             addMesh(cluster, buildGeometries.sphere, buildMaterials.lily,
               Math.cos(a) * region.radius * 0.24, 0.005, Math.sin(a) * region.radius * 0.16,
@@ -1190,7 +1191,7 @@ export default function Planet({
             }
           }
         } else if (region.itemId === 'settlement') {
-          const houses = Math.min(12, Math.max(3, count));
+          const houses = Math.min(lowPower ? 6 : 12, Math.max(lowPower ? 2 : 3, count));
           for (let i = 0; i < houses; i++) {
             const { x, z } = scatter(i, houses);
             addHouse(cluster, x, z, i);
@@ -1208,7 +1209,7 @@ export default function Planet({
           addTree(cluster, -region.radius * 0.36, region.radius * 0.25, 0.55, false, 2);
           addTree(cluster, region.radius * 0.34, -region.radius * 0.2, 0.52, false, 3);
         } else if (region.itemId === 'solar-grid') {
-          const arrays = Math.min(12, Math.max(4, count));
+          const arrays = Math.min(lowPower ? 6 : 12, Math.max(lowPower ? 3 : 4, count));
           for (let i = 0; i < arrays; i++) {
             const { x, z } = scatter(i, arrays);
             addSolarArray(cluster, x, z, 0.8 + (i % 3) * 0.1, i * 0.08);
@@ -1217,7 +1218,7 @@ export default function Planet({
           addMesh(cluster, buildGeometries.box, buildMaterials.metal, 0, 0.012, 0, 0.018, 0.006, 0.014);
           addMesh(cluster, buildGeometries.box, buildMaterials.light, 0.004, 0.016, 0, 0.002, 0.002, 0.002);
         } else if (region.itemId === 'city-district') {
-          const buildings = Math.min(18, Math.max(5, count));
+          const buildings = Math.min(lowPower ? 8 : 18, Math.max(lowPower ? 3 : 5, count));
           for (let i = 0; i < buildings; i++) {
             const { x, z } = scatter(i, buildings);
             const floors = 3 + (i * 3) % 7;
