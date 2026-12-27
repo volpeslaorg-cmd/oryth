@@ -126,63 +126,66 @@ ${NOISE_GLSL}
 
 void main() {
   vec3 p = normalize(vObj);
-  float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1) + uSeed);
-  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
-  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
-  float grain = fbm2(p * 112.0 + uSeed * 4.1);
+
+  // Stable Earth-like landmasses with layered geological detail.
+  float cont = fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1));
+  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0));
+  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0));
+  float grain = fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3));
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
   if (uDetail > 0.5) {
-    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
-    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
-    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + uSeed * 7.2);
+    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1));
+    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6));
+    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4));
   }
-  float h = cont * 0.76 + detail * 0.17 + micro * 0.05 + (microFine - 0.5) * 0.018 + (microUltra - 0.5) * 0.009;
 
-  float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
-  float coast = smoothstep(0.465, 0.515, h) * (1.0 - land);
+  float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
+  float land = smoothstep(0.555, 0.595, h);
+  float coast = smoothstep(0.535, 0.575, h) * (1.0 - land);
+  float shelf = smoothstep(0.505, 0.56, h) * (1.0 - land);
 
-  // اقیانوس: از آبی عمیق تا فیروزه‌ای کم‌عمق با پیشرفت سیاره
-  float deep = smoothstep(0.2, 0.55, h);
-  vec3 oceanDeep = mix(vec3(0.012, 0.014, 0.022), vec3(0.025, 0.07, 0.13), deep);
-  oceanDeep = mix(oceanDeep, vec3(0.004, 0.022, 0.09), smoothstep(0.08, 0.3, uProgress));
-  vec3 ocean = mix(oceanDeep, vec3(0.04, 0.36, 0.5), coast * (0.35 + 0.4 * uProgress));
-  ocean = mix(ocean, vec3(0.03, 0.3, 0.46), uProgress * 0.35 * deep);
+  // Deep ocean, continental shelves and subtle turquoise shallows.
+  float basin = smoothstep(0.36, 0.66, detail);
+  vec3 ocean = mix(vec3(0.004, 0.025, 0.075), vec3(0.012, 0.105, 0.205), basin);
+  ocean = mix(ocean, vec3(0.018, 0.19, 0.29), shelf * 0.62);
+  ocean = mix(ocean, vec3(0.055, 0.31, 0.39), coast * 0.34);
 
-  // خشکی: از سنگ بی‌جان تا جنگل‌های سبز و کوه‌های برفی
-  float palette = fract(uSeed.x * 0.137 + uSeed.y * 0.071);
-  float alienTint = fract(uSeed.z * 0.113);
-  vec3 rockBase = mix(vec3(0.095, 0.068, 0.052), vec3(0.055, 0.075, 0.095), palette);
-  vec3 rockHigh = mix(vec3(0.34, 0.24, 0.16), vec3(0.22, 0.27, 0.34), palette);
-  vec3 barren = mix(rockBase, rockHigh, detail);
-  barren *= 0.84 + micro * 0.32;
-  barren += vec3(0.035, 0.028, 0.02) * (grain - 0.5);
-  vec3 mossLow = mix(vec3(0.045, 0.13, 0.1), vec3(0.13, 0.075, 0.2), alienTint);
-  vec3 mossHigh = mix(vec3(0.14, 0.34, 0.19), vec3(0.38, 0.2, 0.48), alienTint);
-  vec3 moss = mix(mossLow, mossHigh, detail);
-  moss *= 0.88 + micro * 0.24;
-  vec3 lushLow = mix(vec3(0.06, 0.28, 0.12), vec3(0.08, 0.22, 0.32), alienTint);
-  vec3 lushHigh = mix(vec3(0.27, 0.48, 0.2), vec3(0.28, 0.42, 0.62), alienTint);
-  vec3 lush = mix(lushLow, lushHigh, detail * 1.4);
-  lush *= 0.9 + micro * 0.2;
-  vec3 landCol = mix(barren, moss, smoothstep(0.28, 0.62, uProgress));
-  landCol = mix(landCol, lush, smoothstep(0.62, 0.96, uProgress));
-  float band = smoothstep(0.12, 0.3, abs(p.y)) * (1.0 - smoothstep(0.45, 0.62, abs(p.y)));
-  landCol = mix(landCol, vec3(0.5, 0.4, 0.26), band * 0.24 * uProgress);
+  // Climate zones: forests, temperate regions, deserts and high terrain.
+  float latitude = abs(p.y);
+  float tropics = 1.0 - smoothstep(0.12, 0.68, latitude);
+  float wetness = fbm3(p * 5.2 + vec3(12.4, 3.1, 8.7));
+  float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
+  float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
-  float mountain = smoothstep(0.6, 0.72, h) * land;
-  landCol = mix(landCol, vec3(0.42, 0.38, 0.35), mountain * 0.55);
-  float snow = smoothstep(0.72, 0.84, h) * land * (0.35 + 0.65 * uProgress);
-  landCol = mix(landCol, vec3(0.86, 0.9, 0.94), snow * 0.55);
+  vec3 forestDeep = vec3(0.025, 0.16, 0.095);
+  vec3 forestLight = vec3(0.12, 0.32, 0.16);
+  vec3 temperate = mix(vec3(0.10, 0.25, 0.12), vec3(0.28, 0.39, 0.20), wetness);
+  vec3 desert = mix(vec3(0.42, 0.29, 0.16), vec3(0.68, 0.51, 0.29), detail);
+  vec3 landCol = mix(temperate, mix(forestDeep, forestLight, wetness), tropics * 0.78);
+  landCol = mix(landCol, desert, aridity * (0.42 + 0.35 * tropics));
+  landCol = mix(landCol, vec3(0.32, 0.31, 0.27), elevation * 0.72);
+  landCol *= 0.94 + micro * 0.13;
+
+  // Mountain ridges and polar snow.
+  float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
+  float mountain = smoothstep(0.62, 0.76, h + ridges * 0.035) * land;
+  landCol = mix(landCol, vec3(0.43, 0.42, 0.38), mountain * 0.58);
+  float polar = smoothstep(0.76, 0.91, latitude + (detail - 0.5) * 0.08);
+  float snow = max(polar, smoothstep(0.72, 0.82, h) * land * 0.72);
+  landCol = mix(landCol, vec3(0.82, 0.88, 0.92), snow * 0.92);
 
   vec3 col = mix(ocean, landCol, land);
-  float surfaceGrain = (grain - 0.5) * 0.07 + (micro - 0.5) * 0.055 + (microFine - 0.5) * 0.035 + (microUltra - 0.5) * 0.026 + (microPores - 0.5) * 0.014;
-  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.82);
+  float surfaceGrain = (grain - 0.5) * 0.025
+    + (micro - 0.5) * 0.026
+    + (microFine - 0.5) * 0.018
+    + (microUltra - 0.5) * 0.012
+    + (microPores - 0.5) * 0.006;
+  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
 
-  // کلاهک‌های یخی قطب‌ها
-  float ice = smoothstep(0.76, 0.87, abs(p.y) + (detail - 0.5) * 0.12) * (1.0 - 0.4 * uProgress);
-  col = mix(col, vec3(0.82, 0.9, 0.97), ice);
+  float ice = max(polar, snow * 0.9);
+  col = mix(col, vec3(0.84, 0.9, 0.96), ice * 0.9);
 
   // نور خورشید و مرز روشن/تاریک نرم
   vec3 N0 = normalize(vWorldNormal);
@@ -202,7 +205,7 @@ void main() {
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.05, 0.9, land) * (1.0 - ice * 0.6);
+  float bumpAmt = mix(0.025, 0.34, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -256,8 +259,9 @@ void main() {
   vec3 p = normalize(vObj);
   vec3 cp = p * 3.1 + vec3(uTime * 0.008, 0.0, uTime * 0.003);
   float cl = fbm3(cp);
-  float cover = mix(0.32, 0.86, uProgress);
-  float mask = smoothstep(0.53, 0.71, cl) * cover;
+  float wisps = fbm2(p * 10.5 + vec3(4.2, 1.7, 8.1));
+  float cover = mix(0.48, 0.58, uProgress);
+  float mask = smoothstep(0.515, 0.69, cl + (wisps - 0.5) * 0.12) * cover;
 
   vec3 N = normalize(vWorldNormal);
   vec3 V = normalize(cameraPosition - vWorldPos);
@@ -291,8 +295,7 @@ void main() {
   float ndv = abs(dot(N, V));
   float fade = smoothstep(0.0, 0.3, ndv) * (1.0 - smoothstep(0.62, 1.0, ndv));
   float sunSide = smoothstep(-0.45, 0.55, dot(N, L));
-  vec3 col = mix(vec3(0.2, 0.48, 1.0), vec3(0.32, 0.86, 0.96), uProgress);
-  col = mix(col, vec3(0.62, 0.55, 1.0), smoothstep(0.72, 1.0, uProgress) * 0.5);
+  vec3 col = mix(vec3(0.12, 0.34, 0.82), vec3(0.34, 0.68, 1.0), uProgress * 0.22);
   float breath = 0.9 + 0.1 * sin(uTime * 0.7);
   float intensity = fade * (0.25 + 0.75 * sunSide) * (0.45 + 0.75 * uProgress) * breath * 0.85;
   gl_FragColor = vec4(col * intensity, 1.0);
@@ -708,8 +711,8 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
-    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
+    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 640 : 512;
+    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 480 : 384;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
