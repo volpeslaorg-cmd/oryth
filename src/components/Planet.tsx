@@ -915,20 +915,37 @@ export default function Planet({
       };
       const addTree = (parent: THREE.Group, x: number, z: number, size: number, fruit = false, variant = 0) => {
         addMesh(parent, buildGeometries.trunk, buildMaterials.bark, x, 0.013 * size, z, 1.15 * size, size, 1.15 * size);
-        for (let limb = 0; limb < 3; limb++) {
-          const a = limb * Math.PI * 2 / 3 + variant * 0.7;
+        // Exposed root flares and branching limbs break up the simple pole silhouette.
+        for (let root = 0; root < 4; root++) {
+          const a = root * Math.PI / 2 + variant * 0.41;
+          addMesh(parent, buildGeometries.branch, buildMaterials.bark,
+            x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
+            1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
+        }
+        for (let limb = 0; limb < 4; limb++) {
+          const a = limb * Math.PI / 2 + variant * 0.7;
           const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
-            x + Math.cos(a) * 0.0035 * size, 0.025 * size, z + Math.sin(a) * 0.0035 * size,
-            0.9 * size, 0.78 * size, 0.9 * size, Math.sin(a) * 0.62, 0, -Math.cos(a) * 0.62);
+            x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
+            1.05 * size, 0.9 * size, 1.05 * size, Math.sin(a) * 0.72, 0, -Math.cos(a) * 0.72);
           branch.rotation.order = 'XYZ';
         }
         const crownY = 0.035 * size;
-        addMesh(parent, buildGeometries.sphere, variant % 2 ? buildMaterials.leafLight : buildMaterials.leaf,
-          x, crownY, z, 0.014 * size, 0.013 * size, 0.014 * size);
-        addMesh(parent, buildGeometries.sphere, buildMaterials.leaf,
-          x - 0.007 * size, crownY - 0.002 * size, z + 0.004 * size, 0.009 * size, 0.009 * size, 0.009 * size);
-        addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
-          x + 0.007 * size, crownY - 0.001 * size, z - 0.004 * size, 0.009 * size, 0.01 * size, 0.009 * size);
+        // Multiple overlapping leaf masses create an irregular, natural canopy.
+        const canopy = [
+          [0, 0, 0, 0.0105, 0.012, 0.0105],
+          [-0.008, -0.002, 0.003, 0.008, 0.009, 0.008],
+          [0.008, -0.001, -0.004, 0.0085, 0.010, 0.0085],
+          [-0.003, 0.006, -0.007, 0.0075, 0.0085, 0.0075],
+          [0.004, 0.007, 0.007, 0.008, 0.009, 0.008],
+          [-0.010, 0.004, -0.004, 0.0065, 0.007, 0.0065],
+          [0.010, 0.003, 0.004, 0.0065, 0.0075, 0.0065],
+        ];
+        canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
+          addMesh(parent, buildGeometries.sphere,
+            (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
+            x + ox * size, crownY + oy * size, z + oz * size,
+            sx * size, sy * size, sz * size);
+        });
         if (fruit) {
           for (let f = 0; f < 4; f++) {
             const a = f * Math.PI / 2 + variant * 0.31;
@@ -958,12 +975,19 @@ export default function Planet({
         const w = 0.014 + (variant % 2) * 0.003;
         const h = 0.014 + (variant % 3) * 0.002;
         addMesh(parent, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.003, z, w, h, 0.013);
-        addMesh(parent, buildGeometries.cone, variant % 2 ? buildMaterials.roof : buildMaterials.roofWarm,
-          x, h + 0.007, z, 1.15, 0.75, 0.9, 0, Math.PI / 4, 0);
+        // Two sloped roof planes form a recognizable pitched roof rather than a cone.
+        addMesh(parent, buildGeometries.box, variant % 2 ? buildMaterials.roof : buildMaterials.roofWarm,
+          x - w * 0.24, h + 0.005, z, w * 0.58, 0.0025, 0.017, 0, 0, -0.48);
+        addMesh(parent, buildGeometries.box, variant % 2 ? buildMaterials.roof : buildMaterials.roofWarm,
+          x + w * 0.24, h + 0.005, z, w * 0.58, 0.0025, 0.017, 0, 0, 0.48);
         addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.007, z + 0.0068, 0.003, 0.008, 0.0009);
         addWindow(parent, x - 0.0045, h * 0.62, z + 0.0069);
         addWindow(parent, x + 0.0045, h * 0.62, z + 0.0069);
-        if (variant % 2 === 0) addMesh(parent, buildGeometries.cylinder, buildMaterials.roofWarm, x + 0.005, h + 0.011, z - 0.003, 0.8, 0.55, 0.8);
+        addWindow(parent, x - w * 0.51, h * 0.58, z - 0.002, 0.0008, 0.0035);
+        if (variant % 2 === 0) {
+          addMesh(parent, buildGeometries.cylinder, buildMaterials.roofWarm, x + w * 0.28, h + 0.009, z - 0.004, 0.48, 0.62, 0.48);
+          addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.005, z - 0.007, 0.002, 0.005, 0.001);
+        }
       };
 
       for (const region of builds) {
@@ -1169,9 +1193,6 @@ export default function Planet({
           addMesh(cluster, buildGeometries.box, buildMaterials.panel, 0, 0.02, 0.018, 0.018, 0.002, 0.012, 0.2);
         }
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
-      }
-        // A larger unit count visibly widens the region without moving its manually chosen center.
-        cluster.scale.setScalar(1 + Math.min(0.7, (region.units - 1) * 0.025));
       }
     }
 
