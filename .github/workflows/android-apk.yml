@@ -95,7 +95,17 @@ jobs:
           test -n "$ORYTH_KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD secret."; exit 1; }
           test -n "$ORYTH_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS secret."; exit 1; }
           test -n "$ORYTH_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD secret."; exit 1; }
-          printf '%s' "$ORYTH_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/oryth-release.jks"
+          # Remove clipboard whitespace before decoding; never print the secret.
+          KEYSTORE_B64="$(printf '%s' "$ORYTH_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if [[ ! "$KEYSTORE_B64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || (( ${#KEYSTORE_B64} % 4 != 0 )); then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not complete valid Base64 (after whitespace cleanup). Check that the secret contains only the full file contents."
+            exit 1
+          fi
+          if ! printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/oryth-release.jks"; then
+            echo "::error::Could not decode ANDROID_KEYSTORE_BASE64. The secret is malformed or truncated."
+            exit 1
+          fi
+          unset KEYSTORE_B64
           test -s "$RUNNER_TEMP/oryth-release.jks"
           cat >> android/app/build.gradle <<'GRADLE'
 
