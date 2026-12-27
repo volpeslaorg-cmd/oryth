@@ -2717,3 +2717,154 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .account-message{margin:0;padding:11px 13px;border:1px solid rgba(255,185,100,.2);border-radius:13px;background:rgba(255,185,100,.055);color:#e8c99a;font-size:11.5px;line-height:1.9}
 .account-screen .divider{border-color:rgba(112,156,221,.13)}
 @media(max-width:380px){.account-screen{padding:18px 15px;gap:15px}.account-heading h2{font-size:18px}}
+
+
+/* ORYTH ID — glass + dimensional account surfaces */
+.account-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  border: 1px solid rgba(151, 198, 255, .28);
+  background:
+    radial-gradient(ellipse at 8% 4%, rgba(84, 160, 255, .2), transparent 38%),
+    radial-gradient(ellipse at 96% 88%, rgba(112, 82, 255, .13), transparent 42%),
+    linear-gradient(145deg, rgba(28, 48, 82, .72), rgba(7, 14, 31, .82) 58%, rgba(14, 24, 49, .78));
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+  box-shadow:
+    0 28px 65px -34px rgba(0, 0, 0, .95),
+    0 8px 26px rgba(33, 91, 166, .13),
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    inset 0 -1px 0 rgba(117, 170, 255, .1);
+}
+.account-screen::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(125deg, rgba(255,255,255,.11), transparent 24% 72%, rgba(113,163,255,.08)),
+    radial-gradient(ellipse at 50% -18%, rgba(130,190,255,.12), transparent 58%);
+}
+.account-screen::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 190px;
+  height: 190px;
+  inset-inline-end: -105px;
+  top: 95px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: rgba(67, 144, 255, .12);
+  filter: blur(42px);
+}
+.account-screen > * { position: relative; }
+.account-brandbar {
+  padding: 10px 11px;
+  border: 1px solid rgba(168, 205, 255, .17);
+  border-radius: 19px;
+  background: linear-gradient(135deg, rgba(255,255,255,.095), rgba(102,153,232,.035));
+  box-shadow: 0 9px 22px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.account-brandmark {
+  border-radius: 15px;
+  background: linear-gradient(145deg, #a5dcff 0%, #438fe5 34%, #17427f 72%, #0c2348 100%);
+  border: 1px solid rgba(205, 233, 255, .65);
+  box-shadow:
+    0 8px 18px rgba(25, 106, 206, .38),
+    0 2px 0 rgba(207, 235, 255, .55) inset,
+    0 -4px 9px rgba(2, 13, 36, .55) inset;
+  transform: translateZ(18px);
+}
+.account-lock {
+  border-color: rgba(129, 231, 197, .28);
+  background: linear-gradient(145deg, rgba(76, 207, 163, .16), rgba(37, 118, 111, .07));
+  box-shadow: 0 5px 14px rgba(17, 119, 105, .1), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.account-heading {
+  padding: 4px 2px 9px;
+  text-shadow: 0 2px 18px rgba(90, 160, 255, .14);
+}
+.account-screen .field {
+  position: relative;
+  padding: 11px;
+  border: 1px solid rgba(151, 190, 245, .16);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(71,112,180,.035));
+  box-shadow: 0 9px 20px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.11);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+.account-screen .field-label { text-shadow: 0 1px 8px rgba(103,166,255,.16); }
+.account-screen .input {
+  border: 1px solid rgba(145, 190, 255, .27);
+  background: linear-gradient(145deg, rgba(3, 10, 25, .66), rgba(22, 38, 67, .56));
+  box-shadow: 0 6px 13px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.075);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease, background .2s ease;
+}
+.account-screen .input:focus {
+  transform: translateY(-1px);
+  border-color: rgba(119, 190, 255, .78);
+  background: linear-gradient(145deg, rgba(8, 21, 43, .82), rgba(26, 51, 87, .68));
+  box-shadow: 0 0 0 3px rgba(72,151,245,.14), 0 9px 20px rgba(28,102,190,.18), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.account-screen .btn,
+.account-screen .account-submit {
+  border: 1px solid rgba(168, 211, 255, .3);
+  background-image: linear-gradient(145deg, rgba(255,255,255,.16), transparent 54%);
+  box-shadow: 0 9px 18px rgba(0,0,0,.23), 0 3px 0 rgba(2,9,23,.34), inset 0 1px 0 rgba(255,255,255,.22);
+  transform: translateY(0);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.account-screen .btn-primary,
+.account-screen .account-submit {
+  background-color: #276fc1;
+  background-image: linear-gradient(145deg, rgba(175,222,255,.35), rgba(48,126,207,.12) 48%, rgba(8,40,88,.22));
+  box-shadow: 0 11px 22px rgba(20, 91, 171, .3), 0 3px 0 rgba(8, 36, 76, .72), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.account-screen .btn:not(:disabled):active,
+.account-screen .account-submit:not(:disabled):active {
+  transform: translateY(2px) scale(.99);
+  box-shadow: 0 4px 10px rgba(0,0,0,.22), 0 1px 0 rgba(2,9,23,.4), inset 0 1px 0 rgba(255,255,255,.16);
+}
+.account-screen .btn:disabled,
+.account-screen .account-submit:disabled { filter: saturate(.55); opacity: .68; }
+.account-screen .account-switch {
+  border: 1px solid rgba(139, 188, 255, .13);
+  border-radius: 999px;
+  background: rgba(108, 163, 239, .07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.account-screen .account-message {
+  border-color: rgba(255, 190, 117, .26);
+  background: linear-gradient(145deg, rgba(255,190,117,.1), rgba(255,190,117,.035));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.13);
+}
+.account-screen .divider { opacity: .8; }
+@media (hover: hover) {
+  .account-screen .btn:not(:disabled):hover,
+  .account-screen .account-submit:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.09);
+    box-shadow: 0 13px 23px rgba(0,0,0,.25), 0 4px 0 rgba(2,9,23,.3), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .account-screen .account-brandbar:hover { border-color: rgba(168,205,255,.28); }
+}
+@media (max-width: 380px) {
+  .account-screen .field { padding: 9px; }
+  .account-screen .account-brandbar { gap: 8px; padding: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-screen .input,
+  .account-screen .btn,
+  .account-screen .account-submit { transition: none; }
+}
