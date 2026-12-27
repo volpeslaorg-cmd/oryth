@@ -11,7 +11,7 @@ export interface OrythUpdateManifest {
 }
 
 const MANIFEST_URL =
-  'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/backend-foundation/public/update.json';
+  'https://raw.githubusercontent.com/volpeslaorg-cmd/oryth/main/public/update.json';
 
 export function compareVersions(left: string, right: string): number {
   const parse = (value: string) => value.split(/[+-]/, 1)[0].split('.').map((part) => {
