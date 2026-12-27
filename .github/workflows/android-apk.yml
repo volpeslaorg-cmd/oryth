@@ -29,14 +29,10 @@ jobs:
       - name: Diagnose signing secret availability
         env:
           ORYTH_KEYSTORE_PASSWORD: ${{ secrets.ORYTH_KEYSTORE_PASSWORD }}
-          ORYTH_KEY_ALIAS: ${{ secrets.ORYTH_KEY_ALIAS }}
-          ORYTH_KEY_PASSWORD: ${{ secrets.ORYTH_KEY_PASSWORD }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set +x
           [ -n "$ORYTH_KEYSTORE_PASSWORD" ] && echo "ORYTH_KEYSTORE_PASSWORD: available" || echo "ORYTH_KEYSTORE_PASSWORD: MISSING"
-          [ -n "$ORYTH_KEY_ALIAS" ] && echo "ORYTH_KEY_ALIAS: available" || echo "ORYTH_KEY_ALIAS: MISSING"
-          [ -n "$ORYTH_KEY_PASSWORD" ] && echo "ORYTH_KEY_PASSWORD: available" || echo "ORYTH_KEY_PASSWORD: MISSING"
           [ -n "$SUPABASE_ACCESS_TOKEN" ] && echo "SUPABASE_ACCESS_TOKEN: available" || echo "SUPABASE_ACCESS_TOKEN: MISSING"
 
       - name: Setup Node.js
@@ -102,8 +98,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           ORYTH_KEYSTORE_PASSWORD: ${{ secrets.ORYTH_KEYSTORE_PASSWORD }}
-          ORYTH_KEY_ALIAS: ${{ secrets.ORYTH_KEY_ALIAS }}
-          ORYTH_KEY_PASSWORD: ${{ secrets.ORYTH_KEY_PASSWORD }}
+          ORYTH_KEY_ALIAS: oryth-release
+          ORYTH_KEY_PASSWORD: ${{ secrets.ORYTH_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL."; exit 1; }
