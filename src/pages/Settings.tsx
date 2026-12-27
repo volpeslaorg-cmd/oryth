@@ -73,7 +73,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         categories: t('set.categories'),
         ai: t('set.ai'),
         about: t('set.about'),
-        account: lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup',
+        account: 'ORYTH ID',
         updates: 'Updates',
       } as Record<string, string>)[section] : t('set.title')} sub={section ? undefined : t('set.sub')} onBack={section ? () => setSection(null) : onBack} />
 
@@ -85,7 +85,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             ['notifications', 'bell', t('set.notifications'), lang === 'fa' ? 'یادآوری‌ها و اعلان‌ها' : 'Reminders and alerts'],
             ['language', 'globe', t('set.language'), lang === 'fa' ? 'زبان و چینش برنامه' : 'App language and layout'],
             ['categories', 'tag', t('set.categories'), lang === 'fa' ? 'مدیریت دسته‌های فعالیت' : 'Manage activity categories'],
-            ['account', 'cloud', lang === 'fa' ? 'حساب و پشتیبان ابری' : 'Account & cloud backup', lang === 'fa' ? 'ورود اختیاری و نگهداری پیشرفت در فضای ابری' : 'Optional sign-in and cloud backup'],
+            ['account', 'user', 'ORYTH ID', lang === 'fa' ? 'ساخت حساب، ورود و مدیریت رمز عبور' : 'Create an account, sign in, and manage your password'],
             ['ai', 'sparkles', t('set.ai'), lang === 'fa' ? 'تنظیمات همراه هوشمند' : 'Companion preferences'],
             ['about', 'info', 'About', lang === 'fa' ? 'اطلاعات و ارتباط با ORYTH' : 'About ORYTH and ways to connect'],
           ] as [string, string, string, string][]).map(([id, icon, title, description]) => (
