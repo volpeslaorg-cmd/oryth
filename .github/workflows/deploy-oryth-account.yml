@@ -39,14 +39,35 @@ jobs:
           }
           supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
           supabase functions deploy oryth-updates --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
-      - name: Apply database migrations when credentials are configured
+      - name: Apply pending ORYTH migrations through Supabase Management API
         env:
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          if [ -z "$SUPABASE_DB_PASSWORD" ]; then
-            echo "SUPABASE_DB_PASSWORD is not configured; database migrations were not applied."
-            exit 0
-          fi
-          supabase link --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD"
-          supabase db push --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD" --yes
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || {
+            echo "::error::SUPABASE_ACCESS_TOKEN is required for migrations."
+            exit 1
+          }
+          apply_migration() {
+            local version="$1"
+            local migration_name="$2"
+            local file="$3"
+            local applied
+            applied="$(curl --fail-with-body --silent --show-error \
+              "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/database/migrations" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")"
+            if echo "$applied" | jq -e --arg version "$version" 'any(.[]; .version == $version)' > /dev/null; then
+              echo "Migration $version already applied."
+              return 0
+            fi
+            local payload
+            payload="$(jq -n --arg name "$migration_name" --rawfile query "$file" '{name:$name,query:$query}')"
+            curl --fail-with-body --silent --show-error \
+              -X POST "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/database/migrations" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "$payload"
+            echo "Submitted migration $version ($migration_name)."
+          }
+          apply_migration "202612270004" "support_inbox" "supabase/migrations/202612270004_support_inbox.sql"
+          apply_migration "202612270005" "app_update_channels" "supabase/migrations/202612270005_app_update_channels.sql"
