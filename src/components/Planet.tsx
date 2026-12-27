@@ -126,63 +126,75 @@ ${NOISE_GLSL}
 
 void main() {
   vec3 p = normalize(vObj);
-  float cont = fbm4(p * 2.05 + vec3(1.7, 4.2, 8.1) + uSeed);
-  float detail = fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + uSeed * 1.7);
-  float micro = fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + uSeed * 2.4);
-  float grain = fbm2(p * 112.0 + uSeed * 4.1);
+
+  // Every account seed reshapes the planet's continents and geological layers.
+  vec3 seedOffset = uSeed * 0.37;
+  float cont = uDetail > 0.5
+    ? fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset)
+    : fbm3(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
+  float detail = uDetail > 0.5
+    ? fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9)
+    : noise(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
+  float micro = uDetail > 0.5
+    ? fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7)
+    : noise(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7);
+  float grain = uDetail > 0.5
+    ? fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1)
+    : noise(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
   if (uDetail > 0.5) {
-    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + uSeed * 3.2);
-    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + uSeed * 5.4);
-    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + uSeed * 7.2);
+    microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
+    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
+    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
   }
-  float h = cont * 0.76 + detail * 0.17 + micro * 0.05 + (microFine - 0.5) * 0.018 + (microUltra - 0.5) * 0.009;
 
-  float land = mix(1.0, smoothstep(0.5, 0.57, h), smoothstep(0.08, 0.3, uProgress));
-  float coast = smoothstep(0.465, 0.515, h) * (1.0 - land);
+  float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
+  float land = smoothstep(0.555, 0.595, h);
+  float coast = smoothstep(0.535, 0.575, h) * (1.0 - land);
+  float shelf = smoothstep(0.505, 0.56, h) * (1.0 - land);
 
-  // اقیانوس: از آبی عمیق تا فیروزه‌ای کم‌عمق با پیشرفت سیاره
-  float deep = smoothstep(0.2, 0.55, h);
-  vec3 oceanDeep = mix(vec3(0.012, 0.014, 0.022), vec3(0.025, 0.07, 0.13), deep);
-  oceanDeep = mix(oceanDeep, vec3(0.004, 0.022, 0.09), smoothstep(0.08, 0.3, uProgress));
-  vec3 ocean = mix(oceanDeep, vec3(0.04, 0.36, 0.5), coast * (0.35 + 0.4 * uProgress));
-  ocean = mix(ocean, vec3(0.03, 0.3, 0.46), uProgress * 0.35 * deep);
+  // Deep ocean, continental shelves and subtle turquoise shallows.
+  float basin = smoothstep(0.36, 0.66, detail);
+  vec3 ocean = mix(vec3(0.004, 0.025, 0.075), vec3(0.012, 0.105, 0.205), basin);
+  ocean = mix(ocean, vec3(0.018, 0.19, 0.29), shelf * 0.62);
+  ocean = mix(ocean, vec3(0.055, 0.31, 0.39), coast * 0.34);
 
-  // خشکی: از سنگ بی‌جان تا جنگل‌های سبز و کوه‌های برفی
-  float palette = fract(uSeed.x * 0.137 + uSeed.y * 0.071);
-  float alienTint = fract(uSeed.z * 0.113);
-  vec3 rockBase = mix(vec3(0.095, 0.068, 0.052), vec3(0.055, 0.075, 0.095), palette);
-  vec3 rockHigh = mix(vec3(0.34, 0.24, 0.16), vec3(0.22, 0.27, 0.34), palette);
-  vec3 barren = mix(rockBase, rockHigh, detail);
-  barren *= 0.84 + micro * 0.32;
-  barren += vec3(0.035, 0.028, 0.02) * (grain - 0.5);
-  vec3 mossLow = mix(vec3(0.045, 0.13, 0.1), vec3(0.13, 0.075, 0.2), alienTint);
-  vec3 mossHigh = mix(vec3(0.14, 0.34, 0.19), vec3(0.38, 0.2, 0.48), alienTint);
-  vec3 moss = mix(mossLow, mossHigh, detail);
-  moss *= 0.88 + micro * 0.24;
-  vec3 lushLow = mix(vec3(0.06, 0.28, 0.12), vec3(0.08, 0.22, 0.32), alienTint);
-  vec3 lushHigh = mix(vec3(0.27, 0.48, 0.2), vec3(0.28, 0.42, 0.62), alienTint);
-  vec3 lush = mix(lushLow, lushHigh, detail * 1.4);
-  lush *= 0.9 + micro * 0.2;
-  vec3 landCol = mix(barren, moss, smoothstep(0.28, 0.62, uProgress));
-  landCol = mix(landCol, lush, smoothstep(0.62, 0.96, uProgress));
-  float band = smoothstep(0.12, 0.3, abs(p.y)) * (1.0 - smoothstep(0.45, 0.62, abs(p.y)));
-  landCol = mix(landCol, vec3(0.5, 0.4, 0.26), band * 0.24 * uProgress);
+  // Climate zones: forests, temperate regions, deserts and high terrain.
+  float latitude = abs(p.y);
+  float tropics = 1.0 - smoothstep(0.12, 0.68, latitude);
+  float wetness = uDetail > 0.5 ? fbm3(p * 5.2 + vec3(12.4, 3.1, 8.7)) : noise(p * 5.2 + vec3(12.4, 3.1, 8.7));
+  float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
+  float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
-  float mountain = smoothstep(0.6, 0.72, h) * land;
-  landCol = mix(landCol, vec3(0.42, 0.38, 0.35), mountain * 0.55);
-  float snow = smoothstep(0.72, 0.84, h) * land * (0.35 + 0.65 * uProgress);
-  landCol = mix(landCol, vec3(0.86, 0.9, 0.94), snow * 0.55);
+  vec3 forestDeep = vec3(0.025, 0.16, 0.095);
+  vec3 forestLight = vec3(0.12, 0.32, 0.16);
+  vec3 temperate = mix(vec3(0.10, 0.25, 0.12), vec3(0.28, 0.39, 0.20), wetness);
+  vec3 desert = mix(vec3(0.42, 0.29, 0.16), vec3(0.68, 0.51, 0.29), detail);
+  vec3 landCol = mix(temperate, mix(forestDeep, forestLight, wetness), tropics * 0.78);
+  landCol = mix(landCol, desert, aridity * (0.42 + 0.35 * tropics));
+  landCol = mix(landCol, vec3(0.32, 0.31, 0.27), elevation * 0.72);
+  landCol *= 0.94 + micro * 0.13;
+
+  // Mountain ridges and polar snow.
+  float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
+  float mountain = smoothstep(0.62, 0.76, h + ridges * 0.035) * land;
+  landCol = mix(landCol, vec3(0.43, 0.42, 0.38), mountain * 0.58);
+  float polar = smoothstep(0.76, 0.91, latitude + (detail - 0.5) * 0.08);
+  float snow = max(polar, smoothstep(0.72, 0.82, h) * land * 0.72);
+  landCol = mix(landCol, vec3(0.82, 0.88, 0.92), snow * 0.92);
 
   vec3 col = mix(ocean, landCol, land);
-  float surfaceGrain = (grain - 0.5) * 0.07 + (micro - 0.5) * 0.055 + (microFine - 0.5) * 0.035 + (microUltra - 0.5) * 0.026 + (microPores - 0.5) * 0.014;
-  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.82);
+  float surfaceGrain = (grain - 0.5) * 0.025
+    + (micro - 0.5) * 0.026
+    + (microFine - 0.5) * 0.018
+    + (microUltra - 0.5) * 0.012
+    + (microPores - 0.5) * 0.006;
+  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
 
-  // کلاهک‌های یخی قطب‌ها
-  float ice = smoothstep(0.76, 0.87, abs(p.y) + (detail - 0.5) * 0.12) * (1.0 - 0.4 * uProgress);
-  col = mix(col, vec3(0.82, 0.9, 0.97), ice);
+  float ice = max(polar, snow * 0.9);
+  col = mix(col, vec3(0.84, 0.9, 0.96), ice * 0.9);
 
   // نور خورشید و مرز روشن/تاریک نرم
   vec3 N0 = normalize(vWorldNormal);
@@ -202,7 +214,7 @@ void main() {
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.05, 0.9, land) * (1.0 - ice * 0.6);
+  float bumpAmt = mix(0.025, 0.34, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -246,6 +258,7 @@ const CLOUD_FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
+uniform vec3 uSeed;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -254,10 +267,12 @@ ${NOISE_GLSL}
 
 void main() {
   vec3 p = normalize(vObj);
-  vec3 cp = p * 3.1 + vec3(uTime * 0.008, 0.0, uTime * 0.003);
+  vec3 seedOffset = uSeed * 0.37;
+  vec3 cp = p * 3.1 + seedOffset + vec3(uTime * 0.008, 0.0, uTime * 0.003);
   float cl = fbm3(cp);
-  float cover = mix(0.32, 0.86, uProgress);
-  float mask = smoothstep(0.53, 0.71, cl) * cover;
+  float wisps = fbm2(p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1));
+  float cover = mix(0.48, 0.58, uProgress);
+  float mask = smoothstep(0.515, 0.69, cl + (wisps - 0.5) * 0.12) * cover;
 
   vec3 N = normalize(vWorldNormal);
   vec3 V = normalize(cameraPosition - vWorldPos);
@@ -291,8 +306,7 @@ void main() {
   float ndv = abs(dot(N, V));
   float fade = smoothstep(0.0, 0.3, ndv) * (1.0 - smoothstep(0.62, 1.0, ndv));
   float sunSide = smoothstep(-0.45, 0.55, dot(N, L));
-  vec3 col = mix(vec3(0.2, 0.48, 1.0), vec3(0.32, 0.86, 0.96), uProgress);
-  col = mix(col, vec3(0.62, 0.55, 1.0), smoothstep(0.72, 1.0, uProgress) * 0.5);
+  vec3 col = mix(vec3(0.12, 0.34, 0.82), vec3(0.34, 0.68, 1.0), uProgress * 0.22);
   float breath = 0.9 + 0.1 * sin(uTime * 0.7);
   float intensity = fade * (0.25 + 0.75 * sunSide) * (0.45 + 0.75 * uProgress) * breath * 0.85;
   gl_FragColor = vec4(col * intensity, 1.0);
@@ -485,15 +499,18 @@ export default function Planet({
     const host = hostRef.current;
     if (!host) return;
 
-    const lowPower = quality === 'low';
+    const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
+    const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
+    const autoLowPower = mobileDevice || (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
+    const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !lowPower,
+        antialias: !lowPower && !mobileDevice,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: lowPower ? 'low-power' : 'high-performance',
       });
     } catch {
       setFailed(true);
@@ -508,7 +525,7 @@ export default function Planet({
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.className = 'planet-canvas';
-    canvas.style.touchAction = 'pan-y';
+    canvas.style.touchAction = variant === 'explorer' ? 'none' : 'pan-y';
     canvas.style.pointerEvents = variant === 'home' ? 'none' : 'auto';
     host.appendChild(canvas);
 
@@ -525,7 +542,8 @@ export default function Planet({
       host.appendChild(rotateHitArea);
     }
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2));
+    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 1.5 : 1.25;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 140);
@@ -575,7 +593,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 420 : 320) : variant === 'explorer' ? 1100 : 750;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 240 : 180) : variant === 'explorer' ? 620 : 420;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -618,7 +636,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = 280;
+    const DUST_COUNT = lowPower ? 48 : 120;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -705,13 +723,13 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 384 : 320;
-    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 256 : 240;
+    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 640 : 512;
+    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 480 : 384;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: quality === 'low' ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower || quality !== 'high' ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -721,7 +739,7 @@ export default function Planet({
     // لایهٔ ابر جدا و متحرک
     const cloudGeo = new THREE.SphereGeometry(1.014, segW, segH);
     const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun },
+      uniforms: { uTime, uProgress, uSun, uSeed },
       vertexShader: PLANET_VERTEX,
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
@@ -853,35 +871,145 @@ export default function Planet({
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
     if (builds.length > 0) {
+      // Compact procedural PBR maps: high visual detail without shipping large image assets.
+      const makeBuildTexture = (kind: string, base: string, accent: string) => {
+        const canvas = document.createElement('canvas');
+        // 4x texture resolution keeps tiny placed structures crisp on high-DPI screens.
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.scale(4, 4);
+          ctx.fillStyle = base;
+          ctx.fillRect(0, 0, 128, 128);
+          if (kind === 'bark' || kind === 'wood') {
+            for (let i = 0; i < 34; i++) {
+              const x = (i * 37) % 128;
+              ctx.strokeStyle = i % 4 === 0 ? accent : 'rgba(20,12,7,0.28)';
+              ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.bezierCurveTo(x - 7, 34, x + 8, 82, x - 3, 128);
+              ctx.stroke();
+            }
+            for (let i = 0; i < 18; i++) {
+              const x = (i * 53) % 128, y = (i * 29) % 128;
+              ctx.strokeStyle = 'rgba(15,9,5,0.34)';
+              ctx.beginPath(); ctx.ellipse(x, y, 2 + i % 4, 7 + i % 8, 0.12, 0, Math.PI * 2); ctx.stroke();
+            }
+          } else if (kind === 'panel') {
+            ctx.fillStyle = accent;
+            ctx.fillRect(4, 4, 120, 120);
+            ctx.fillStyle = base;
+            for (let y = 8; y < 124; y += 19) for (let x = 8; x < 124; x += 29) {
+              ctx.fillRect(x, y, 25, 15);
+              ctx.strokeStyle = 'rgba(180,220,255,0.5)'; ctx.lineWidth = 1;
+              ctx.strokeRect(x + 1, y + 1, 23, 13);
+            }
+            ctx.strokeStyle = 'rgba(220,240,255,0.7)'; ctx.lineWidth = 2;
+            ctx.strokeRect(3, 3, 122, 122);
+          } else if (kind === 'roof') {
+            for (let y = 0; y < 128; y += 18) {
+              const offset = (Math.floor(y / 18) % 2) * 10;
+              for (let x = -10 + offset; x < 138; x += 22) {
+                ctx.fillStyle = (Math.floor(x / 22) + Math.floor(y / 18)) % 2 ? base : accent;
+                ctx.fillRect(x + 1, y + 1, 20, 15);
+                ctx.strokeStyle = 'rgba(20,15,12,0.35)'; ctx.strokeRect(x + 1, y + 1, 20, 15);
+              }
+            }
+          } else if (kind === 'leaf') {
+            for (let i = 0; i < 85; i++) {
+              const x = (i * 47) % 128, y = (i * 71) % 128;
+              ctx.fillStyle = i % 3 === 0 ? accent : 'rgba(12,55,25,0.35)';
+              ctx.beginPath(); ctx.ellipse(x, y, 2 + i % 4, 5 + i % 5, (i % 7) * 0.4, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = 'rgba(220,245,170,0.35)'; ctx.lineWidth = 0.7;
+              ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
+            }
+          } else if (kind === 'glass') {
+            const gradient = ctx.createLinearGradient(0, 0, 128, 128);
+            gradient.addColorStop(0, accent); gradient.addColorStop(0.45, base); gradient.addColorStop(1, 'rgba(210,240,255,0.35)');
+            ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = 'rgba(230,250,255,0.45)'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(75, 128); ctx.stroke();
+          } else {
+            for (let i = 0; i < 260; i++) {
+              const x = (i * 73) % 128, y = (i * 41) % 128;
+              const r = 0.5 + (i % 4) * 0.55;
+              ctx.fillStyle = i % 3 === 0 ? accent : 'rgba(15,18,22,0.18)';
+              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (kind === 'stone') {
+              for (let i = 0; i < 10; i++) {
+                const x = (i * 31) % 128, y = (i * 57) % 128;
+                ctx.strokeStyle = 'rgba(20,18,16,0.32)'; ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8 + i % 9, y + 4 + i % 7); ctx.stroke();
+              }
+            }
+          }
+        }
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(2, 2);
+        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        texture.needsUpdate = true;
+        return texture;
+      };
+      const buildTextures = {
+        bark: makeBuildTexture('bark', '#513824', '#9a7048'),
+        wood: makeBuildTexture('wood', '#795238', '#bd8a55'),
+        stone: makeBuildTexture('stone', '#64758c', '#a2a9ad'),
+        concrete: makeBuildTexture('concrete', '#7d8992', '#b5b9b8'),
+        roof: makeBuildTexture('roof', '#354b68', '#66809a'),
+        warmRoof: makeBuildTexture('roof', '#965c42', '#c18a65'),
+        leaf: makeBuildTexture('leaf', '#28683d', '#8bcf78'),
+        glass: makeBuildTexture('glass', '#397eaa', '#b9e7f5'),
+        panel: makeBuildTexture('panel', '#17436f', '#397cb0'),
+        metal: makeBuildTexture('metal', '#65798a', '#aab9c2'),
+      };
+      buildDisposables.push(...Object.values(buildTextures));
       const buildMaterials: Record<string, THREE.Material> = {
-        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1 }),
-        leaf: new THREE.MeshStandardMaterial({ color: 0x48a96a, roughness: 0.88 }),
-        leafLight: new THREE.MeshStandardMaterial({ color: 0x8bcf78, roughness: 0.9 }),
+        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1, map: buildTextures.leaf }),
+        concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
+        bark: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00045 }),
+        grass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98, map: buildTextures.leaf }),
+        roofWarm: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: buildTextures.warmRoof, bumpMap: buildTextures.warmRoof, bumpScale: 0.00012 }),
+        metal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.68, map: buildTextures.metal }),
+        mud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0003 }),
+        reed: new THREE.MeshStandardMaterial({ color: 0x71894a, roughness: 0.92 }),
+        reedLight: new THREE.MeshStandardMaterial({ color: 0xa5ad5c, roughness: 0.9 }),
+        fruit: new THREE.MeshStandardMaterial({ color: 0xc94e35, roughness: 0.42 }),
+        fruitGold: new THREE.MeshStandardMaterial({ color: 0xe7a83d, roughness: 0.42 }),
+        lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
+        leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00008 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf }),
         water: new THREE.MeshStandardMaterial({ color: 0x267fa0, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.86 }),
-        wood: new THREE.MeshStandardMaterial({ color: 0x795238, roughness: 0.92 }),
-        stone: new THREE.MeshStandardMaterial({ color: 0x64758c, roughness: 0.82 }),
-        building: new THREE.MeshStandardMaterial({ color: 0x8795a8, roughness: 0.72, metalness: 0.16 }),
-        roof: new THREE.MeshStandardMaterial({ color: 0x354b68, roughness: 0.76, metalness: 0.2 }),
-        glass: new THREE.MeshStandardMaterial({ color: 0x5ca9d5, roughness: 0.24, metalness: 0.35, emissive: 0x17405c, emissiveIntensity: 0.55 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.0003 }),
+        stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.00025 }),
+        building: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.0001 }),
+        roof: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.08, map: buildTextures.roof, bumpMap: buildTextures.roof, bumpScale: 0.0001 }),
+        glass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.22, map: buildTextures.glass, emissive: 0x102f48, emissiveIntensity: 0.35 }),
         light: new THREE.MeshStandardMaterial({ color: 0xffd78b, emissive: 0xffb94d, emissiveIntensity: 2.2, roughness: 0.35 }),
         science: new THREE.MeshStandardMaterial({ color: 0x7bb9e7, roughness: 0.36, metalness: 0.28, emissive: 0x174a77, emissiveIntensity: 0.45 }),
         white: new THREE.MeshStandardMaterial({ color: 0xd7e3ef, roughness: 0.48, metalness: 0.22 }),
         purple: new THREE.MeshStandardMaterial({ color: 0x8b77c7, roughness: 0.45, metalness: 0.35, emissive: 0x35205f, emissiveIntensity: 0.6 }),
-        panel: new THREE.MeshStandardMaterial({ color: 0x245b91, roughness: 0.32, metalness: 0.72, emissive: 0x0d3156, emissiveIntensity: 0.6 }),
+        panel: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.62, map: buildTextures.panel, emissive: 0x071d32, emissiveIntensity: 0.32 }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
-        patch: new THREE.CircleGeometry(1, 28),
-        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 6),
-        tree: new THREE.IcosahedronGeometry(0.012, 1),
-        shrub: new THREE.IcosahedronGeometry(0.007, 0),
+        sphere: new THREE.SphereGeometry(0.5, 24, 16),
+        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 10),
+        branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, 8),
+        tree: new THREE.IcosahedronGeometry(0.012, 2),
+        shrub: new THREE.IcosahedronGeometry(0.007, 1),
         box: new THREE.BoxGeometry(1, 1, 1),
-        dome: new THREE.SphereGeometry(0.012, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2),
-        dish: new THREE.SphereGeometry(0.011, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 5),
-        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 5, 10),
-        cone: new THREE.ConeGeometry(0.009, 0.012, 6),
-        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 6),
+        dome: new THREE.SphereGeometry(0.012, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        dish: new THREE.SphereGeometry(0.011, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 9),
+        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 8, 20),
+        cone: new THREE.ConeGeometry(0.009, 0.012, 12),
+        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 12),
       };
       buildDisposables.push(...Object.values(buildGeometries));
       const up = new THREE.Vector3(0, 1, 0);
@@ -898,105 +1026,306 @@ export default function Planet({
         for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
         return h >>> 0;
       };
+      const addTree = (parent: THREE.Group, x: number, z: number, size: number, fruit = false, variant = 0) => {
+        addMesh(parent, buildGeometries.trunk, buildMaterials.bark, x, 0.013 * size, z, 1.15 * size, size, 1.15 * size);
+        // Exposed root flares and branching limbs break up the simple pole silhouette.
+        for (let root = 0; root < (lowPower ? 2 : 4); root++) {
+          const a = root * Math.PI / 2 + variant * 0.41;
+          addMesh(parent, buildGeometries.branch, buildMaterials.bark,
+            x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
+            1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
+        }
+        for (let limb = 0; limb < (lowPower ? 2 : 4); limb++) {
+          const a = limb * Math.PI / 2 + variant * 0.7;
+          const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
+            x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
+            1.05 * size, 0.9 * size, 1.05 * size, Math.sin(a) * 0.72, 0, -Math.cos(a) * 0.72);
+          branch.rotation.order = 'XYZ';
+        }
+        const crownY = 0.035 * size;
+        // Multiple overlapping leaf masses create an irregular, natural canopy.
+        const canopy = [
+          [0, 0, 0, 0.0105, 0.012, 0.0105],
+          [-0.008, -0.002, 0.003, 0.008, 0.009, 0.008],
+          [0.008, -0.001, -0.004, 0.0085, 0.010, 0.0085],
+          [-0.003, 0.006, -0.007, 0.0075, 0.0085, 0.0075],
+          [0.004, 0.007, 0.007, 0.008, 0.009, 0.008],
+          [-0.010, 0.004, -0.004, 0.0065, 0.007, 0.0065],
+          [0.010, 0.003, 0.004, 0.0065, 0.0075, 0.0065],
+        ];
+        canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
+          if (lowPower && leafIndex > 3) return;
+          addMesh(parent, buildGeometries.sphere,
+            (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
+            x + ox * size, crownY + oy * size, z + oz * size,
+            sx * size, sy * size, sz * size);
+        });
+        if (fruit) {
+          for (let f = 0; f < (lowPower ? 2 : 4); f++) {
+            const a = f * Math.PI / 2 + variant * 0.31;
+            addMesh(parent, buildGeometries.sphere, f % 2 ? buildMaterials.fruitGold : buildMaterials.fruit,
+              x + Math.cos(a) * 0.009 * size, crownY + (f % 2) * 0.003 * size,
+              z + Math.sin(a) * 0.009 * size, 0.0022 * size, 0.0025 * size, 0.0022 * size);
+          }
+        }
+      };
+      const addWindow = (parent: THREE.Group, x: number, y: number, z: number, w = 0.0028, h = 0.004) =>
+        addMesh(parent, buildGeometries.box, buildMaterials.glass, x, y, z, w, h, 0.0008);
+      const addSolarArray = (parent: THREE.Group, x: number, z: number, scale = 1, angle = 0) => {
+        for (let row = 0; row < 2; row++) {
+          addMesh(parent, buildGeometries.mast, buildMaterials.metal, x + (row - 0.5) * 0.012 * scale, 0.006 * scale, z,
+            0.48 * scale, 0.5 * scale, 0.48 * scale);
+        }
+        const panel = addMesh(parent, buildGeometries.box, buildMaterials.panel, x, 0.011 * scale, z,
+          0.025 * scale, 0.002 * scale, 0.018 * scale, -0.22, angle, 0.08);
+        panel.castShadow = false;
+        for (let stripe = -1; stripe <= 1; stripe++) {
+          addMesh(parent, buildGeometries.box, buildMaterials.metal,
+            x + stripe * 0.007 * scale, 0.012 * scale, z,
+            0.00055 * scale, 0.0022 * scale, 0.018 * scale, -0.22, angle, 0.08);
+        }
+      };
+      const addHouse = (parent: THREE.Group, x: number, z: number, variant = 0) => {
+        const w = 0.014 + (variant % 2) * 0.003;
+        const h = 0.014 + (variant % 3) * 0.002;
+        addMesh(parent, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.003, z, w, h, 0.013);
+        // Two sloped roof planes form a recognizable pitched roof rather than a cone.
+        addMesh(parent, buildGeometries.box, variant % 2 ? buildMaterials.roof : buildMaterials.roofWarm,
+          x - w * 0.24, h + 0.005, z, w * 0.58, 0.0025, 0.017, 0, 0, -0.48);
+        addMesh(parent, buildGeometries.box, variant % 2 ? buildMaterials.roof : buildMaterials.roofWarm,
+          x + w * 0.24, h + 0.005, z, w * 0.58, 0.0025, 0.017, 0, 0, 0.48);
+        addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.007, z + 0.0068, 0.003, 0.008, 0.0009);
+        addWindow(parent, x - 0.0045, h * 0.62, z + 0.0069);
+        addWindow(parent, x + 0.0045, h * 0.62, z + 0.0069);
+        addWindow(parent, x - w * 0.51, h * 0.58, z - 0.002, 0.0008, 0.0035);
+        if (variant % 2 === 0) {
+          addMesh(parent, buildGeometries.cylinder, buildMaterials.roofWarm, x + w * 0.28, h + 0.009, z - 0.004, 0.48, 0.62, 0.48);
+          addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.005, z - 0.007, 0.002, 0.005, 0.001);
+        }
+      };
+
       for (const region of builds) {
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
-        const color = region.category === 'plants' ? 0x4cae70 : region.category === 'infrastructure' ? 0xe7ad62 : region.category === 'science' ? 0x6abcf0 : 0xb69af0;
-        const patchMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
-        buildDisposables.push(patchMaterial);
-        const patch = addMesh(cluster, buildGeometries.patch, patchMaterial, 0, 0.0012, 0, region.radius, region.radius, 1, -Math.PI / 2);
-        patch.renderOrder = 2;
-        const count = Math.min(24, Math.max(1, region.units));
+        const count = Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
-        for (let i = 0; i < count; i++) {
-          const n = i + 1;
-          const angle = n * 2.399963229728653 + ((seedValue % 1000) / 1000) * Math.PI * 2;
-          const radial = region.radius * 0.76 * Math.sqrt(n / (count + 1));
-          const x = Math.cos(angle) * radial;
-          const z = Math.sin(angle) * radial;
-          if (region.category === 'plants') {
-            if (region.itemId === 'wetland' && i === 0) {
-              addMesh(cluster, buildGeometries.patch, buildMaterials.water, x, 0.003, z, region.radius * 0.48, region.radius * 0.34, 1, -Math.PI / 2);
-            }
-            const trunk = addMesh(cluster, buildGeometries.trunk, buildMaterials.wood, x, 0.014, z);
-            trunk.rotation.z = Math.sin(angle) * 0.12;
-            const canopyMaterial = i % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf;
-            addMesh(cluster, region.itemId === 'wetland' ? buildGeometries.shrub : buildGeometries.tree, canopyMaterial, x, 0.031, z, 1 + (i % 3) * 0.12, 1 + (i % 2) * 0.12, 1 + (i % 3) * 0.12);
-            if (region.itemId === 'orchard') {
-              addMesh(cluster, buildGeometries.tree, buildMaterials.light, x + 0.004, 0.03, z + 0.004, 0.22, 0.22, 0.22);
-            }
-          } else if (region.category === 'infrastructure') {
-            if (region.itemId === 'solar-grid') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x, 0.012, z, 0.022, 0.002, 0.013, -0.18, 0, 0.08);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.006, z - 0.009, 0.002, 0.008, 0.002);
-            } else {
-              const h = region.itemId === 'city-district' ? 0.028 + (i % 4) * 0.009 : 0.016 + (i % 3) * 0.004;
-              addMesh(cluster, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.004, z, 0.014 + (i % 2) * 0.004, h, 0.013 + (i % 3) * 0.002);
-              addMesh(cluster, buildGeometries.box, buildMaterials.roof, x, h + 0.006, z, 0.016 + (i % 2) * 0.004, 0.004, 0.015);
-              addMesh(cluster, buildGeometries.box, buildMaterials.light, x + 0.007, h * 0.55, z + 0.0068, 0.0022, 0.004, 0.001);
-            }
-          } else if (region.category === 'science') {
-            addMesh(cluster, buildGeometries.box, buildMaterials.science, x, 0.009, z, 0.022, 0.012, 0.018);
-            if (region.itemId === 'observatory') {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 1.15, 0.9, 0.95);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x + 0.012, 0.026, z - 0.009, 1, 1, 1, 0, 0, 0.22);
-              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.012, 0.031, z - 0.009, 1, 0.7, 1, Math.PI / 2, 0, 0.4);
-            } else if (region.itemId === 'research-campus') {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.92, 0.85, 0.92);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x - 0.018, 0.008, z + 0.004, 0.012, 0.012, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x + 0.018, 0.008, z - 0.004, 0.012, 0.012, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x, 0.005, z + 0.018, 0.04, 0.002, 0.003);
-            } else {
-              addMesh(cluster, buildGeometries.dome, buildMaterials.white, x, 0.016, z, 0.8, 0.8, 0.9);
-              addMesh(cluster, buildGeometries.box, buildMaterials.glass, x + 0.013, 0.012, z, 0.004, 0.006, 0.012);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.purple, x - 0.012, 0.025, z - 0.009);
-            }
-          } else {
-            if (region.itemId === 'orbital-relay') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.009, z, 0.014, 0.008, 0.014);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.white, x, 0.027, z);
-              addMesh(cluster, buildGeometries.dish, buildMaterials.white, x + 0.006, 0.035, z, 1.2, 0.8, 1.2, 0.45, 0, 0);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.018, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.018, 0.014, z, 0.018, 0.002, 0.012);
-            } else if (region.itemId === 'rover-base') {
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.022, 0.009, 0.026);
-              addMesh(cluster, buildGeometries.box, buildMaterials.purple, x, 0.019, z, 0.013, 0.005, 0.014);
-              for (const side of [-1, 1]) {
-                for (const front of [-1, 1]) {
-                  addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.012, 0.008, z + front * 0.009, 1, 1, 1, 0, Math.PI / 2, 0);
-                }
-              }
-              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.008, 0.031, z - 0.008);
-            } else {
-              addMesh(cluster, buildGeometries.box, buildMaterials.white, x, 0.012, z, 0.024, 0.012, 0.022);
-              addMesh(cluster, buildGeometries.dome, buildMaterials.purple, x, 0.019, z, 0.82, 0.7, 0.82);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.02, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.box, buildMaterials.panel, x + 0.02, 0.014, z, 0.018, 0.002, 0.012);
-              addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.01, 0.033, z - 0.01);
+        const seedAngle = ((seedValue % 1000) / 1000) * Math.PI * 2;
+        const scatter = (i: number, total = count) => {
+          const a = i * 2.399963229728653 + seedAngle;
+          const r = region.radius * 0.7 * Math.sqrt((i + 0.7) / (total + 0.5));
+          return { x: Math.cos(a) * r, z: Math.sin(a) * r };
+        };
+
+        if (region.itemId === 'wetland') {
+          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 24 : 48);
+          const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
+          for (let v = 1; v < waterPositions.count; v++) {
+            const px = waterPositions.getX(v), py = waterPositions.getY(v);
+            const a = Math.atan2(py, px);
+            const wobble = 1 + 0.075 * Math.sin(a * 3 + seedValue % 17) + 0.035 * Math.cos(a * 7 + seedValue % 11);
+            waterPositions.setXY(v, px * wobble, py * wobble);
+          }
+          waterGeo.computeVertexNormals();
+          buildDisposables.push(waterGeo);
+          const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0035, 0,
+            region.radius * 0.62, region.radius * 0.43, 1, -Math.PI / 2);
+          pond.renderOrder = 1;
+          for (let bank = 0; bank < (lowPower ? 8 : 15); bank++) {
+            const a = bank * 2.399963229728653 + seedAngle;
+            const r = region.radius * (0.56 + 0.05 * Math.sin(bank * 1.7));
+            const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.7;
+            addMesh(cluster, buildGeometries.shrub, buildMaterials.mud, x, 0.0028, z, 1.1, 0.42, 0.8);
+            if (bank % 2 === 0) addMesh(cluster, buildGeometries.shrub, buildMaterials.stone, x * 1.08, 0.004, z * 1.08, 0.5, 0.42, 0.55);
+          }
+          const reeds = Math.min(lowPower ? 8 : 24, Math.max(lowPower ? 4 : 10, count + 5));
+          for (let i = 0; i < reeds; i++) {
+            const a = i * 2.399963229728653 + seedAngle;
+            const r = region.radius * (0.48 + (i % 4) * 0.045);
+            const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.72;
+            for (let stalk = 0; stalk < 2; stalk++) {
+              const lean = a + stalk * 1.2;
+              const h = 0.018 + ((i + stalk) % 4) * 0.003;
+              const stem = addMesh(cluster, buildGeometries.branch, buildMaterials.reed,
+                x + stalk * 0.002, h * 0.5 + 0.003, z, 0.75, h / 0.014, 0.75, 0, 0, Math.cos(lean) * 0.2);
+              stem.rotation.x = Math.sin(lean) * 0.16;
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.reedLight,
+                x + stalk * 0.002, h + 0.004, z, 0.0018, 0.0045, 0.0018);
             }
           }
+          for (let i = 0; i < (lowPower ? 3 : 5); i++) {
+            const a = i * 2.4 + seedAngle;
+            addMesh(cluster, buildGeometries.sphere, buildMaterials.lily,
+              Math.cos(a) * region.radius * 0.24, 0.005, Math.sin(a) * region.radius * 0.16,
+              0.006, 0.0012, 0.0045);
+          }
+        } else if (region.itemId === 'grove') {
+          for (let i = 0; i < count; i++) {
+            const { x, z } = scatter(i);
+            addTree(cluster, x, z, 0.82 + (i % 5) * 0.11, false, i);
+            for (let tuft = 0; tuft < 2; tuft++) {
+              const a = i * 1.7 + tuft * Math.PI;
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+                x + Math.cos(a) * 0.012, 0.0035, z + Math.sin(a) * 0.012, 0.75, 0.45, 0.9);
+            }
+            if (i % 3 === 0) addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
+              x + 0.012, 0.003, z - 0.008, 0.55, 0.42, 0.7);
+          }
+        } else if (region.itemId === 'orchard') {
+          const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
+          const rows = Math.ceil(count / columns);
+          const spacing = region.radius * 0.48;
+          for (let i = 0; i < count; i++) {
+            const row = Math.floor(i / columns), column = i % columns;
+            const x = (column - (columns - 1) / 2) * spacing;
+            const z = (row - (rows - 1) / 2) * spacing;
+            addTree(cluster, x, z, 0.9 + (i % 3) * 0.08, true, i);
+          }
+          // Low orchard boundary posts make the cultivated rows legible without a platform.
+          for (let side = -1; side <= 1; side += 2) {
+            for (let i = 0; i < rows; i++) {
+              const z = (i - (rows - 1) / 2) * spacing;
+              addMesh(cluster, buildGeometries.branch, buildMaterials.wood, side * spacing * columns * 0.52, 0.0045, z, 0.45, 0.45, 0.45);
+            }
+          }
+        } else if (region.itemId === 'settlement') {
+          const houses = Math.min(lowPower ? 6 : 12, Math.max(lowPower ? 2 : 3, count));
+          for (let i = 0; i < houses; i++) {
+            const { x, z } = scatter(i, houses);
+            addHouse(cluster, x, z, i);
+            if (i % 3 === 0) {
+              addMesh(cluster, buildGeometries.cylinder, buildMaterials.metal, x + 0.012, 0.007, z - 0.006, 1, 0.8, 1);
+            }
+          }
+          // Curving footpaths connect the houses.
+          for (let i = 0; i < 7; i++) {
+            const a = seedAngle + i * 0.42;
+            addMesh(cluster, buildGeometries.box, buildMaterials.concrete,
+              Math.cos(a) * region.radius * 0.18, 0.0022, Math.sin(a) * region.radius * 0.18,
+              region.radius * 0.34, 0.0012, 0.004, 0, a, 0);
+          }
+          addTree(cluster, -region.radius * 0.36, region.radius * 0.25, 0.55, false, 2);
+          addTree(cluster, region.radius * 0.34, -region.radius * 0.2, 0.52, false, 3);
+        } else if (region.itemId === 'solar-grid') {
+          const arrays = Math.min(lowPower ? 6 : 12, Math.max(lowPower ? 3 : 4, count));
+          for (let i = 0; i < arrays; i++) {
+            const { x, z } = scatter(i, arrays);
+            addSolarArray(cluster, x, z, 0.8 + (i % 3) * 0.1, i * 0.08);
+          }
+          addMesh(cluster, buildGeometries.box, buildMaterials.concrete, 0, 0.005, 0, 0.025, 0.01, 0.02);
+          addMesh(cluster, buildGeometries.box, buildMaterials.metal, 0, 0.012, 0, 0.018, 0.006, 0.014);
+          addMesh(cluster, buildGeometries.box, buildMaterials.light, 0.004, 0.016, 0, 0.002, 0.002, 0.002);
+        } else if (region.itemId === 'city-district') {
+          const buildings = Math.min(lowPower ? 8 : 18, Math.max(lowPower ? 3 : 5, count));
+          for (let i = 0; i < buildings; i++) {
+            const { x, z } = scatter(i, buildings);
+            const floors = 3 + (i * 3) % 7;
+            const h = 0.018 + floors * 0.004;
+            const w = 0.009 + (i % 3) * 0.002;
+            addMesh(cluster, buildGeometries.box, buildMaterials.building, x, h / 2 + 0.003, z, w, h, w * 0.9);
+            addMesh(cluster, buildGeometries.box, i % 3 === 0 ? buildMaterials.roofWarm : buildMaterials.roof,
+              x, h + 0.004, z, w * 1.08, 0.002, w);
+            for (let floor = 0; floor < floors; floor++) {
+              addWindow(cluster, x - w * 0.27, 0.006 + floor * 0.004, z + w * 0.47, 0.0018, 0.0022);
+              addWindow(cluster, x + w * 0.27, 0.006 + floor * 0.004, z + w * 0.47, 0.0018, 0.0022);
+            }
+            if (i % 4 === 0) addMesh(cluster, buildGeometries.mast, buildMaterials.light, x, h + 0.01, z);
+          }
+          for (let i = 0; i < 5; i++) {
+            const a = seedAngle + i * 0.52;
+            addMesh(cluster, buildGeometries.box, buildMaterials.concrete,
+              Math.cos(a) * region.radius * 0.18, 0.0025, Math.sin(a) * region.radius * 0.18,
+              region.radius * 0.5, 0.0014, 0.005, 0, a, 0);
+          }
+        } else if (region.itemId === 'laboratory') {
+          addMesh(cluster, buildGeometries.box, buildMaterials.concrete, 0, 0.006, 0, 0.052, 0.012, 0.038);
+          addMesh(cluster, buildGeometries.box, buildMaterials.science, 0, 0.018, 0, 0.036, 0.018, 0.028);
+          addMesh(cluster, buildGeometries.dome, buildMaterials.white, -0.008, 0.028, 0, 0.85, 0.65, 0.85);
+          addMesh(cluster, buildGeometries.box, buildMaterials.glass, 0.013, 0.02, 0.014, 0.003, 0.012, 0.018);
+          for (let i = 0; i < 4; i++) {
+            const x = -0.021 + i * 0.014;
+            addMesh(cluster, buildGeometries.cylinder, buildMaterials.metal, x, 0.012, -0.023, 0.8, 1.2, 0.8);
+            addMesh(cluster, buildGeometries.sphere, buildMaterials.light, x, 0.02, -0.023, 0.002, 0.002, 0.002);
+          }
+          for (let i = 0; i < Math.min(6, count); i++) {
+            const p = scatter(i);
+            addMesh(cluster, buildGeometries.box, buildMaterials.white, p.x, 0.009, p.z, 0.012, 0.01, 0.01);
+            addWindow(cluster, p.x, 0.012, p.z + 0.005);
+          }
+        } else if (region.itemId === 'observatory') {
+          addMesh(cluster, buildGeometries.cylinder, buildMaterials.concrete, 0, 0.009, 0, 0.034, 0.012, 0.034);
+          addMesh(cluster, buildGeometries.dome, buildMaterials.white, 0, 0.016, 0, 1.5, 1.15, 1.5);
+          addMesh(cluster, buildGeometries.box, buildMaterials.roof, 0, 0.028, 0, 0.009, 0.0015, 0.022);
+          const telescope = addMesh(cluster, buildGeometries.cylinder, buildMaterials.metal, 0.008, 0.03, -0.002, 1, 1.8, 1, 0, 0, -0.68);
+          telescope.rotation.x = 0.42;
+          addMesh(cluster, buildGeometries.dish, buildMaterials.white, 0.014, 0.034, -0.007, 0.8, 0.65, 0.8, 0.8, 0, 0.4);
+          addMesh(cluster, buildGeometries.box, buildMaterials.glass, -0.018, 0.006, 0, 0.008, 0.009, 0.012);
+        } else if (region.itemId === 'research-campus') {
+          for (let i = 0; i < Math.min(7, Math.max(4, count)); i++) {
+            const { x, z } = scatter(i, 7);
+            const h = 0.014 + (i % 3) * 0.004;
+            addMesh(cluster, buildGeometries.box, buildMaterials.white, x, h / 2 + 0.004, z, 0.016, h, 0.014);
+            addMesh(cluster, buildGeometries.box, buildMaterials.roof, x, h + 0.003, z, 0.018, 0.002, 0.016);
+            addWindow(cluster, x, h * 0.55, z + 0.0075, 0.009, 0.006);
+            if (i % 2 === 0) addMesh(cluster, buildGeometries.dome, buildMaterials.science, x, h + 0.008, z, 0.55, 0.5, 0.55);
+          }
+          addMesh(cluster, buildGeometries.box, buildMaterials.glass, 0, 0.008, 0, 0.046, 0.005, 0.006);
+          addMesh(cluster, buildGeometries.mast, buildMaterials.purple, 0.023, 0.024, -0.018);
+          addSolarArray(cluster, -0.026, 0.018, 0.6);
+        } else if (region.itemId === 'outpost') {
+          addMesh(cluster, buildGeometries.cylinder, buildMaterials.concrete, 0, 0.006, 0, 0.05, 0.008, 0.04);
+          addMesh(cluster, buildGeometries.cylinder, buildMaterials.white, 0, 0.015, 0, 0.022, 0.018, 0.022, 0, 0, Math.PI / 2);
+          addMesh(cluster, buildGeometries.dome, buildMaterials.white, 0, 0.026, 0, 1.15, 0.8, 1.15);
+          addMesh(cluster, buildGeometries.box, buildMaterials.glass, 0.019, 0.015, 0, 0.004, 0.012, 0.009);
+          addMesh(cluster, buildGeometries.cylinder, buildMaterials.metal, -0.025, 0.012, 0, 0.7, 1.2, 0.7);
+          addSolarArray(cluster, 0.03, 0.018, 0.8);
+          addMesh(cluster, buildGeometries.mast, buildMaterials.purple, -0.02, 0.035, -0.02);
+          addMesh(cluster, buildGeometries.dish, buildMaterials.white, -0.02, 0.044, -0.02, 0.8, 0.7, 0.8, 0.4, 0, 0);
+        } else if (region.itemId === 'rover-base') {
+          addMesh(cluster, buildGeometries.box, buildMaterials.concrete, 0, 0.007, 0, 0.054, 0.014, 0.04);
+          addMesh(cluster, buildGeometries.box, buildMaterials.white, 0, 0.019, -0.006, 0.03, 0.018, 0.026);
+          addMesh(cluster, buildGeometries.box, buildMaterials.roof, 0, 0.029, -0.006, 0.032, 0.003, 0.028);
+          addMesh(cluster, buildGeometries.box, buildMaterials.glass, 0, 0.018, 0.0075, 0.02, 0.012, 0.001);
+          for (let rover = 0; rover < Math.min(3, Math.max(1, Math.floor(count / 4))); rover++) {
+            const x = -0.022 + rover * 0.022, z = 0.025;
+            addMesh(cluster, buildGeometries.box, buildMaterials.metal, x, 0.011, z, 0.014, 0.006, 0.019);
+            for (const side of [-1, 1]) for (const front of [-1, 1]) {
+              addMesh(cluster, buildGeometries.wheel, buildMaterials.stone, x + side * 0.008, 0.008, z + front * 0.006, 0.72, 0.72, 0.72, 0, Math.PI / 2, 0);
+            }
+            addMesh(cluster, buildGeometries.mast, buildMaterials.light, x + 0.003, 0.022, z - 0.004);
+            addMesh(cluster, buildGeometries.box, buildMaterials.panel, x - 0.009, 0.014, z, 0.009, 0.0015, 0.008);
+          }
+        } else if (region.itemId === 'orbital-relay') {
+          addMesh(cluster, buildGeometries.box, buildMaterials.concrete, 0, 0.005, 0, 0.032, 0.01, 0.028);
+          addMesh(cluster, buildGeometries.mast, buildMaterials.metal, 0, 0.026, 0, 0.8, 1.65, 0.8);
+          addMesh(cluster, buildGeometries.dish, buildMaterials.white, 0.008, 0.039, 0, 1.4, 1.1, 1.4, 0.45, 0, 0.25);
+          addMesh(cluster, buildGeometries.mast, buildMaterials.light, 0.008, 0.047, 0, 0.35, 0.55, 0.35);
+          addSolarArray(cluster, -0.022, 0.002, 0.72, 0.15);
+          addSolarArray(cluster, 0.022, 0.002, 0.72, -0.15);
+          addMesh(cluster, buildGeometries.box, buildMaterials.panel, 0, 0.02, 0.018, 0.018, 0.002, 0.012, 0.2);
         }
-        // A larger unit count visibly widens the region without moving its manually chosen center.
-        cluster.scale.setScalar(1 + Math.min(0.7, (region.units - 1) * 0.025));
+        cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
       }
     }
 
     /* ---------- کنترل‌ها ---------- */
 
     let controls: OrbitControls | null = null;
+    let interactionActive = false;
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
+      controls.dampingFactor = lowPower ? 0.09 : 0.065;
       controls.enablePan = false;
-      controls.rotateSpeed = 0.75;
-      controls.zoomSpeed = 0.8;
+      controls.rotateSpeed = 1;
+      controls.zoomSpeed = 0.9;
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
       controls.target.set(0, 0, 0);
+      controls.addEventListener('start', () => { interactionActive = true; });
+      controls.addEventListener('end', () => { interactionActive = false; });
     }
 
     // انتخاب سازه با لمس/کلیک در حالت کاوش
@@ -1062,6 +1391,7 @@ export default function Planet({
       if (variant !== 'home' || !rotateHitArea) return;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       gestureAxis = 'pending';
+      interactionActive = true;
       if (pointers.size === 1) {
         dragging = true;
         lastX = ev.clientX;
@@ -1115,6 +1445,7 @@ export default function Planet({
       pointers.delete(ev.pointerId);
       if (pointers.size === 0) {
         dragging = false;
+        interactionActive = false;
         gestureAxis = 'pending';
       } else if (pointers.size === 1) {
         const rest = [...pointers.values()][0];
@@ -1150,7 +1481,7 @@ export default function Planet({
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -1193,7 +1524,9 @@ export default function Planet({
     const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
     const glowColor = new THREE.Color();
 
-    const frameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 30) : (lowPower ? 1000 / 30 : 1000 / 60);
+    // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
+    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 40) : (lowPower ? 1000 / 30 : 1000 / 45);
+    const activeFrameInterval = 1000 / 60;
     let inView = true;
     let lastFrameAt = 0;
 
@@ -1203,6 +1536,7 @@ export default function Planet({
         return;
       }
       raf = requestAnimationFrame(animate);
+      const frameInterval = interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -1223,10 +1557,12 @@ export default function Planet({
       if (variant === 'home') {
         // inertia + بازگشت نرم به چرخش خودکار وقتی دست نمی‌زنی
         if (!dragging && pointers.size === 0) {
-          yaw += velYaw;
-          pitch = clamp(pitch + velPitch, -1.32, 1.32);
-          velYaw *= 0.93;
-          velPitch *= 0.93;
+          const inertiaStep = dt * 60;
+          yaw += velYaw * inertiaStep;
+          pitch = clamp(pitch + velPitch * inertiaStep, -1.32, 1.32);
+          const inertiaDamping = Math.pow(0.93, inertiaStep);
+          velYaw *= inertiaDamping;
+          velPitch *= inertiaDamping;
           const idle = elapsed - lastInteraction > 1.6;
           autoBlend = clamp(autoBlend + (idle ? dt * 1.1 : -dt * 3), 0, 1);
         } else {

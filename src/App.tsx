@@ -12,6 +12,7 @@ import MemoryPage from './pages/Memory';
 import Inner from './pages/Inner';
 import Stories from './pages/Stories';
 import Reports from './pages/Reports';
+import Support from './pages/Support';
 import Astronomy from './pages/Astronomy';
 import Settings from './pages/Settings';
 import { MAIN_TABS, type Page } from './routes';
@@ -32,6 +33,7 @@ const TITLE_KEYS: Record<Page, TKey> = {
   inner: 'title.inner',
   stories: 'title.stories',
   reports: 'title.reports',
+  support: 'title.support',
   astronomy: 'title.astronomy',
   settings: 'title.settings',
 };
@@ -118,6 +120,7 @@ function Shell() {
         {page === 'memory' && <MemoryPage onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
         {page === 'reports' && <Reports onBack={back} />}
+        {page === 'support' && <Support onBack={back} />}
         {page === 'astronomy' && <Astronomy onBack={back} />}
         {page === 'settings' && <Settings onBack={back} go={go} />}
       </main>

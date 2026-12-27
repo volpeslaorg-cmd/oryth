@@ -24,6 +24,7 @@ const FA = {
   'title.reports': 'ORYTH | گزارش‌ها',
   'title.astronomy': 'ORYTH | آموزش نجوم',
   'title.settings': 'ORYTH | تنظیمات',
+  'title.support': 'ORYTH | پشتیبانی',
 
   'nav.aria': 'ناوبری اصلی',
   'nav.home': 'خانه',
@@ -707,6 +708,7 @@ const EN: Record<TKey, string> = {
   'title.reports': 'ORYTH | Reports',
   'title.astronomy': 'ORYTH | Astronomy',
   'title.settings': 'ORYTH | Settings',
+  'title.support': 'ORYTH | Support',
 
   'nav.aria': 'Main navigation',
   'nav.home': 'Home',

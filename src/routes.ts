@@ -10,6 +10,7 @@ export type Page =
   | 'inner'
   | 'stories'
   | 'reports'
+  | 'support'
   | 'astronomy'
   | 'settings';
 
