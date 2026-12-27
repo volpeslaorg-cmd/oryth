@@ -4,7 +4,7 @@
   "latestVersion": "2.1.2",
   "minimumSupportedVersion": "1.0.0",
   "releaseDate": "2026-12-27",
-  "store": "myket",
+  "store": "github",
   "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk",
   "title": "ORYTH 2.1.2",
   "notes": [
