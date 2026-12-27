@@ -1,6 +1,12 @@
 name: Deploy ORYTH account Edge Function
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/oryth-account/index.ts"
+      - ".github/workflows/deploy-oryth-account.yml"
   workflow_dispatch:
 
 permissions:
