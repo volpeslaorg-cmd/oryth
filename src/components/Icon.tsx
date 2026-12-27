@@ -272,6 +272,65 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8.5 11.5h2l1.2-2.2 1.5 4 1.1-1.8h1.2" />
     </>
   ),
+
+  forest: (
+    <>
+      <path d="M12 3 6.5 10h3L5 16h5v5h4v-5h5l-4.5-6h3L12 3Z" />
+      <path d="M12 15v6" />
+    </>
+  ),
+  sprout: (
+    <>
+      <path d="M12 21v-9" />
+      <path d="M12 13C5 13 4 8 4 5c5 0 8 2 8 8ZM12 10c0-5 3-7 8-7 0 4-1 8-8 9" />
+    </>
+  ),
+  waves: (
+    <>
+      <path d="M3 9c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 4.3-2 5.5-1" />
+      <path d="M3 14c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 4.3-2 5.5-1" />
+      <path d="M3 19c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 4.3-2 5.5-1" />
+    </>
+  ),
+  solarPanel: (
+    <>
+      <path d="m4 7 15-2 2 10-15 2L4 7Z" />
+      <path d="m9 6.3 2 10M14 5.7l2 9.7M5 11.5l15-2M7 17l-2 4M17 16l2 4M3 21h18" />
+    </>
+  ),
+  skyline: (
+    <>
+      <path d="M3 21V10h5v11M8 21V4h7v17M15 21V8h6v13M5 13h1M5 16h1M11 8h1M11 12h1M11 16h1M18 12h1M18 16h1" />
+    </>
+  ),
+  research: (
+    <>
+      <path d="M4 20h16M6 20V9l6-5 6 5v11M9 20v-6h6v6" />
+      <path d="M9 9h.01M15 9h.01M12 7v3" />
+    </>
+  ),
+  outpost: (
+    <>
+      <path d="M4 20V9l8-5 8 5v11H4Z" />
+      <path d="M8 20v-6h8v6M12 4v5M4 9h16" />
+    </>
+  ),
+  rover: (
+    <>
+      <path d="m4 14 2-5h10l4 5v4H4v-4Z" />
+      <circle cx="8" cy="19" r="2" />
+      <circle cx="17" cy="19" r="2" />
+      <path d="m10 9 2-4 3 4M12 5V3M10 14h.01M15 14h.01" />
+    </>
+  ),
+  satellite: (
+    <>
+      <rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(-35 12 12)" />
+      <path d="m8 8-4-3-2 3 4 3M16 16l4 3 2-3-4-3M11 8l-2-4M13 16l2 4" />
+      <path d="M6 4 4 2M18 20l2 2" />
+    </>
+  ),
+
 };
 
 export type IconName = keyof typeof PATHS;
