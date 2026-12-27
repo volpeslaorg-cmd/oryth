@@ -856,32 +856,128 @@ export default function Planet({
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
     if (builds.length > 0) {
+      // Compact procedural PBR maps: high visual detail without shipping large image assets.
+      const makeBuildTexture = (kind: string, base: string, accent: string) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = base;
+          ctx.fillRect(0, 0, 128, 128);
+          if (kind === 'bark' || kind === 'wood') {
+            for (let i = 0; i < 34; i++) {
+              const x = (i * 37) % 128;
+              ctx.strokeStyle = i % 4 === 0 ? accent : 'rgba(20,12,7,0.28)';
+              ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.bezierCurveTo(x - 7, 34, x + 8, 82, x - 3, 128);
+              ctx.stroke();
+            }
+            for (let i = 0; i < 18; i++) {
+              const x = (i * 53) % 128, y = (i * 29) % 128;
+              ctx.strokeStyle = 'rgba(15,9,5,0.34)';
+              ctx.beginPath(); ctx.ellipse(x, y, 2 + i % 4, 7 + i % 8, 0.12, 0, Math.PI * 2); ctx.stroke();
+            }
+          } else if (kind === 'panel') {
+            ctx.fillStyle = accent;
+            ctx.fillRect(4, 4, 120, 120);
+            ctx.fillStyle = base;
+            for (let y = 8; y < 124; y += 19) for (let x = 8; x < 124; x += 29) {
+              ctx.fillRect(x, y, 25, 15);
+              ctx.strokeStyle = 'rgba(180,220,255,0.5)'; ctx.lineWidth = 1;
+              ctx.strokeRect(x + 1, y + 1, 23, 13);
+            }
+            ctx.strokeStyle = 'rgba(220,240,255,0.7)'; ctx.lineWidth = 2;
+            ctx.strokeRect(3, 3, 122, 122);
+          } else if (kind === 'roof') {
+            for (let y = 0; y < 128; y += 18) {
+              const offset = (Math.floor(y / 18) % 2) * 10;
+              for (let x = -10 + offset; x < 138; x += 22) {
+                ctx.fillStyle = (Math.floor(x / 22) + Math.floor(y / 18)) % 2 ? base : accent;
+                ctx.fillRect(x + 1, y + 1, 20, 15);
+                ctx.strokeStyle = 'rgba(20,15,12,0.35)'; ctx.strokeRect(x + 1, y + 1, 20, 15);
+              }
+            }
+          } else if (kind === 'leaf') {
+            for (let i = 0; i < 85; i++) {
+              const x = (i * 47) % 128, y = (i * 71) % 128;
+              ctx.fillStyle = i % 3 === 0 ? accent : 'rgba(12,55,25,0.35)';
+              ctx.beginPath(); ctx.ellipse(x, y, 2 + i % 4, 5 + i % 5, (i % 7) * 0.4, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = 'rgba(220,245,170,0.35)'; ctx.lineWidth = 0.7;
+              ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
+            }
+          } else if (kind === 'glass') {
+            const gradient = ctx.createLinearGradient(0, 0, 128, 128);
+            gradient.addColorStop(0, accent); gradient.addColorStop(0.45, base); gradient.addColorStop(1, 'rgba(210,240,255,0.35)');
+            ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = 'rgba(230,250,255,0.45)'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(75, 128); ctx.stroke();
+          } else {
+            for (let i = 0; i < 260; i++) {
+              const x = (i * 73) % 128, y = (i * 41) % 128;
+              const r = 0.5 + (i % 4) * 0.55;
+              ctx.fillStyle = i % 3 === 0 ? accent : 'rgba(15,18,22,0.18)';
+              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (kind === 'stone') {
+              for (let i = 0; i < 10; i++) {
+                const x = (i * 31) % 128, y = (i * 57) % 128;
+                ctx.strokeStyle = 'rgba(20,18,16,0.32)'; ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8 + i % 9, y + 4 + i % 7); ctx.stroke();
+              }
+            }
+          }
+        }
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(2, 2);
+        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        texture.needsUpdate = true;
+        return texture;
+      };
+      const buildTextures = {
+        bark: makeBuildTexture('bark', '#513824', '#9a7048'),
+        wood: makeBuildTexture('wood', '#795238', '#bd8a55'),
+        stone: makeBuildTexture('stone', '#64758c', '#a2a9ad'),
+        concrete: makeBuildTexture('concrete', '#7d8992', '#b5b9b8'),
+        roof: makeBuildTexture('roof', '#354b68', '#66809a'),
+        warmRoof: makeBuildTexture('roof', '#965c42', '#c18a65'),
+        leaf: makeBuildTexture('leaf', '#28683d', '#8bcf78'),
+        glass: makeBuildTexture('glass', '#397eaa', '#b9e7f5'),
+        panel: makeBuildTexture('panel', '#17436f', '#397cb0'),
+        metal: makeBuildTexture('metal', '#65798a', '#aab9c2'),
+      };
+      buildDisposables.push(...Object.values(buildTextures));
       const buildMaterials: Record<string, THREE.Material> = {
-        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1 }),
-        concrete: new THREE.MeshStandardMaterial({ color: 0x7d8992, roughness: 0.88 }),
-        bark: new THREE.MeshStandardMaterial({ color: 0x513824, roughness: 1 }),
-        grass: new THREE.MeshStandardMaterial({ color: 0x78944b, roughness: 0.96 }),
-        roofWarm: new THREE.MeshStandardMaterial({ color: 0x965c42, roughness: 0.82 }),
-        metal: new THREE.MeshStandardMaterial({ color: 0x65798a, roughness: 0.42, metalness: 0.72 }),
-        mud: new THREE.MeshStandardMaterial({ color: 0x594a35, roughness: 1 }),
+        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1, map: buildTextures.leaf }),
+        concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
+        bark: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00045 }),
+        grass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98, map: buildTextures.leaf }),
+        roofWarm: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: buildTextures.warmRoof, bumpMap: buildTextures.warmRoof, bumpScale: 0.00012 }),
+        metal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.68, map: buildTextures.metal }),
+        mud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0003 }),
         reed: new THREE.MeshStandardMaterial({ color: 0x71894a, roughness: 0.92 }),
         reedLight: new THREE.MeshStandardMaterial({ color: 0xa5ad5c, roughness: 0.9 }),
         fruit: new THREE.MeshStandardMaterial({ color: 0xc94e35, roughness: 0.42 }),
         fruitGold: new THREE.MeshStandardMaterial({ color: 0xe7a83d, roughness: 0.42 }),
         lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
-        leaf: new THREE.MeshStandardMaterial({ color: 0x48a96a, roughness: 0.88 }),
-        leafLight: new THREE.MeshStandardMaterial({ color: 0x8bcf78, roughness: 0.9 }),
+        leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00008 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf }),
         water: new THREE.MeshStandardMaterial({ color: 0x267fa0, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.86 }),
-        wood: new THREE.MeshStandardMaterial({ color: 0x795238, roughness: 0.92 }),
-        stone: new THREE.MeshStandardMaterial({ color: 0x64758c, roughness: 0.82 }),
-        building: new THREE.MeshStandardMaterial({ color: 0x8795a8, roughness: 0.72, metalness: 0.16 }),
-        roof: new THREE.MeshStandardMaterial({ color: 0x354b68, roughness: 0.76, metalness: 0.2 }),
-        glass: new THREE.MeshStandardMaterial({ color: 0x5ca9d5, roughness: 0.24, metalness: 0.35, emissive: 0x17405c, emissiveIntensity: 0.55 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.0003 }),
+        stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.00025 }),
+        building: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.0001 }),
+        roof: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.08, map: buildTextures.roof, bumpMap: buildTextures.roof, bumpScale: 0.0001 }),
+        glass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.22, map: buildTextures.glass, emissive: 0x102f48, emissiveIntensity: 0.35 }),
         light: new THREE.MeshStandardMaterial({ color: 0xffd78b, emissive: 0xffb94d, emissiveIntensity: 2.2, roughness: 0.35 }),
         science: new THREE.MeshStandardMaterial({ color: 0x7bb9e7, roughness: 0.36, metalness: 0.28, emissive: 0x174a77, emissiveIntensity: 0.45 }),
         white: new THREE.MeshStandardMaterial({ color: 0xd7e3ef, roughness: 0.48, metalness: 0.22 }),
         purple: new THREE.MeshStandardMaterial({ color: 0x8b77c7, roughness: 0.45, metalness: 0.35, emissive: 0x35205f, emissiveIntensity: 0.6 }),
-        panel: new THREE.MeshStandardMaterial({ color: 0x245b91, roughness: 0.32, metalness: 0.72, emissive: 0x0d3156, emissiveIntensity: 0.6 }),
+        panel: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.62, map: buildTextures.panel, emissive: 0x071d32, emissiveIntensity: 0.32 }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
