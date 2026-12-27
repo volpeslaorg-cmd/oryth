@@ -27,19 +27,19 @@ jobs:
 
       - name: Validate Android signing secrets
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set +x
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD SUPABASE_ACCESS_TOKEN; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions repository secret: $name"
               exit 1
             fi
           done
-          echo "All four Android signing secrets are available."
+          echo "Android signing credentials and Supabase access are available."
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -98,35 +98,39 @@ jobs:
           test -f android/app/src/main/res/xml/oryth_file_paths.xml
           test -f android/app/src/main/java/com/volpesla/oryth/ApkInstallerPlugin.java
 
-      - name: Restore and verify persistent signing keystore
+      - name: Download and verify persistent signing keystore
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           set +x
-          KEYSTORE_FILE="$RUNNER_TEMP/oryth-release-new.jks"
-          BASE64_DATA="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | sed -E 's/^data:[^,]*,//; s/^base64://')"
-          BASE64_DATA="$(printf '%s' "$BASE64_DATA" | tr '_-' '/+')"
-          if [[ ! "$BASE64_DATA" =~ ^[A-Za-z0-9+/]*={0,2}$ ]]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 contains characters that are not valid Base64. Re-copy the Base64 text of the .jks file into this secret."
-            exit 1
+          test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL in repository variables."; exit 1; }
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            API_KEYS="$(curl --fail-with-body --silent --show-error \
+              "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/api-keys?reveal=true" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")"
+            SUPABASE_SERVICE_ROLE_KEY="$(printf '%s' "$API_KEYS" | jq -r '([.[] | select(.type == "secret")][0].api_key) // ([.[] | select(.name == "service_role")][0].api_key) // empty')"
           fi
-          case $((${#BASE64_DATA} % 4)) in
-            1) echo "::error::ANDROID_KEYSTORE_BASE64 is incomplete or truncated."; exit 1 ;;
-            2) BASE64_DATA+="==" ;;
-            3) BASE64_DATA+="=" ;;
-          esac
-          printf '%s' "$BASE64_DATA" | base64 --decode > "$KEYSTORE_FILE"
-          test -s "$KEYSTORE_FILE" || { echo "::error::Decoded Android keystore is empty."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Could not obtain the Supabase server key. Check SUPABASE_ACCESS_TOKEN permissions or add SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
+
+          KEYSTORE_FILE="$RUNNER_TEMP/oryth-release-new.jks"
+          curl --fail-with-body --silent --show-error \
+            "${SUPABASE_URL}/storage/v1/object/oryth-signing/oryth-release-new.jks" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -o "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE" || { echo "::error::Signing keystore download was empty."; exit 1; }
           keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
           echo "ORYTH_KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
           echo "ORYTH_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ORYTH_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "ORYTH_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "Persistent Android signing keystore was restored and its alias verified."
+          echo "Persistent signing keystore downloaded from private Supabase storage and verified."
 
       - name: Configure persistent APK signing
         run: |
