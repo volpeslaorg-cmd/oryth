@@ -90,11 +90,10 @@ function getClientIp(request: Request): string | null {
     request.headers.get("x-forwarded-for")?.split(",")[0],
     request.headers.get("x-vercel-forwarded-for")?.split(",")[0],
     request.headers.get("fly-client-ip"),
-    request.headers.get("x-client-ip"),
   ];
   for (const candidate of candidates) {
     const value = candidate?.trim();
-    if (value && value.length <= 128 && !/[\\r\\n]/.test(value)) return value;
+    if (value && value.length <= 128 && !/[\r\n]/.test(value)) return value;
   }
   return null;
 }
