@@ -2700,3 +2700,20 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .builds-wallet { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
 .builds-wallet > span { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 7px 4px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.025); }
 .builds-wallet strong { font-size: 10px; font-variant-numeric: tabular-nums; }
+
+
+/* ORYTH ID — refreshed account experience */
+.account-screen{display:flex;flex-direction:column;gap:18px;padding:22px 19px 20px;border-radius:26px;border:1px solid rgba(112,166,255,.2);background:radial-gradient(ellipse at 92% 0%,rgba(67,117,207,.18),transparent 42%),linear-gradient(155deg,rgba(13,25,48,.97),rgba(5,11,24,.98) 72%);box-shadow:0 24px 70px -38px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.045)}
+.account-brandbar{display:flex;align-items:center;gap:11px}
+.account-brandmark{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;color:#e7f4ff;font-size:22px;font-weight:900;background:radial-gradient(circle at 30% 25%,#8bcaff,#2866b5 52%,#102445);border:1px solid rgba(155,205,255,.48);box-shadow:0 0 26px rgba(67,151,255,.22),inset 0 1px 4px rgba(255,255,255,.35)}
+.account-brandcopy{display:flex;flex-direction:column;line-height:1.2}.account-brandcopy strong{font-size:18px;letter-spacing:2.5px;font-weight:900}.account-brandcopy span{margin-top:4px;color:#8198bb;font-size:8px;letter-spacing:1.7px}
+.account-lock{margin-inline-start:auto;display:flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid rgba(103,206,171,.2);border-radius:999px;color:#8edfc0;background:rgba(66,178,139,.07);font-size:9px;font-weight:700}
+.account-heading{display:flex;flex-direction:column;gap:4px}.account-heading h2{font-size:20px;font-weight:850;letter-spacing:-.3px}.account-heading p,.account-intro{color:#91a5c5;font-size:12px;line-height:1.9}
+.account-screen .field{gap:8px}.account-screen .field-label{color:#b6c7e2;font-size:12px}
+.account-screen .input{min-height:51px;padding:13px 15px;border-radius:15px;border-color:rgba(112,156,221,.19);background:rgba(3,9,21,.78);font-size:15px}
+.account-screen .input:focus{border-color:rgba(91,174,255,.7);box-shadow:0 0 0 3px rgba(72,151,245,.13)}
+.account-submit{width:100%;min-height:52px;border-radius:15px;font-size:14px}
+.account-switch{align-self:center;display:flex;align-items:center;gap:8px;padding:7px 12px;border:0;background:transparent;color:#9fcaff;font-size:12px;font-weight:700}.account-switch span{font-size:17px}
+.account-message{margin:0;padding:11px 13px;border:1px solid rgba(255,185,100,.2);border-radius:13px;background:rgba(255,185,100,.055);color:#e8c99a;font-size:11.5px;line-height:1.9}
+.account-screen .divider{border-color:rgba(112,156,221,.13)}
+@media(max-width:380px){.account-screen{padding:18px 15px;gap:15px}.account-heading h2{font-size:18px}}
