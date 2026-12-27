@@ -9,6 +9,7 @@ import {
   recoverOrythIdAccount,
   revokeSession,
   signInWithOrythId,
+  startAnonymousCloudSignIn,
   signOutLocal,
   type OrythSession,
 } from '../lib/supabase-auth';
@@ -133,8 +134,15 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     }
     setBusy(true); setMessage('');
     try {
-      const current = await getFreshSession();
-      if (current && current.user.is_anonymous !== true) {
+      let current = await getFreshSession();
+      // Registration requires a verified temporary Supabase identity so the
+      // Edge Function can apply its guest-scoped rate limit when no client IP
+      // header is forwarded by the gateway.
+      if (!current) {
+        current = await startAnonymousCloudSignIn();
+        setSession(current);
+      }
+      if (current.user.is_anonymous !== true) {
         throw new Error(fa ? 'برای ساخت ORYTH ID ابتدا از حساب فعلی خارج شو.' : 'Sign out of the current account before creating a new ORYTH ID.');
       }
 
