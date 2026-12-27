@@ -158,7 +158,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           <Planet
             evolution={evolutionOf(planet)}
             variant="explorer"
-            quality={app.data.prefs.quality}
+            quality="high"
             motion={app.data.prefs.motion}
             builds={planet.builds}
             seed={planet.seed}
