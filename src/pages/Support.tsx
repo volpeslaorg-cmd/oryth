@@ -167,7 +167,7 @@ export default function Support({ onBack }: { onBack: () => void }) {
                 <article className="card support-message-card" key={item.id}>
                   <div className="support-message-meta"><strong>{categoryName(item.category)}</strong><span className={'support-status status-' + item.status}>{STATUS_LABELS[item.status][fa ? 'fa' : 'en']}</span></div>
                   <p>{item.message}</p>
-                  <div className="support-message-date">{new Date(item.created_at).toLocaleString(fa ? 'fa-IR' : 'en-US')}</div>
+                  <div className="support-message-date">{fa ? 'شناسهٔ کاربر: ' : 'User ID: '}{item.user_id.slice(0, 8)} · {new Date(item.created_at).toLocaleString(fa ? 'fa-IR' : 'en-US')}</div>
                   <div className="support-message-actions">
                     {item.status !== 'reviewing' && <button type="button" onClick={() => void changeStatus(item, 'reviewing')}>{fa ? 'در حال بررسی' : 'Mark reviewing'}</button>}
                     {item.status !== 'resolved' && <button type="button" onClick={() => void changeStatus(item, 'resolved')}>{fa ? 'بررسی شد' : 'Resolve'}</button>}
