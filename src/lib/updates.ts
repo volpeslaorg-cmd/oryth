@@ -55,10 +55,10 @@ export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
   if (
     data.app !== 'ORYTH' ||
     typeof data.latestVersion !== 'string' ||
-    !/^\\d+\\.\\d+\\.\\d+/.test(data.latestVersion) ||
+    !/^\d+\.\d+\.\d+/.test(data.latestVersion) ||
     data.store !== 'supabase' ||
     typeof data.storeUrl !== 'string' ||
-    !/^https:\\/\\//i.test(data.storeUrl)
+    !/^https:\/\/nyfkbsrgvqwhrdotanuy\.supabase\.co\/storage\/v1\/object\/sign\/oryth-updates\//i.test(data.storeUrl)
   ) {
     throw new Error('The update information is invalid.');
   }

@@ -55,7 +55,7 @@ public class ApkInstallerPlugin extends Plugin {
         try {
             URL parsed = new URL(downloadUrl);
             String host = parsed.getHost().toLowerCase();
-            if (!host.endsWith(".supabase.co")
+            if (!host.equals("nyfkbsrgvqwhrdotanuy.supabase.co")
                 || !parsed.getPath().startsWith("/storage/v1/object/sign/oryth-updates/")) {
                 call.reject("دانلود فقط از فضای خصوصی به‌روزرسانی ORYTH مجاز است.");
                 return;
@@ -80,7 +80,7 @@ public class ApkInstallerPlugin extends Plugin {
                 URL finalUrl = connection.getURL();
                 String finalHost = finalUrl.getHost().toLowerCase();
                 if (!"https".equalsIgnoreCase(finalUrl.getProtocol())
-                    || !finalHost.endsWith(".supabase.co")
+                    || !finalHost.equals("nyfkbsrgvqwhrdotanuy.supabase.co")
                     || !finalUrl.getPath().startsWith("/storage/v1/object/sign/oryth-updates/")) {
                     throw new Exception("مقصد دانلود معتبر نیست.");
                 }
