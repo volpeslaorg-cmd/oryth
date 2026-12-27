@@ -34,12 +34,20 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_URL" || { echo "::error::VITE_SUPABASE_URL is missing."; exit 1; }
           test -n "$SUPABASE_ANON_KEY" || { echo "::error::VITE_SUPABASE_ANON_KEY is missing."; exit 1; }
-          curl --fail-with-body --silent --show-error \
+          HTTP_STATUS="$(curl --silent --show-error -o /tmp/oryth-stable.json -w '%{http_code}' \
             -X POST "$SUPABASE_URL/functions/v1/oryth-updates" \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Content-Type: application/json" \
-            --data '{"action":"manifest"}' \
-            -o /tmp/oryth-stable.json
+            --data '{"action":"manifest"}')"
+          if [ "$HTTP_STATUS" = "404" ] && jq -e '.error == "No public ORYTH release is available yet."' /tmp/oryth-stable.json > /dev/null; then
+            echo "No stable release has been seeded yet; skipping publication check."
+            exit 0
+          fi
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "::error::Update manifest request failed with HTTP $HTTP_STATUS."
+            cat /tmp/oryth-stable.json
+            exit 1
+          fi
           jq -e '
             .app == "ORYTH" and
             .channel == "stable" and
