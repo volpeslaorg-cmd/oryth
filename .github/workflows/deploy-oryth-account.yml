@@ -39,11 +39,14 @@ jobs:
           }
           supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
           supabase functions deploy oryth-updates --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
-      - name: Apply database migrations when the database password is configured
-        if: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
+      - name: Apply database migrations when credentials are configured
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "SUPABASE_DB_PASSWORD is not configured; database migrations were not applied."
+            exit 0
+          fi
           supabase link --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD"
           supabase db push --project-ref nyfkbsrgvqwhrdotanuy --password "$SUPABASE_DB_PASSWORD" --yes
