@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { APP_VERSION } from '../lib/app-version';
 import { compareVersions, fetchUpdateManifest, type OrythUpdateManifest } from '../lib/updates';
 import Icon from './Icon';
@@ -6,13 +7,24 @@ import { Browser } from '@capacitor/browser';
 
 type CheckState = 'checking' | 'available' | 'current' | 'error';
 
+interface ApkInstallerPlugin {
+  canInstallPackages(): Promise<{ allowed: boolean }>;
+  openInstallPermissionSettings(): Promise<void>;
+  downloadAndInstall(options: { url: string }): Promise<void>;
+}
+
+const ApkInstaller = registerPlugin<ApkInstallerPlugin>('ApkInstaller');
+
 export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const [manifest, setManifest] = useState<OrythUpdateManifest | null>(null);
   const [state, setState] = useState<CheckState>('checking');
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const [installing, setInstalling] = useState(false);
+  const [installMessage, setInstallMessage] = useState('');
 
   const check = useCallback(async () => {
     setState('checking');
+    setInstallMessage('');
     try {
       const result = await fetchUpdateManifest();
       setManifest(result);
@@ -25,10 +37,37 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
 
   useEffect(() => { void check(); }, [check]);
 
-  const hasStoreLink = Boolean(manifest?.storeUrl && /^https:\/\//i.test(manifest.storeUrl));
-  const openStore = () => {
-    if (!hasStoreLink || !manifest?.storeUrl) return;
-    void Browser.open({ url: manifest.storeUrl });
+  const hasStoreLink = Boolean(manifest?.storeUrl && /^https:\/\/github\.com\/volpeslaorg-cmd\/oryth\/releases\//i.test(manifest.storeUrl));
+
+  const installUpdate = async () => {
+    if (!manifest?.storeUrl || !hasStoreLink || installing) return;
+    setInstallMessage('');
+    if (!Capacitor.isNativePlatform()) {
+      try {
+        await Browser.open({ url: manifest.storeUrl });
+      } catch {
+        setInstallMessage(lang === 'fa' ? 'باز کردن لینک دانلود ممکن نشد.' : 'Could not open the download link.');
+      }
+      return;
+    }
+
+    setInstalling(true);
+    try {
+      const permission = await ApkInstaller.canInstallPackages();
+      if (!permission.allowed) {
+        await ApkInstaller.openInstallPermissionSettings();
+        setInstallMessage(lang === 'fa'
+          ? 'اجازهٔ نصب برای ORYTH فعال نیست. در صفحهٔ تنظیمات، «اجازه از این منبع» را روشن کن؛ سپس به ORYTH برگرد و دوباره روی نصب بزن.'
+          : 'Allow installs from ORYTH in Android settings, then return here and tap Install again.');
+        return;
+      }
+      await ApkInstaller.downloadAndInstall({ url: manifest.storeUrl });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : '';
+      setInstallMessage(detail || (lang === 'fa' ? 'دریافت یا آماده‌سازی به‌روزرسانی ناموفق بود.' : 'Could not download or prepare the update.'));
+    } finally {
+      setInstalling(false);
+    }
   };
 
   const copy = lang === 'fa' ? {
@@ -36,33 +75,37 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     available: 'نسخهٔ جدید آماده است',
     checking: 'در حال بررسی نسخه‌های جدید…',
     error: 'بررسی نسخه ممکن نشد',
-    retry: 'تلاش دوباره',
-    update: 'دانلود و نصب نسخهٔ جدید',
-    noLink: 'لینک دانلود مستقیم پس از انتشار نسخهٔ جدید فعال می‌شود.',
+    retry: 'بررسی دوباره',
+    update: 'دریافت و نصب داخل ORYTH',
+    noLink: 'لینک دریافت نسخهٔ جدید هنوز فعال نیست.',
     installed: 'نسخهٔ نصب‌شده',
     latest: 'آخرین نسخه',
     checked: 'آخرین بررسی',
     notes: 'تغییرات این نسخه',
     date: 'تاریخ انتشار',
-    source: 'روش دریافت',
-    github: 'دانلود مستقیم APK',
+    source: 'منبع به‌روزرسانی',
+    github: 'سرور رسمی ORYTH',
     unavailable: 'فعلاً امکان بررسی آنلاین وجود ندارد. اتصال اینترنت را بررسی کن.',
+    downloading: 'در حال دریافت APK درون برنامه… پس از پایان، نصب‌کنندهٔ اندروید باز می‌شود.',
+    confirm: 'اندروید قبل از جایگزینی نسخهٔ فعلی، تأیید نهایی را از تو می‌گیرد.',
   } : {
     current: 'You are up to date',
     available: 'A new version is available',
     checking: 'Checking for updates…',
     error: 'Could not check for updates',
-    retry: 'Try again',
-    update: 'Download and install update',
-    noLink: 'The direct APK download link will be enabled after the next release.',
+    retry: 'Check again',
+    update: 'Download and install in ORYTH',
+    noLink: 'The new version download link is not available yet.',
     installed: 'Installed version',
     latest: 'Latest version',
     checked: 'Last checked',
     notes: 'What’s new',
     date: 'Release date',
-    source: 'Get updates from',
-    github: 'Direct APK download',
+    source: 'Update source',
+    github: 'Official ORYTH server',
     unavailable: 'Online update check is unavailable. Check your connection.',
+    downloading: 'Downloading the APK inside the app… Android’s installer will open when it finishes.',
+    confirm: 'Android will ask you to confirm before replacing the installed app.',
   };
 
   const statusText = state === 'checking' ? copy.checking : state === 'error' ? copy.error : state === 'available' ? copy.available : copy.current;
@@ -105,14 +148,15 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
       </div>
 
       {state === 'available' ? (
-        <button type="button" className="btn btn-primary btn-sm update-action" disabled={!hasStoreLink} onClick={openStore}>
-          <Icon name="download" size={16} />{copy.update}
+        <button type="button" className="btn btn-primary btn-sm update-action" disabled={!hasStoreLink || installing} onClick={() => void installUpdate()}>
+          <Icon name={installing ? 'loader' : 'download'} size={16} />{installing ? (lang === 'fa' ? 'در حال دریافت…' : 'Downloading…') : copy.update}
         </button>
       ) : null}
       {state === 'available' && !hasStoreLink ? <p className="tiny dim">{copy.noLink}</p> : null}
-      {state === 'available' && hasStoreLink ? <p className="tiny dim">{lang === 'fa' ? 'پس از دانلود، فایل APK را باز کن و نصب را تأیید کن.' : 'After downloading, open the APK file and confirm installation.'}</p> : null}
-      {state === 'error' ? <button type="button" className="btn btn-sm btn-ghost update-action" onClick={() => void check()}>{copy.retry}</button> : null}
-      {state === 'current' ? <button type="button" className="btn btn-sm btn-ghost update-action" onClick={() => void check()}>{copy.retry}</button> : null}
+      {state === 'available' && hasStoreLink && !installMessage ? <p className="tiny dim">{copy.confirm}</p> : null}
+      {installing ? <p className="tiny dim" role="status">{copy.downloading}</p> : null}
+      {installMessage ? <p className="tiny dim" role="alert">{installMessage}</p> : null}
+      {state === 'error' || state === 'current' ? <button type="button" className="btn btn-sm btn-ghost update-action" onClick={() => void check()}>{copy.retry}</button> : null}
     </section>
   );
 }
