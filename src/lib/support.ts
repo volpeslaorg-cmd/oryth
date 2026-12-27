@@ -1,8 +1,6 @@
 import { getSupabaseConfig } from './supabase-config';
 import type { OrythSession } from './supabase-auth';
 
-export const SUPPORT_ADMIN_USER_ID = '3217f00c-6eda-4daa-abf3-d17c9d2e9ea9';
-
 export type SupportCategory = 'bug' | 'criticism' | 'suggestion' | 'support' | 'other';
 export type SupportStatus = 'new' | 'reviewing' | 'resolved';
 
@@ -51,8 +49,18 @@ export async function submitSupportMessage(
   await checked(response);
 }
 
+export async function isSupportAdmin(session: OrythSession): Promise<boolean> {
+  const { url } = getSupabaseConfig();
+  const response = await fetch(`${url}/rest/v1/rpc/is_support_admin`, {
+    method: 'POST',
+    headers: headers(session),
+    body: JSON.stringify({}),
+  });
+  await checked(response);
+  return await response.json() as boolean;
+}
+
 export async function fetchSupportInbox(session: OrythSession): Promise<SupportMessage[]> {
-  if (session.user.id !== SUPPORT_ADMIN_USER_ID) throw new Error('Not authorized.');
   const { url } = getSupabaseConfig();
   const query = new URLSearchParams({
     select: 'id,user_id,category,message,status,created_at,updated_at',
@@ -72,7 +80,6 @@ export async function setSupportMessageStatus(
   id: string,
   status: SupportStatus,
 ): Promise<void> {
-  if (session.user.id !== SUPPORT_ADMIN_USER_ID) throw new Error('Not authorized.');
   const { url } = getSupabaseConfig();
   const query = new URLSearchParams({ id: `eq.${id}` });
   const response = await fetch(`${url}/rest/v1/support_messages?${query}`, {
