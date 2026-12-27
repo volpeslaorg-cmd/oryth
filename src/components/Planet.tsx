@@ -492,16 +492,17 @@ export default function Planet({
     if (!host) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
-    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 3;
+    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
     const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
+    const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !lowPower,
+        antialias: !lowPower && !mobileDevice,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: lowPower ? 'low-power' : 'high-performance',
       });
     } catch {
       setFailed(true);
@@ -533,7 +534,7 @@ export default function Planet({
       host.appendChild(rotateHitArea);
     }
     renderer.setClearColor(0x000000, 0);
-    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 2 : 1.5;
+    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 1.5 : 1.25;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -584,7 +585,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 320 : 240) : variant === 'explorer' ? 820 : 560;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 240 : 180) : variant === 'explorer' ? 620 : 420;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -627,7 +628,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = lowPower ? 90 : 180;
+    const DUST_COUNT = lowPower ? 48 : 120;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -720,7 +721,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower || quality !== 'high' ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -1516,7 +1517,7 @@ export default function Planet({
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
     const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 40) : (lowPower ? 1000 / 30 : 1000 / 45);
-    const activeFrameInterval = lowPower ? 1000 / 45 : 1000 / 60;
+    const activeFrameInterval = 1000 / 60;
     let inView = true;
     let lastFrameAt = 0;
 
