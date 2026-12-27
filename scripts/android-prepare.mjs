@@ -51,6 +51,81 @@ if (!manifest.includes('android:scheme="com.volpesla.oryth"')) {
   if (launcherIndex < 0 || activityIndex < 0) throw new Error('Could not locate the Capacitor launcher activity to register the auth deep link.');
   manifest = manifest.slice(0, activityIndex) + recoveryFilter + '\n        ' + manifest.slice(activityIndex);
 }
+
+  // Register ORYTH's native, in-app APK downloader/installer.
+  const nativePackage = 'com/volpesla/oryth';
+  const javaRoot = 'android/app/src/main/java';
+  const pluginTarget = `${javaRoot}/${nativePackage}/ApkInstallerPlugin.java`;
+  fs.mkdirSync(`${javaRoot}/${nativePackage}`, { recursive: true });
+  fs.copyFileSync('scripts/android/ApkInstallerPlugin.java', pluginTarget);
+
+  const xmlDir = 'android/app/src/main/res/xml';
+  fs.mkdirSync(xmlDir, { recursive: true });
+  fs.copyFileSync('scripts/android/file_paths.xml', `${xmlDir}/oryth_file_paths.xml`);
+
+  if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
+    manifest = manifest.replace(
+      '<application',
+      '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n\\n    <application',
+    );
+  }
+  if (!manifest.includes('com.volpesla.oryth.fileprovider')) {
+    const provider = `
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.volpesla.oryth.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/oryth_file_paths" />
+        </provider>
+    `;
+    manifest = manifest.replace('</application>', `${provider}\\n    </application>`);
+  }
+
+  function findFile(root, fileName) {
+    if (!fs.existsSync(root)) return null;
+    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+      const fullPath = `${root}/${entry.name}`;
+      if (entry.isDirectory()) {
+        const found = findFile(fullPath, fileName);
+        if (found) return found;
+      } else if (entry.name === fileName) {
+        return fullPath;
+      }
+    }
+    return null;
+  }
+
+  const javaMain = findFile(javaRoot, 'MainActivity.java');
+  const kotlinMain = findFile(javaRoot, 'MainActivity.kt');
+  if (javaMain) {
+    let source = fs.readFileSync(javaMain, 'utf8');
+    if (!source.includes('ApkInstallerPlugin.class')) {
+      if (/onCreate\\s*\\(/.test(source)) {
+        source = source.replace(/(super\\.onCreate\\s*\\()/, 'registerPlugin(ApkInstallerPlugin.class);\\n        $1');
+      } else {
+        source = source.replace(
+          /class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/,
+          'class MainActivity extends BridgeActivity {\\n    @Override\\n    public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(ApkInstallerPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n}',
+        );
+      }
+    }
+    fs.writeFileSync(javaMain, source);
+  } else if (kotlinMain) {
+    let source = fs.readFileSync(kotlinMain, 'utf8');
+    if (!source.includes('ApkInstallerPlugin::class.java')) {
+      source = source.replace(
+        /class MainActivity : BridgeActivity\\(\\)/,
+        'class MainActivity : BridgeActivity() {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(ApkInstallerPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n}',
+      );
+    }
+    fs.writeFileSync(kotlinMain, source);
+  } else {
+    throw new Error('Could not find generated Capacitor MainActivity to register the APK installer plugin.');
+  }
+
 fs.writeFileSync(manifestPath, manifest);
 
 const stylesPath = 'android/app/src/main/res/values/styles.xml';
