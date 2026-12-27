@@ -41,8 +41,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   useEffect(() => { void check(); }, [check]);
 
   const hasStoreLink = Boolean(
-    manifest?.storeUrl &&
-    /^https:\\/\\/[^/]+\\.supabase\\.co\\/storage\\/v1\\/object\\/sign\\/oryth-updates\\//i.test(manifest.storeUrl),
+    manifest?.storeUrl?.startsWith('https://nyfkbsrgvqwhrdotanuy.supabase.co/storage/v1/object/sign/oryth-updates/'),
   );
 
   const installUpdate = async () => {
