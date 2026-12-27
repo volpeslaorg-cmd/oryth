@@ -56,7 +56,7 @@ jobs:
             applied="$(curl --fail-with-body --silent --show-error \
               "https://api.supabase.com/v1/projects/nyfkbsrgvqwhrdotanuy/database/migrations" \
               -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")"
-            if echo "$applied" | jq -e --arg version "$version" 'any(.[]; .version == $version)' > /dev/null; then
+            if echo "$applied" | jq -e --arg version "$version" --arg name "$migration_name" 'any(.[]; .version == $version or .name == $name)' > /dev/null; then
               echo "Migration $version already applied."
               return 0
             fi
