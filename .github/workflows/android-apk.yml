@@ -106,6 +106,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
+          test -n "$SUPABASE_URL" || { echo "::error::Set VITE_SUPABASE_URL."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Add SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
           STABLE_COUNT="$(curl --fail-with-body --silent --show-error \\
             "${SUPABASE_URL}/rest/v1/app_releases?channel=eq.stable&select=channel" \\
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \\
