@@ -2,7 +2,8 @@
 create table if not exists public.support_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
-);
+ );
+create unique index if not exists support_admins_single_owner_idx on public.support_admins ((true));
 alter table public.support_admins enable row level security;
 revoke all on table public.support_admins from anon, authenticated;
 grant all on table public.support_admins to service_role;
