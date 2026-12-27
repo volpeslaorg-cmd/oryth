@@ -41,7 +41,7 @@ function compareVersions(left: string, right: string): number {
 }
 
 async function getOwnerId(request: Request): Promise<string | null> {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return null;
