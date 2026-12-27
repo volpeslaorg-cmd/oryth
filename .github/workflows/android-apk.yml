@@ -239,7 +239,8 @@ jobs:
             echo "::error::Could not obtain a Supabase server key. Add SUPABASE_SERVICE_ROLE_KEY to GitHub Actions secrets or grant API-key secret read access to SUPABASE_ACCESS_TOKEN."
             exit 1
           }
-          VERSION="$(node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync('src/lib/app-version.ts','utf8'); const m=s.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/); if(!m) process.exit(1); process.stdout.write(m[1]);")"
+          VERSION="$(node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync('src/lib/app-version.ts','utf8'); const m=s.match(/APP_VERSION\s*=\s*'([^']+)'/); if(!m) process.exit(1); process.stdout.write(m[1]);")"
+          test -n "$VERSION" || { echo "::error::Could not read APP_VERSION."; exit 1; }
           OBJECT_PATH="owner/ORYTH-${VERSION}.apk"
           curl --fail-with-body --silent --show-error \
             -X POST "${SUPABASE_URL}/storage/v1/object/oryth-updates/${OBJECT_PATH}" \
