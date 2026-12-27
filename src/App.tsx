@@ -18,10 +18,7 @@ import { MAIN_TABS, type Page } from './routes';
 import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
 import { useReminders } from './lib/reminders';
-import type { Activity, AppData } from './types';
-import { readSession, getFreshSession, type OrythSession } from './lib/supabase-auth';
-import AccountSection from './components/AccountSection';
-import { createCloudAppState, fetchCloudAppState, replaceCloudAppState } from './lib/supabase-state';
+import type { Activity } from './types';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -38,29 +35,6 @@ const TITLE_KEYS: Record<Page, TKey> = {
   astronomy: 'title.astronomy',
   settings: 'title.settings',
 };
-
-function hasProgress(data: AppData): boolean {
-  return data.sampleActive ||
-    data.activities.length > 0 ||
-    data.events.length > 0 ||
-    data.innerNotes.length > 0 ||
-    data.stories.length > 0 ||
-    data.memories.length > 0 ||
-    data.personalMissions.length > 0 ||
-    data.planet.totalXp > 0 ||
-    data.planet.log.length > 0 ||
-    Object.values(data.planet.dev).some((level) => level > 0) ||
-    data.planet.builds.length > 0;
-}
-
-function sameCloudSnapshot(local: AppData, cloud: AppData): boolean {
-  const clean = (data: AppData) => ({
-    ...data,
-    ai: { ...data.ai, apiKey: '' },
-    sampleActive: false,
-  });
-  return JSON.stringify(clean(local)) === JSON.stringify(clean(cloud));
-}
 
 function isTab(page: Page): boolean {
   return (MAIN_TABS as readonly string[]).includes(page);
@@ -79,108 +53,6 @@ function Shell() {
   const nextScrollPos = useRef(0);
 
   useReminders();
-
-  // ORYTH ID cloud sync is automatic only when the local and cloud snapshots
-  // are known to match. A mismatch blocks background writes until the user
-  // explicitly restores or replaces a copy in Account settings.
-  const cloudVersion = useRef<string | null>(null);
-  const cloudUserId = useRef<string | null>(null);
-  const cloudSyncBlocked = useRef(false);
-  const cloudSyncBusy = useRef(false);
-  const cloudSyncTimer = useRef<number | null>(null);
-  const appDataRef = useRef(app.data);
-  appDataRef.current = app.data;
-
-  useEffect(() => {
-    let active = true;
-    const initialize = async (force = false) => {
-      const stored = readSession();
-      if (!stored?.user.oryth_id) {
-        cloudVersion.current = null;
-        cloudUserId.current = null;
-        cloudSyncBlocked.current = false;
-        return;
-      }
-      if (!force && cloudUserId.current === stored.user.id && cloudVersion.current) return;
-      cloudUserId.current = stored.user.id;
-      cloudVersion.current = null;
-      cloudSyncBlocked.current = true;
-      try {
-        const fresh = await getFreshSession();
-        if (!active || !fresh?.user.oryth_id || fresh.user.id !== stored.user.id) return;
-        const cloud = await fetchCloudAppState(fresh.user.id, fresh.access_token);
-        if (!active) return;
-        if (!cloud) {
-          if (appDataRef.current.sampleActive) return;
-          const created = await createCloudAppState(fresh.user.id, fresh.access_token, appDataRef.current);
-          if (!active) return;
-          cloudVersion.current = created.updated_at;
-          cloudSyncBlocked.current = false;
-          return;
-        }
-        cloudVersion.current = cloud.updated_at;
-        if (!hasProgress(appDataRef.current) || !sameCloudSnapshot(appDataRef.current, cloud.app_data)) {
-          cloudSyncBlocked.current = true;
-          return;
-        }
-        cloudSyncBlocked.current = false;
-      } catch (error) {
-        console.warn('ORYTH cloud sync initialization failed:', error);
-        if (active) {
-          cloudVersion.current = null;
-          cloudSyncBlocked.current = true;
-        }
-      }
-    };
-    const onAuthChanged = () => { void initialize(false); };
-    const onSyncReset = () => { void initialize(true); };
-    void initialize(false);
-    window.addEventListener('oryth:auth-changed', onAuthChanged);
-    window.addEventListener('oryth:cloud-sync-reset', onSyncReset);
-    return () => {
-      active = false;
-      window.removeEventListener('oryth:auth-changed', onAuthChanged);
-      window.removeEventListener('oryth:cloud-sync-reset', onSyncReset);
-      if (cloudSyncTimer.current !== null) window.clearTimeout(cloudSyncTimer.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    const stored = readSession();
-    if (!stored?.user.oryth_id || !cloudVersion.current || cloudSyncBlocked.current || app.data.sampleActive) return;
-    if (cloudSyncTimer.current !== null) window.clearTimeout(cloudSyncTimer.current);
-    cloudSyncTimer.current = window.setTimeout(async () => {
-      const expectedVersion = cloudVersion.current;
-      if (cloudSyncBusy.current || cloudSyncBlocked.current || !expectedVersion) return;
-      cloudSyncBusy.current = true;
-      try {
-        const fresh = await getFreshSession();
-        if (!fresh?.user.oryth_id || fresh.user.id !== stored.user.id) return;
-        const saved = await replaceCloudAppState(
-          fresh.user.id,
-          fresh.access_token,
-          appDataRef.current,
-          expectedVersion,
-        );
-        cloudVersion.current = saved.updated_at;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (/changed since you checked|nothing was replaced|check the cloud backup again/i.test(message)) {
-          cloudSyncBlocked.current = true;
-          app.notify(lang === 'fa'
-            ? 'نسخهٔ ابری روی دستگاه دیگری تغییر کرده؛ همگام‌سازی خودکار متوقف شد. از تنظیمات حساب، نسخه‌ها را بررسی کن.'
-            : 'The cloud copy changed on another device. Auto-sync paused; review the copies in Account settings.');
-        } else {
-          console.warn('ORYTH cloud sync failed:', error);
-        }
-      } finally {
-        cloudSyncBusy.current = false;
-      }
-    }, 900);
-    return () => {
-      if (cloudSyncTimer.current !== null) window.clearTimeout(cloudSyncTimer.current);
-    };
-  }, [app.data, app.notify, lang]);
 
   // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
   useEffect(() => {
@@ -257,34 +129,10 @@ function Shell() {
   );
 }
 
-function AuthGate() {
-  const app = useApp();
-  const [session, setSession] = useState<OrythSession | null>(() => readSession());
-
-  useEffect(() => {
-    const sync = () => setSession(readSession());
-    window.addEventListener('oryth:auth-changed', sync);
-    sync();
-    return () => window.removeEventListener('oryth:auth-changed', sync);
-  }, []);
-
-  if (!session?.user.oryth_id) {
-    return (
-      <div className="app-shell" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 16 }}>
-        <main className="route-main" style={{ width: '100%', maxWidth: 620 }}>
-          <AccountSection lang={app.data.prefs.language} />
-        </main>
-      </div>
-    );
-  }
-
-  return <Shell />;
-}
-
 export default function App() {
   return (
     <AppProvider>
-      <AuthGate />
+      <Shell />
     </AppProvider>
   );
 }
