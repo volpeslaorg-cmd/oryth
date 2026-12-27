@@ -53,9 +53,11 @@ public class ApkInstallerPlugin extends Plugin {
             return;
         }
         try {
-            String host = new URL(downloadUrl).getHost();
-            if (!"github.com".equalsIgnoreCase(host)) {
-                call.reject("دانلود فقط از مخزن رسمی ORYTH مجاز است.");
+            URL parsed = new URL(downloadUrl);
+            String host = parsed.getHost().toLowerCase();
+            if (!host.endsWith(".supabase.co")
+                || !parsed.getPath().startsWith("/storage/v1/object/sign/oryth-updates/")) {
+                call.reject("دانلود فقط از فضای خصوصی به‌روزرسانی ORYTH مجاز است.");
                 return;
             }
         } catch (Exception error) {
@@ -78,7 +80,8 @@ public class ApkInstallerPlugin extends Plugin {
                 URL finalUrl = connection.getURL();
                 String finalHost = finalUrl.getHost().toLowerCase();
                 if (!"https".equalsIgnoreCase(finalUrl.getProtocol())
-                    || !("github.com".equals(finalHost) || finalHost.endsWith(".githubusercontent.com"))) {
+                    || !finalHost.endsWith(".supabase.co")
+                    || !finalUrl.getPath().startsWith("/storage/v1/object/sign/oryth-updates/")) {
                     throw new Exception("مقصد دانلود معتبر نیست.");
                 }
                 int status = connection.getResponseCode();
