@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: backend-foundation
+          ref: main
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
@@ -29,4 +29,4 @@ jobs:
             exit 1
           }
           supabase link --project-ref nyfkbsrgvqwhrdotanuy
-          supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt
+          supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
