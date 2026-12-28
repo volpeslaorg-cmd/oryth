@@ -41,11 +41,11 @@ function getPlanetSeed(): [number, number, number] {
       const parsed = JSON.parse(saved) as number[];
       if (Array.isArray(parsed) && parsed.length === 3 && parsed.every(Number.isFinite)) return [parsed[0], parsed[1], parsed[2]];
     }
-    const seed: [number, number, number] = [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+    const seed: [number, number, number] = [7.3, 14.2, 21.6];
     localStorage.setItem(key, JSON.stringify(seed));
     return seed;
   } catch {
-    return [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+    return [7.3, 14.2, 21.6];
   }
 }
 
@@ -133,7 +133,7 @@ void main() {
   vec3 seedOffset = uSeed * 0.37;
   float cont = uDetail > 0.5
     ? fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset)
-    : fbm3(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
+    : noise(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
   float detail = uDetail > 0.5
     ? fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9)
     : noise(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
@@ -170,13 +170,12 @@ void main() {
   float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
-  vec3 forestDeep = vec3(0.025, 0.16, 0.095);
-  vec3 forestLight = vec3(0.12, 0.32, 0.16);
-  vec3 temperate = mix(vec3(0.10, 0.25, 0.12), vec3(0.28, 0.39, 0.20), wetness);
-  vec3 desert = mix(vec3(0.42, 0.29, 0.16), vec3(0.68, 0.51, 0.29), detail);
-  vec3 landCol = mix(temperate, mix(forestDeep, forestLight, wetness), tropics * 0.78);
-  landCol = mix(landCol, desert, aridity * (0.42 + 0.35 * tropics));
-  landCol = mix(landCol, vec3(0.32, 0.31, 0.27), elevation * 0.72);
+  // Lifeless starter geology: mineral gray, rust and pale ochre; no green biome.
+  vec3 basalt = mix(vec3(0.16, 0.17, 0.19), vec3(0.29, 0.30, 0.31), wetness);
+  vec3 ironOxide = mix(vec3(0.30, 0.17, 0.12), vec3(0.48, 0.29, 0.19), detail);
+  vec3 drySalt = mix(vec3(0.43, 0.40, 0.34), vec3(0.62, 0.57, 0.48), micro);
+  vec3 landCol = mix(basalt, ironOxide, aridity * 0.72);
+  landCol = mix(landCol, drySalt, elevation * 0.34);
   landCol *= 0.94 + micro * 0.13;
 
   // Mountain ridges and polar snow.
@@ -239,8 +238,8 @@ void main() {
   lit += atmoCol * fres * (1.0 - land) * (0.35 + 0.4 * day) * (0.5 + 0.5 * uProgress);
 
   // چراغ‌های شهر در سمت شب؛ با پیشرفت سیاره کم‌کم روشن می‌شوند
-  float citySeed = noise(p * 15.0) * 0.7 + noise(p * 31.0) * 0.3;
-  float cityMask = smoothstep(0.6, 0.7, citySeed) * land * (1.0 - ice);
+  float citySeed = 0.0;
+  float cityMask = 0.0; // No artificial settlements before the player builds them.
   float cityRamp = smoothstep(0.3, 0.82, uProgress);
   float flicker = 0.82 + 0.18 * sin(uTime * 1.7 + citySeed * 40.0);
   lit += vec3(1.0, 0.72, 0.36) * cityMask * night * cityRamp * flicker * 1.15;
@@ -603,7 +602,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 240 : 180) : variant === 'explorer' ? 620 : 420;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 90 : 64) : variant === 'explorer' ? 360 : 220;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -646,7 +645,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = lowPower ? 48 : 120;
+    const DUST_COUNT = lowPower ? 16 : 64;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -740,11 +739,11 @@ export default function Planet({
     tiltGroup.add(glow);
 
     const segW = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 96 : 80) : (variant === 'explorer' ? 256 : 192))
-      : lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
+      ? (lowPower ? (variant === 'explorer' ? 64 : 48) : (variant === 'explorer' ? 112 : 88))
+      : lowPower ? (variant === 'explorer' ? 96 : 80) : variant === 'explorer' ? 320 : 256;
     const segH = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 64 : 56) : (variant === 'explorer' ? 192 : 144))
-      : lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
+      ? (lowPower ? (variant === 'explorer' ? 40 : 32) : (variant === 'explorer' ? 80 : 64))
+      : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 240 : 192;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -767,6 +766,7 @@ export default function Planet({
     });
     const clouds = new THREE.Mesh(cloudGeo, cloudMat);
     clouds.renderOrder = 1;
+    clouds.visible = false; // The starter world has no biosphere or weather layer.
     world.add(clouds);
 
     // شفق قطبی (فقط در پیشرفت‌های بالا دیده می‌شود)
@@ -782,6 +782,7 @@ export default function Planet({
     });
     const aurora = new THREE.Mesh(auroraGeo, auroraMat);
     aurora.renderOrder = 2;
+    aurora.visible = false;
     world.add(aurora);
 
     // پوستهٔ نازک جو با درخشش لبه
@@ -1562,8 +1563,10 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 20 : 1000 / 30) : (lowPower ? 1000 / 24 : 1000 / 36);
-    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
+    const idleFrameInterval = mobileDevice
+      ? (variant === 'home' ? 1000 / 10 : 1000 / 12)
+      : lowPower ? 1000 / 15 : 1000 / 24;
+    const activeFrameInterval = mobileDevice ? 1000 / 20 : lowPower ? 1000 / 24 : 1000 / 30;
     let inView = true;
     let lastFrameAt = 0;
     let scrollingUntil = 0;
@@ -1690,12 +1693,12 @@ export default function Planet({
       raf = 0;
     };
     const visibilityObserver =
-      variant === 'home' && typeof IntersectionObserver !== 'undefined'
+      typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver((entries) => {
             inView = entries[0]?.isIntersecting ?? true;
             if (inView) startAnimation();
             else stopAnimation();
-          }, { rootMargin: '100px 0px' })
+          }, { rootMargin: variant === 'home' ? '40px 0px' : '0px' })
         : null;
     visibilityObserver?.observe(host);
     const onDocumentVisibility = () => {
