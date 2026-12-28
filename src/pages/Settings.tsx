@@ -119,7 +119,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   <div className="settings-list" style={{ marginTop: 16 }}>
     <a className="settings-entry" href="https://t.me/VOLPESLADev" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
       <span className="settings-entry-icon"><Icon name="send" size={19} /></span>
-      <span className="grow settings-entry-copy"><strong>Our Channel</strong><small>{lang === 'fa' ? 'کانال رسمی توسعه‌دهنده' : 'Follow the official developer channel'}</small></span>
+      <span className="grow settings-entry-copy"><strong>{lang === 'fa' ? 'کانال تلگرام ORYTH' : 'ORYTH Telegram channel'}</strong><small>{lang === 'fa' ? 'کانال رسمی ORYTH در تلگرام' : 'Follow the official ORYTH Telegram channel'}</small></span>
       <Icon name="external-link" size={17} />
     </a>
   </div>
