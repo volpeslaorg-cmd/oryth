@@ -1607,46 +1607,6 @@ input, textarea, select {
 .toggle-row:last-child { border-bottom: 0; }
 .toggle-text { flex: 1; min-width: 0; }
 
-.switch {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  width: 42px;
-  height: 24px;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.07);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  inset-inline-start: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #bfd4f2;
-  transition: transform 0.2s, background 0.2s;
-}
-
-.switch:checked {
-  background: linear-gradient(135deg, #2f8fe0, #57bdf5);
-  border-color: rgba(130, 200, 255, 0.55);
-}
-
-.switch:checked::after {
-  transform: translateX(18px);
-  background: #f2fbff;
-}
-
-:root[dir='ltr'] .switch:checked::after { transform: translateX(18px); }
-:root[dir='rtl'] .switch:checked::after { transform: translateX(-18px); }
-
 /* برچسب روایت‌ها */
 .pill-tag {
   padding: 3px 8px;
@@ -3323,68 +3283,17 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   }
 }
 
-/* Flat neutral toggle — native accessible checkbox, all artwork decorative. */
-.flat-switch {
+
+/* ORYTH animated green controls — native inputs stay accessible and functional. */
+.oryth-toggle {
   position: relative;
   display: inline-flex;
-  width: 48px;
-  height: 28px;
+  width: 52px;
+  height: 30px;
   flex: none;
   align-items: center;
 }
-.flat-switch-track {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border: 1px solid #626262;
-  border-radius: 999px;
-  background: #555;
-  transition: background-color 220ms ease, border-color 220ms ease;
-  pointer-events: none;
-}
-.flat-switch-thumb {
-  position: absolute;
-  z-index: 1;
-  top: 3px;
-  inset-inline-start: 3px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: none;
-  transition: transform 260ms cubic-bezier(.2,.8,.2,1);
-}
-.flat-switch-thumb::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -34px;
-  left: -12px;
-  width: 58px;
-  height: 22px;
-  background: rgba(0,0,0,.62);
-  transform: rotate(45deg);
-  transform-origin: center;
-  pointer-events: none;
-}
-.flat-switch-tick {
-  width: 15px;
-  height: 15px;
-  overflow: visible;
-}
-.flat-switch-tick path {
-  fill: none;
-  stroke: #222;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
-  transition: stroke-dashoffset 220ms ease;
-}
-.switch {
+.oryth-toggle-input {
   position: absolute;
   z-index: 3;
   inset: 0;
@@ -3393,30 +3302,116 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   margin: 0;
   opacity: 0;
   cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
 }
-.switch:checked + .flat-switch-track {
-  background: #d4d4d4;
-  border-color: #777;
+.oryth-toggle-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid rgba(164,181,205,.27);
+  border-radius: 999px;
+  background: linear-gradient(160deg,rgba(18,27,42,.98),rgba(7,12,23,.98));
+  box-shadow: inset 0 3px 7px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.055), 0 2px 5px rgba(0,0,0,.16);
+  transition: background .32s ease,border-color .32s ease,box-shadow .38s ease;
+  pointer-events: none;
 }
-.switch:checked + .flat-switch-track .flat-switch-thumb {
-  transform: translateX(20px);
+.oryth-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(220,232,245,.5);
+  border-radius: 50%;
+  color: #647184;
+  background: linear-gradient(155deg,#f8fbff,#aebdd0);
+  box-shadow: 0 2px 5px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.9);
+  transition: transform .42s cubic-bezier(.2,.85,.25,1.18),background .25s ease,box-shadow .32s ease,color .25s ease;
 }
-:root[dir='rtl'] .switch:checked + .flat-switch-track .flat-switch-thumb {
-  transform: translateX(-20px);
+.oryth-toggle-tick { width: 15px;height: 15px;overflow: visible; }
+.oryth-toggle-tick path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset .28s ease .04s;
 }
-.switch:checked + .flat-switch-track .flat-switch-tick path {
-  stroke-dashoffset: 0;
+.oryth-toggle-input:checked + .oryth-toggle-track {
+  border-color: rgba(57,245,166,.82);
+  background: linear-gradient(145deg,#063b2b,#071e1b 72%);
+  box-shadow: inset 0 0 0 1px rgba(54,255,171,.13),inset 0 0 13px rgba(20,255,151,.24),0 0 9px rgba(23,232,143,.2),0 0 22px -5px rgba(20,255,151,.4);
 }
-.switch:focus-visible + .flat-switch-track {
-  outline: 2px solid #111;
-  outline-offset: 3px;
+.oryth-toggle-input:checked + .oryth-toggle-track .oryth-toggle-thumb {
+  color: #087c50;
+  border-color: rgba(208,255,232,.9);
+  background: linear-gradient(150deg,#fff,#b9ffdc);
+  box-shadow: 0 0 9px rgba(52,255,168,.62),0 0 18px rgba(20,255,151,.34),inset 0 1px 0 #fff;
+  transform: translateX(22px);
 }
+:root[dir='rtl'] .oryth-toggle-input:checked + .oryth-toggle-track .oryth-toggle-thumb { transform: translateX(-22px); }
+.oryth-toggle-input:checked + .oryth-toggle-track .oryth-toggle-tick path { stroke-dashoffset: 0; }
+.oryth-toggle-input:focus-visible + .oryth-toggle-track { outline: 2px solid #6affbd;outline-offset: 4px; }
+
+.oryth-checkbox-row {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.oryth-checkbox-control { position: relative;display: inline-flex;width: 25px;height: 25px;flex:none; }
+.oryth-checkbox-input {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.oryth-checkbox-box {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(158,180,205,.38);
+  border-radius: 8px;
+  background: linear-gradient(155deg,rgba(25,36,53,.98),rgba(8,14,26,.98));
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.15);
+  transition: background .28s ease,border-color .28s ease,box-shadow .34s ease,transform .28s cubic-bezier(.2,.8,.2,1);
+  pointer-events: none;
+}
+.oryth-checkbox-box svg { width: 18px;height: 18px;overflow: visible; }
+.oryth-checkbox-box path {
+  fill: none;
+  stroke: #052d1e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  transition: stroke-dashoffset .3s ease .03s;
+}
+.oryth-checkbox-input:checked + .oryth-checkbox-box {
+  border-color: rgba(64,255,174,.94);
+  background: linear-gradient(145deg,#9affcf,#25d98d 68%,#0a9c62);
+  box-shadow: inset 0 0 0 1px rgba(231,255,245,.34),inset 0 0 12px rgba(0,255,145,.48),0 0 10px rgba(27,235,145,.32),0 0 24px -5px rgba(27,235,145,.58);
+  transform: scale(1.035);
+}
+.oryth-checkbox-input:checked + .oryth-checkbox-box path { stroke-dashoffset: 0; }
+.oryth-checkbox-input:focus-visible + .oryth-checkbox-box { outline: 2px solid #6affbd;outline-offset: 4px; }
+.oryth-checkbox-label { line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
-  .flat-switch-track,
-  .flat-switch-thumb,
-  .flat-switch-tick path {
-    transition: none !important;
-  }
+  .oryth-toggle-track,.oryth-toggle-thumb,.oryth-toggle-tick path,
+  .oryth-checkbox-box,.oryth-checkbox-box path { transition: none !important; }
 }
