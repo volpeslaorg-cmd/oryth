@@ -1110,7 +1110,7 @@ export default function Planet({
         lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
         leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00024, roughness: 0.88, emissive: 0x102b12, emissiveIntensity: 0.16 }),
         leafLight: new THREE.MeshStandardMaterial({ color: 0xbce9a0, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.0002, roughness: 0.84, emissive: 0x142f13, emissiveIntensity: 0.2 }),
-        water: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: buildTextures.water, bumpMap: buildTextures.water, bumpScale: 0.00018, roughness: 0.16, metalness: 0.08, clearcoat: 0.92, clearcoatRoughness: 0.12 }),
+        water: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: buildTextures.water, bumpMap: buildTextures.water, bumpScale: 0.00018, vertexColors: true, roughness: 0.2, metalness: 0.06, clearcoat: 0.92, clearcoatRoughness: 0.16 }),
         waterBed: new THREE.MeshStandardMaterial({ color: 0x102c32, roughness: 0.96, metalness: 0.02, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0005 }),
         waterRipple: new THREE.MeshBasicMaterial({ color: 0xb9f4eb, transparent: true, opacity: 0.28, depthWrite: false }),
         wood: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.00022, roughness: 0.9 }),
@@ -1385,14 +1385,45 @@ export default function Planet({
         }
 
         if (region.itemId === 'wetland') {
-          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
-          const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
-          for (let v = 1; v < waterPositions.count; v++) {
-            const px = waterPositions.getX(v), py = waterPositions.getY(v);
-            const a = Math.atan2(py, px);
-            const wobble = 1 + 0.075 * Math.sin(a * 3 + seedValue % 17) + 0.035 * Math.cos(a * 7 + seedValue % 11);
-            waterPositions.setXY(v, px * wobble, py * wobble);
+          // One continuous radial water surface with irregular banks, shallow shelves and deeper pools.
+          const waterSegments = lowPower ? 32 : 64;
+          const waterRings = lowPower ? 6 : 10;
+          const waterVertices: number[] = [];
+          const waterColors: number[] = [];
+          const waterIndices: number[] = [];
+          const shallowWater = new THREE.Color('#4f9d91');
+          const deepWater = new THREE.Color('#123d48');
+          for (let ring = 0; ring <= waterRings; ring++) {
+            const radius = ring / waterRings;
+            for (let segment = 0; segment <= waterSegments; segment++) {
+              const angle = (segment / waterSegments) * Math.PI * 2;
+              const edgeNoise = 1
+                + 0.075 * Math.sin(angle * 3 + seedValue % 17)
+                + 0.035 * Math.cos(angle * 7 + seedValue % 11)
+                + 0.018 * Math.sin(angle * 11 + seedValue % 23);
+              const r = radius * edgeNoise;
+              const poolVariation = 0.5 + 0.5 * Math.sin(angle * 2.0 + radius * 8.0 + seedAngle);
+              const depth = radius * radius * (0.0012 + poolVariation * 0.0011);
+              waterVertices.push(
+                Math.cos(angle) * r,
+                Math.sin(angle) * r,
+                -0.00015 - depth
+              );
+              const waterColor = shallowWater.clone().lerp(deepWater, Math.min(1, radius * 0.82 + poolVariation * 0.12));
+              waterColors.push(waterColor.r, waterColor.g, waterColor.b);
+            }
           }
+          for (let ring = 0; ring < waterRings; ring++) {
+            for (let segment = 0; segment < waterSegments; segment++) {
+              const a = ring * (waterSegments + 1) + segment;
+              const b = a + waterSegments + 1;
+              waterIndices.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+          const waterGeo = new THREE.BufferGeometry();
+          waterGeo.setAttribute('position', new THREE.Float32BufferAttribute(waterVertices, 3));
+          waterGeo.setAttribute('color', new THREE.Float32BufferAttribute(waterColors, 3));
+          waterGeo.setIndex(waterIndices);
           waterGeo.computeVertexNormals();
           buildDisposables.push(waterGeo);
           // A recessed, irregular dark basin under the water gives the pond visible depth.
