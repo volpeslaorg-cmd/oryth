@@ -904,7 +904,7 @@ export default function Planet({
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
         // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
-        const textureSize = mobileDevice ? 512 : quality === 'high' ? 1536 : lowPower ? 512 : 1024;
+        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : (kind === 'leaf' || kind === 'bark' ? 4096 : 2048)) : lowPower ? 512 : mobileDevice ? 1024 : 1536;
         canvas.width = textureSize;
         canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
@@ -983,7 +983,7 @@ export default function Planet({
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(2, 2);
-        texture.anisotropy = Math.min(mobileDevice ? 2 : 6, renderer.capabilities.getMaxAnisotropy());
+        texture.anisotropy = Math.min(mobileDevice ? 4 : 12, renderer.capabilities.getMaxAnisotropy());
         texture.needsUpdate = true;
         return texture;
       };
