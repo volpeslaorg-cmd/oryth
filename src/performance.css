@@ -41,14 +41,9 @@ body {
   backdrop-filter: none !important;
 }
 
-.card {
-  background-color: rgba(30, 23, 16, 0.94);
-}
-
 .bottom-nav {
   transform: translate3d(-50%, 0, 0);
   backface-visibility: hidden;
-  background: rgba(20, 15, 11, 0.98);
   will-change: transform;
 }
 
@@ -88,14 +83,6 @@ body {
   overscroll-behavior-y: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-}
-
-.home-icon-action.settings-action {
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(235, 174, 82, 0.24);
-  background: rgba(231, 168, 76, 0.09);
-  color: #ffdda0;
 }
 
 .settings-action svg {
