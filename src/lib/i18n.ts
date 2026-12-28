@@ -585,7 +585,7 @@ const FA = {
   'more.settings.sub': 'ظاهر، زبان، یادآوری‌ها، داده و هوش',
 
   'set.title': 'تنظیمات',
-  'set.sub': 'مرکز کنترل ORYTH',
+  'set.sub': '',
   'set.appearance': 'ظاهر و نمایش',
   'set.theme': 'پوسته',
   'set.theme.cosmic': 'کیهانی',
@@ -673,7 +673,7 @@ const FA = {
   'set.ai.privacy': 'کلید و تنظیمات فقط در حافظهٔ همین دستگاه می‌مانند و به هیچ جای دیگری فرستاده نمی‌شوند.',
   'set.about': 'دربارهٔ ORYTH',
   'set.about.version': 'نسخهٔ {v} · داده‌های نسخهٔ قبل به‌طور خودکار منتقل می‌شوند',
-  'set.about.text': 'ORYTH یک شبیه‌ساز رشد شخصی است: کارهای واقعی تو به منابع، سازه‌ها و یک سیارهٔ زنده تبدیل می‌شوند. موتور امتیازدهی شفاف و قطعی است و هوش مصنوعی فقط تحلیل و پیشنهاد می‌دهد.',
+  'set.about.text': 'ORYTH برنامه‌ای برای رشد فردی و ساخت عادت‌های بهتر است. فعالیت‌های روزانه‌ات را ثبت کن، هدف‌ها و مأموریت‌ها را دنبال کن، روند پیشرفتت را در گزارش‌ها ببین و با منابعی که به دست می‌آوری سیارهٔ اختصاصی‌ات را توسعه بده. همراه هوشمند برای تحلیل و پیشنهاد و بخش آموزش نجوم برای یادگیری و آزمون‌های کوتاه در دسترس‌اند.',
   'set.about.credits': 'ساخته‌شده برای رشد واقعی · ذخیره‌سازی محلی · بدون ردیابی',
 
   'notify.missionTitle': 'ORYTH · مأموریت‌های امروز',
@@ -1269,7 +1269,7 @@ const EN: Record<TKey, string> = {
   'more.settings.sub': 'Appearance, language, notifications, data and AI',
 
   'set.title': 'Settings',
-  'set.sub': 'ORYTH control center',
+  'set.sub': '',
   'set.appearance': 'Appearance & display',
   'set.theme': 'Theme',
   'set.theme.cosmic': 'Cosmic',
@@ -1357,7 +1357,7 @@ const EN: Record<TKey, string> = {
   'set.ai.privacy': 'The key and settings stay only in this device’s storage and are not sent anywhere else.',
   'set.about': 'About ORYTH',
   'set.about.version': 'Version {v} · earlier data is migrated automatically',
-  'set.about.text': 'ORYTH is a personal-growth simulator: your real actions become resources, structures and a living planet. The scoring engine is transparent and deterministic; the AI only analyzes and suggests.',
+  'set.about.text': 'ORYTH is an app for personal growth and building better habits. Record daily activities, follow goals and missions, review your progress in reports, and use the resources you earn to develop your own planet. The AI companion offers analysis and suggestions, while the astronomy section provides lessons and short quizzes.',
   'set.about.credits': 'Built for real growth · local storage · no tracking',
 
   'notify.missionTitle': 'ORYTH · Today’s missions',
