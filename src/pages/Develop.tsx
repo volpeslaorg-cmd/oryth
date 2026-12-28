@@ -156,7 +156,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       <section className="builds-catalog builds-category-details">
         <div className="section-head">
           <h2 className="section-title">{fa ? BUILD_CATEGORIES.find((entry) => entry.id === category)?.name : BUILD_CATEGORIES.find((entry) => entry.id === category)?.nameEn}</h2>
-          
         </div>
         <div className="build-item-grid">
           {items.map((item) => {
@@ -228,13 +227,12 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
-        {selected ? (
+        {selected && (
           <div className="build-placement-hint" style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === selected.category)?.color ?? '#8abfff' } as React.CSSProperties}>
             <span><Icon name={selected.icon} size={22} /></span>
             <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'در نمای کامل، نقطهٔ دلخواهت روی سطح سیاره را لمس کن.' : 'In the full view, tap the location you want on the planet.'}</small></div>
             <Icon name="map-pin" size={18} />
           </div>
-        ) : (
         )}
       </section>
 
