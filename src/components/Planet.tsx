@@ -1194,20 +1194,30 @@ export default function Planet({
               0.006, 0.0012, 0.0045);
           }
         } else if (region.itemId === 'grove') {
-          const groveFloor = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
-          buildDisposables.push(groveFloor);
-          addMesh(cluster, groveFloor, buildMaterials.groundPlants, 0, 0.0018, 0,
-            region.radius * 0.92, region.radius * 0.92, 1, -Math.PI / 2);
+          // Organic grove: individually scattered trees and ground-cover patches, never a solid circular platform.
+          const random01 = (value: number) => {
+            const n = Math.sin(value * 127.1 + seedValue * 0.013) * 43758.5453;
+            return n - Math.floor(n);
+          };
           for (let i = 0; i < count; i++) {
-            const { x, z } = scatter(i);
-            addTree(cluster, x, z, 0.82 + (i % 5) * 0.11, false, i);
-            for (let tuft = 0; tuft < 2; tuft++) {
-              const a = i * 1.7 + tuft * Math.PI;
+            const angle = seedAngle + random01(i + 1) * Math.PI * 2;
+            const spread = region.radius * (0.28 + random01(i + 19) * 1.18);
+            const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
+            const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
+            addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
+            const tufts = lowPower ? 1 : 3;
+            for (let tuft = 0; tuft < tufts; tuft++) {
+              const tuftAngle = angle + random01(i * 5 + tuft + 89) * Math.PI * 2;
+              const tuftRadius = 0.008 + random01(i * 7 + tuft + 107) * 0.018;
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
-                x + Math.cos(a) * 0.012, 0.0035, z + Math.sin(a) * 0.012, 0.75, 0.45, 0.9);
+                x + Math.cos(tuftAngle) * tuftRadius, 0.0035, z + Math.sin(tuftAngle) * tuftRadius,
+                0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
             }
-            if (i % 3 === 0) addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
-              x + 0.012, 0.003, z - 0.008, 0.55, 0.42, 0.7);
+            if (random01(i + 167) > 0.58) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
+                x + (random01(i + 181) - 0.5) * 0.035, 0.003,
+                z + (random01(i + 197) - 0.5) * 0.035, 0.42, 0.36, 0.48);
+            }
           }
         } else if (region.itemId === 'orchard') {
           const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
@@ -1601,8 +1611,8 @@ export default function Planet({
         previewMarker.visible = false;
       }
 
-      // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
-      surface.rotation.y += dt * 0.02 * motion;
+      // Keep terrain and every placed structure in the same rotating coordinate frame.
+      // Independent surface rotation would make anchored builds appear to slide.
       clouds.rotation.y += dt * 0.055 * motion;
       dust.rotation.y -= dt * 0.045 * motion;
       dust.rotation.x = Math.sin(elapsed * 0.15) * 0.12;
