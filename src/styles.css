@@ -2942,30 +2942,22 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .settings-panel-content .seg {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07),inset 0 -5px 10px rgba(0,0,0,.15),0 7px 16px -13px rgba(0,0,0,.85);
 }
-.settings-panel-account .settings-panel-heading h2,
-.settings-panel-account .settings-panel-kicker { color: #ff777f; }
-.settings-panel-account .settings-panel-heading { border-color: rgba(255,75,92,.24); }
-.settings-panel-account .account-screen {
-  border-color: rgba(255,68,88,.42);
-  background:
-    radial-gradient(ellipse at 92% 0%,rgba(255,42,70,.15),transparent 44%),
-    linear-gradient(155deg,rgba(35,13,28,.98),rgba(10,8,19,.99) 72%);
-  box-shadow:
-    0 22px 58px -35px rgba(0,0,0,.98),
-    0 0 27px -12px rgba(255,35,70,.35),
-    inset 0 1px 0 rgba(255,210,218,.09),
-    inset 0 -12px 24px rgba(0,0,0,.27);
-}
 .account-screen .account-sign-out {
   min-height: 45px;
-  border-color: rgba(255,72,91,.58);
-  color: #ffe4e8;
-  background: linear-gradient(155deg,rgba(255,70,91,.24),rgba(112,12,35,.28));
-  box-shadow: inset 0 1px 0 rgba(255,225,230,.16),inset 0 -7px 12px rgba(55,0,12,.26),0 0 22px -9px rgba(255,35,70,.48);
+  border: 1px solid rgba(255,45,68,.78);
+  color: #ff5368;
+  background: linear-gradient(155deg,rgba(55,8,19,.96),rgba(18,5,12,.98));
+  text-shadow: 0 0 5px rgba(255,54,78,.75), 0 1px 0 rgba(0,0,0,.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255,180,190,.12),
+    inset 0 -8px 14px rgba(0,0,0,.5),
+    0 0 12px rgba(255,25,55,.35),
+    0 0 28px -5px rgba(255,20,50,.62);
 }
 .account-screen .account-sign-out:active {
-  background: linear-gradient(155deg,rgba(255,70,91,.3),rgba(112,12,35,.4));
-  box-shadow: inset 0 3px 10px rgba(45,0,10,.35),0 0 17px -8px rgba(255,35,70,.42);
+  color: #ff263f;
+  background: linear-gradient(155deg,rgba(72,7,20,.98),rgba(20,3,10,.99));
+  box-shadow: inset 0 3px 10px rgba(0,0,0,.55),0 0 18px rgba(255,25,55,.58);
 }
 .account-screen .account-submit {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22),inset 0 -7px 12px rgba(0,30,55,.16),0 10px 22px -14px rgba(60,170,245,.75);

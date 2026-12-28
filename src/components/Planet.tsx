@@ -229,8 +229,8 @@ void main() {
   else if (style > 1.5 && style < 2.5) landCol = basalt;
   else if (style > 2.5) landCol = mineralDesert;
 
-  float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.61, 0.77, h + ridges * 0.045);
+  float ridgeContrast = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
+  float mountain = smoothstep(0.61, 0.77, h + ridgeContrast * 0.045);
   float fractureMask = smoothstep(0.58, 0.78, fracture + (grain - 0.5) * 0.22);
   float sediment = smoothstep(0.42, 0.72, microFine * 0.62 + microUltra * 0.38);
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
@@ -238,7 +238,7 @@ void main() {
   landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
   landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
   landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
-  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridges * 0.16);
+  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridgeContrast * 0.16);
   landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
 
   vec3 col = landCol;
