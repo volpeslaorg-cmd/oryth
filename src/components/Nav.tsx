@@ -22,7 +22,7 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
 // Keep the app's existing RTL order: the first tab remains on the right.
 const PAD = 30;
 const HEIGHT = 70;
-const DURATION = 500;
+const DURATION = 320;
 
 export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const { t } = useT();
@@ -73,7 +73,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
     iconRefs.current.forEach((icon, index) => {
       if (!icon) return;
       const near = Math.max(0, 1 - Math.abs(x - centerOf(index)) / widthPerItem);
-      icon.style.transform = `translate(-50%, ${-31 * near}px)`;
+      icon.style.transform = `translate(-50%, calc(-50% - ${31 * near}px))`;
       icon.style.color = near > 0.5 ? 'var(--nav-on)' : '';
     });
   }, [centerOf, itemWidth]);
