@@ -3199,3 +3199,102 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-active-orb, .nav-icon-wrap, .nav-item, .nav-item > span:last-child { transition: none !important; }
 }
+
+
+/* Flat neutral toggle — native accessible checkbox, all artwork decorative. */
+.flat-switch {
+  position: relative;
+  display: inline-flex;
+  width: 48px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+}
+.flat-switch-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #626262;
+  border-radius: 999px;
+  background: #555;
+  transition: background-color 220ms ease, border-color 220ms ease;
+  pointer-events: none;
+}
+.flat-switch-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: none;
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1);
+}
+.flat-switch-thumb::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -34px;
+  left: -12px;
+  width: 58px;
+  height: 22px;
+  background: rgba(0,0,0,.62);
+  transform: rotate(45deg);
+  transform-origin: center;
+  pointer-events: none;
+}
+.flat-switch-tick {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+.flat-switch-tick path {
+  fill: none;
+  stroke: #222;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 220ms ease;
+}
+.switch {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.switch:checked + .flat-switch-track {
+  background: #d4d4d4;
+  border-color: #777;
+}
+.switch:checked + .flat-switch-track .flat-switch-thumb {
+  transform: translateX(20px);
+}
+:root[dir='rtl'] .switch:checked + .flat-switch-track .flat-switch-thumb {
+  transform: translateX(-20px);
+}
+.switch:checked + .flat-switch-track .flat-switch-tick path {
+  stroke-dashoffset: 0;
+}
+.switch:focus-visible + .flat-switch-track {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flat-switch-track,
+  .flat-switch-thumb,
+  .flat-switch-tick path {
+    transition: none !important;
+  }
+}
