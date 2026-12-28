@@ -194,7 +194,8 @@ void main() {
     microUltra = fbm2(p * 220.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
     microPores = noise(p * min(uTextureResolution * 0.12, 280.0) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
     ridges = ridgedFbm(p * 6.8 + vec3(3.8, 7.4, 1.6) + seedOffset * 2.8);
-    craterDistance = cellularDistance(p * 14.0 + seedOffset * 2.1);
+    // Smooth noise-shaped impact basins avoid the hard cellular blocks that can read as square tiles.
+    craterDistance = fbm2(p * 14.0 + vec3(2.6, 5.1, 8.4) + seedOffset * 2.1);
   }
 
   // Fade detail below the current screen-space pixel footprint to prevent shader aliasing.
@@ -206,8 +207,8 @@ void main() {
   microPores = mix(0.5, microPores, ultraFade);
 
   // Eroded impact basins and raised rims give the terrain a planetary geology profile.
-  float craterBasin = 1.0 - smoothstep(0.13, 0.43, craterDistance);
-  float craterRim = exp(-pow((craterDistance - 0.43) * 18.0, 2.0));
+  float craterBasin = 1.0 - smoothstep(0.22, 0.39, craterDistance);
+  float craterRim = exp(-pow((craterDistance - 0.39) * 22.0, 2.0));
   float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
 
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
@@ -247,7 +248,9 @@ void main() {
   landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
   landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
   landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridgeContrast * 0.16);
-  landCol *= 0.97 + micro * 0.03;
+  // Continuous, screen-filtered regolith and mineral-grain variation (kept deliberately subtle).
+  landCol *= 0.97 + micro * 0.03 + (microFine - 0.5) * 0.11
+    + (microUltra - 0.5) * 0.045 + (microPores - 0.5) * 0.018;
 
   vec3 col = landCol;
   float ice = 0.0;
@@ -606,7 +609,7 @@ export default function Planet({
       Object.assign(rotateHitArea.style, {
         position: 'absolute', left: '50%', top: '50%', width: '58%', aspectRatio: '1',
         transform: 'translate(-50%, -50%)', borderRadius: '50%', zIndex: '2',
-        touchAction: 'pan-y', background: 'transparent', cursor: 'grab',
+        touchAction: 'none', background: 'transparent', cursor: 'grab',
       });
       host.appendChild(rotateHitArea);
     }
@@ -1811,25 +1814,25 @@ export default function Planet({
         if (Math.hypot(dx, dy) < 6) return;
         if (Math.abs(dy) > Math.abs(dx) * 1.12) {
           gestureAxis = 'vertical';
-          pointers.delete(ev.pointerId);
-          dragging = false;
-          return;
+        } else {
+          gestureAxis = 'horizontal';
         }
-        gestureAxis = 'horizontal';
         try { rotateHitArea?.setPointerCapture(ev.pointerId); } catch { /* optional */ }
       }
-      if (gestureAxis === 'vertical') return;
-      if (gestureAxis === 'horizontal' && pointers.size === 1 && dragging) {
+      if ((gestureAxis === 'horizontal' || gestureAxis === 'vertical') && pointers.size === 1 && dragging) {
         ev.preventDefault();
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
-        yaw += dx * 0.006;
-        // Invert vertical drag so the globe follows the finger naturally.
-        pitch = clamp(pitch - dy * 0.007, -1.32, 1.32);
-        velYaw = dx * 0.006;
-        velPitch = -dy * 0.006;
+        if (gestureAxis === 'horizontal') {
+          yaw += dx * 0.006;
+          velYaw = dx * 0.006;
+        } else {
+          // The globe follows the finger: swipe up moves the surface upward, and vice versa.
+          pitch = clamp(pitch + dy * 0.007, -1.32, 1.32);
+          velPitch = dy * 0.006;
+        }
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
