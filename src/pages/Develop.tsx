@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Planet from '../components/Planet';
 import { PageHeader, ResourceIcon } from '../components/Common';
 import Icon from '../components/Icon';
@@ -7,7 +7,7 @@ import { useT } from '../lib/useT';
 import { num } from '../lib/date';
 import { hasResources } from '../lib/scoring';
 import { BRANCHES, branchEffect, branchLevelName, branchName, checkUpgrade, evolutionOf, MAX_BRANCH_LEVEL, stageOf } from '../lib/game';
-import { BUILD_CATEGORIES, BUILD_ITEMS, buildCounts, buildItem, type BuildItemInfo } from '../lib/builds';
+import { BUILD_CATEGORIES, BUILD_ITEMS, buildItem, type BuildItemInfo } from '../lib/builds';
 import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
 
 export default function Develop({ onBack }: { onBack: () => void }) {
@@ -17,6 +17,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const planet = app.data.planet;
   const [category, setCategory] = useState<BuildCategoryId>('plants');
   const [selectedItem, setSelectedItem] = useState<BuildItemId | null>(null);
+  const [viewerCategory, setViewerCategory] = useState<BuildCategoryId>('plants');
   const [viewerOpen, setViewerOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [purchaseSelection, setPurchaseSelection] = useState<BuildItemId[]>([]);
@@ -35,9 +36,16 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [viewerOpen]);
-  const counts = useMemo(() => buildCounts(planet.builds), [planet.builds]);
   const items = BUILD_ITEMS.filter((item) => item.category === category);
   const selected = selectedItem ? buildItem(selectedItem) : undefined;
+  const viewerItems = BUILD_ITEMS.filter((item) => item.category === viewerCategory && (planet.purchasedBuilds[item.id] ?? 0) > 0);
+  const viewerInventoryCount = viewerItems.reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
+  const counts = BUILD_CATEGORIES.reduce((result, entry) => {
+    result[entry.id] = BUILD_ITEMS
+      .filter((item) => item.category === entry.id)
+      .reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
+    return result;
+  }, {} as Record<BuildCategoryId, number>);
 
   const nameOf = (item: BuildItemInfo) => fa ? item.name : item.nameEn;
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
@@ -50,7 +58,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const confirmPlacement = () => {
     if (!selected || !pendingPosition || (planet.purchasedBuilds[selected.id] ?? 0) < 1) return;
     app.placeBuild(selected.category, selected.id, pendingPosition);
-    app.notify(fa ? `${selected.name} ساخته شد.` : `${selected.nameEn} placed.`);
+    app.notify(fa ? selected.name + ' روی سیاره قرار گرفت.' : selected.nameEn + ' placed on the planet.');
     setPendingPosition(null);
     setSelectedItem(null);
   };
@@ -141,7 +149,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             type="button"
             className={category === entry.id ? 'build-category-card active' : 'build-category-card'}
             style={{ '--build-color': entry.color } as React.CSSProperties}
-            onClick={() => { setCategory(entry.id); setSelectedItem(null); }}
+            onClick={() => setCategory(entry.id)}
             aria-pressed={category === entry.id}
           >
             <span className="build-category-icon"><Icon name={entry.icon} size={20} /></span>
@@ -160,30 +168,23 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <div className="build-item-grid">
           {items.map((item) => {
             const affordable = hasResources(planet.resources, item.cost);
-            const active = selectedItem === item.id;
-            const owned = planet.purchasedBuilds[item.id] ?? 0;
+            const queued = purchaseSelection.includes(item.id);
             return (
               <button
                 key={item.id}
                 type="button"
-                className={active ? 'build-item-card selected' : purchaseSelection.includes(item.id) ? 'build-item-card purchase-selected' : 'build-item-card'}
+                className={queued ? 'build-item-card purchase-selected' : 'build-item-card'}
                 onClick={() => {
-                  const owned = planet.purchasedBuilds[item.id] ?? 0;
-                  if (owned > 0) {
-                    setSelectedItem(active ? null : item.id);
-                    setPendingPosition(null);
-                    return;
-                  }
                   if (!affordable) {
                     app.notify(fa ? 'منابع کافی برای خرید این سازه نداری.' : 'Not enough resources to purchase this build.');
                     return;
                   }
                   setPurchaseSelection((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]);
                 }}
-                aria-pressed={active}
+                aria-pressed={queued}
                 style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties}
               >
-                <span className="build-item-top"><span className="build-item-icon"><Icon name={item.icon} size={23} /></span>{(active || purchaseSelection.includes(item.id)) && <Icon name="check-circle-2" size={17} />}</span>
+                <span className="build-item-top"><span className="build-item-icon"><Icon name={item.icon} size={23} /></span>{queued && <Icon name="check-circle-2" size={17} />}</span>
                 <strong>{nameOf(item)}</strong>
                 <small>{descriptionOf(item)}</small>
                 <span className="build-costs">
@@ -193,7 +194,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                     </span>
                   ))}
                 </span>
-                {owned > 0 ? <span className="build-owned">{fa ? `موجودی ×${num(owned, lang)} · انتخاب برای ساخت` : `Owned ×${owned} · Select to place`}</span> : <span className="build-buy-label">{purchaseSelection.includes(item.id) ? (fa ? '✓ انتخاب برای خرید' : '✓ Selected to buy') : (affordable ? (fa ? 'انتخاب برای خرید' : 'Select to buy') : (fa ? 'منابع ناکافی' : 'Not enough resources'))}</span>}
+                <span className="build-buy-label">{queued ? (fa ? '✓ انتخاب برای خرید' : '✓ Selected to buy') : (affordable ? (fa ? 'انتخاب برای خرید' : 'Select to buy') : (fa ? 'منابع ناکافی' : 'Not enough resources'))}</span>
               </button>
             );
           })}
@@ -203,68 +204,52 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </button>}
       </section>
 
-      <section className="build-inventory-section card">
-        <div className="section-head">
-          <h2 className="section-title">{fa ? 'سازه‌های خریداری‌شده' : 'Purchased builds'}</h2>
-          <span className="tiny muted">{num(Object.values(planet.purchasedBuilds).reduce((sum, count) => sum + (count ?? 0), 0), lang)}</span>
-        </div>
-        <div className="build-inventory-list">
-          {BUILD_ITEMS.filter((item) => (planet.purchasedBuilds[item.id] ?? 0) > 0).map((item) => {
-            const active = selectedItem === item.id;
-            const owned = planet.purchasedBuilds[item.id] ?? 0;
-            return <button type="button" key={item.id} className={active ? 'build-inventory-chip active' : 'build-inventory-chip'} onClick={() => setSelectedItem(active ? null : item.id)} aria-pressed={active}>
-              <Icon name={item.icon} size={16} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
-            </button>;
-          })}
-          {Object.values(planet.purchasedBuilds).every((count) => !count) && <p className="build-placement-idle">{fa ? 'هنوز سازه‌ای نخریده‌ای. از فهرست بالا خرید کن.' : 'No builds purchased yet. Buy one from the catalog above.'}</p>}
-        </div>
-      </section>
-
-      <section className="builds-planet-section">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">{fa ? 'اضافه کردن سازه‌ها به سیاره' : 'Add builds to planet'}</h2>
-          </div>
-          {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
-        </div>
-        {selected && (
-          <div className="build-placement-hint" style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === selected.category)?.color ?? '#8abfff' } as React.CSSProperties}>
-            <span><Icon name={selected.icon} size={22} /></span>
-            <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'در نمای کامل، نقطهٔ دلخواهت روی سطح سیاره را لمس کن.' : 'In the full view, tap the location you want on the planet.'}</small></div>
-            <Icon name="map-pin" size={18} />
-          </div>
-        )}
-      </section>
-
       {viewerOpen && (
-        <div className="planet-fullscreen" role="dialog" aria-modal="true" aria-label={fa ? 'نمای تمام‌صفحهٔ سیاره' : 'Full-screen planet viewer'}>
-          <Planet
-            evolution={evolutionOf(planet)}
-            variant="explorer"
-            quality={app.data.prefs.quality}
-            motion={app.data.prefs.motion}
-            builds={planet.builds}
-            seed={planet.seed}
-            placementEnabled={!!selected}
-            previewPosition={pendingPosition}
-            onPlaceBuild={placeAt}
-          />
+        <div className="planet-fullscreen" role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
+          <Planet evolution={evolutionOf(planet)} variant="explorer" quality={app.data.prefs.quality} motion={app.data.prefs.motion} builds={planet.builds} seed={planet.seed} placementEnabled={!!selected} previewPosition={pendingPosition} onPlaceBuild={placeAt} />
           <div className="planet-fullscreen-top">
-            <button type="button" className="planet-viewer-close" onClick={() => setViewerOpen(false)} aria-label={fa ? 'بستن' : 'Close'}>
-              <Icon name="x" size={21} />
-            </button>
-            <div>
-              <strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong>
+            <button type="button" className="planet-viewer-close" onClick={() => setViewerOpen(false)} aria-label={fa ? 'بستن' : 'Close'}><Icon name="x" size={21} /></button>
+            <div><strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong></div>
+          </div>
+          <div className="planet-build-manager">
+            <div className="planet-build-categories" aria-label={fa ? 'شاخه‌های سازه' : 'Structure branches'}>
+              {BUILD_CATEGORIES.map((entry) => {
+                const owned = BUILD_ITEMS.filter((item) => item.category === entry.id).reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
+                return <button key={entry.id} type="button" className={viewerCategory === entry.id ? 'planet-build-category active' : 'planet-build-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => { setViewerCategory(entry.id); setSelectedItem(null); setPendingPosition(null); }} aria-expanded={viewerCategory === entry.id}>
+                  <Icon name={entry.icon} size={18} /><strong>{fa ? entry.name : entry.nameEn}</strong><small>{num(owned, lang)}</small>
+                </button>;
+              })}
             </div>
+            <section className="planet-build-drawer" key={viewerCategory}>
+              <div className="planet-build-drawer-head">
+                <strong>{fa ? BUILD_CATEGORIES.find((entry) => entry.id === viewerCategory)?.name : BUILD_CATEGORIES.find((entry) => entry.id === viewerCategory)?.nameEn}</strong>
+                <span>{fa ? num(viewerInventoryCount, lang) + ' سازه در موجودی' : viewerInventoryCount + ' available'}</span>
+              </div>
+              {viewerItems.length > 0 ? <div className="planet-build-inventory">
+                {viewerItems.map((item) => {
+                  const owned = planet.purchasedBuilds[item.id] ?? 0, active = selectedItem === item.id;
+                  return <button type="button" key={item.id} className={active ? 'planet-build-inventory-item active' : 'planet-build-inventory-item'} style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties} onClick={() => { setSelectedItem(active ? null : item.id); setPendingPosition(null); }} aria-pressed={active}>
+                    <Icon name={item.icon} size={17} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
+                  </button>;
+                })}
+              </div> : <p className="planet-build-empty">{fa ? 'هنوز سازه‌ای از این شاخه نخریده‌ای. از صفحهٔ توسعهٔ سیاره خرید کن.' : 'No structures from this branch yet. Purchase them in Planet Development.'}</p>}
+              {selected && <div className="planet-build-placement">
+                <div className="planet-build-placement-copy">
+                  <strong>{fa ? 'انتخاب‌شده: ' + nameOf(selected) : 'Selected: ' + nameOf(selected)}</strong>
+                  <small>{fa ? 'برای انتخاب نقطه، روی محل دلخواه سطح سیاره ضربه بزن.' : 'Tap any point on the planet surface to choose its location.'}</small>
+                </div>
+                <button type="button" className="planet-build-cancel" onClick={() => { setSelectedItem(null); setPendingPosition(null); }}>{fa ? 'لغو' : 'Cancel'}</button>
+              </div>}
+            </section>
           </div>
           <div className="planet-fullscreen-bottom">
             <span>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Drag to rotate · Pinch to zoom'}</span>
-            {selected && <span>{pendingPosition ? (fa ? 'محل انتخاب شد' : 'Location selected') : (fa ? 'برای انتخاب محل، سیاره را لمس کن' : 'Tap the planet to choose a location')}</span>}
-            {selected && pendingPosition && <button type="button" className="btn btn-primary btn-sm" onClick={confirmPlacement}><Icon name="check" size={15} />{fa ? 'تأیید ساخت' : 'Confirm'}</button>}
+            {selected && <span>{pendingPosition ? (fa ? 'محل انتخاب شد' : 'Location selected') : (fa ? 'روی سیاره محل ساخت را انتخاب کن' : 'Tap the planet to choose a location')}</span>}
+            {selected && pendingPosition && <button type="button" className="btn btn-primary btn-sm" onClick={confirmPlacement}><Icon name="check" size={15} />{fa ? 'قرار دادن سازه' : 'Place structure'}</button>}
           </div>
         </div>
       )}
-
+      
       {planet.builds.length > 0 && (
         <section className="builds-regions">
           <div className="section-head"><h2 className="section-title">{fa ? 'مناطق ساخته‌شده' : 'Built regions'}</h2><span className="tiny muted">{num(planet.builds.length, lang)}</span></div>
