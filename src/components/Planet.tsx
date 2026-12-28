@@ -813,7 +813,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: 2048 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -1770,6 +1770,11 @@ export default function Planet({
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
       uProgress.value = evo;
+      // Use richer micro-detail while idle, then lower shader sampling during rotation
+      // so the higher-resolution terrain does not make touch interaction feel heavy.
+      surfaceMat.uniforms.uTextureResolution.value = lowPower
+        ? (interactionActive ? 1536 : 2048)
+        : (interactionActive ? 2048 : 2560);
       const preview = previewRef.current;
       if (preview) {
         previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
