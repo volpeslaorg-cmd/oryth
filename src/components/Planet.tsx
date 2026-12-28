@@ -1455,6 +1455,16 @@ export default function Planet({
             const x = (column - (columns - 1) / 2) * spacing;
             const z = (row - (rows - 1) / 2) * spacing;
             addTree(cluster, x, z, 0.9 + (i % 3) * 0.08, true, i);
+            // Each orchard tree gets a small irregular grass bed, not one continuous lawn.
+            const orchardPatch = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+              x + (i % 2 ? 0.004 : -0.003), 0.0028, z + (i % 3 - 1) * 0.003,
+              0.024 + (i % 3) * 0.004, 0.019 + (i % 2) * 0.004, 1, -Math.PI / 2);
+            orchardPatch.rotation.y = i * 0.83;
+            orchardPatch.renderOrder = 1;
+            if (i % 3 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+                x + 0.026, 0.0034, z - 0.018, 0.48, 0.32, 0.55);
+            }
           }
           // Low orchard boundary posts make the cultivated rows legible without a platform.
           for (let side = -1; side <= 1; side += 2) {
