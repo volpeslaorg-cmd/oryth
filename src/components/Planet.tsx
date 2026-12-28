@@ -1015,6 +1015,27 @@ export default function Planet({
               ctx.strokeStyle = 'rgba(220,245,170,0.35)'; ctx.lineWidth = 0.7;
               ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
             }
+          } else if (kind === 'grass') {
+            const ground = ctx.createLinearGradient(0, 0, 128, 128);
+            ground.addColorStop(0, '#9acb59'); ground.addColorStop(0.48, base); ground.addColorStop(1, '#285b2b');
+            ctx.fillStyle = ground; ctx.fillRect(0, 0, 128, 128);
+            // Fine crossed blades and tiny soil shadows form a static high-detail grass albedo.
+            for (let i = 0; i < 520; i++) {
+              const x = (i * 47 + (i % 7) * 13) % 128;
+              const y = (i * 83 + (i % 11) * 5) % 128;
+              const length = 2.5 + (i % 6) * 1.35;
+              const lean = ((i * 17) % 13) - 6;
+              ctx.strokeStyle = i % 5 === 0 ? 'rgba(190,224,112,0.78)'
+                : i % 3 === 0 ? 'rgba(27,83,34,0.68)' : 'rgba(72,137,53,0.72)';
+              ctx.lineWidth = i % 4 === 0 ? 1.15 : 0.72;
+              ctx.beginPath(); ctx.moveTo(x, y + length * 0.45);
+              ctx.quadraticCurveTo(x + lean * 0.35, y, x + lean, y - length * 0.55); ctx.stroke();
+            }
+            for (let i = 0; i < 180; i++) {
+              const x = (i * 61 + 9) % 128, y = (i * 37 + 21) % 128;
+              ctx.fillStyle = i % 2 ? 'rgba(27,54,24,0.22)' : 'rgba(205,190,115,0.14)';
+              ctx.beginPath(); ctx.arc(x, y, 0.45 + (i % 3) * 0.35, 0, Math.PI * 2); ctx.fill();
+            }
           } else if (kind === 'glass') {
             const gradient = ctx.createLinearGradient(0, 0, 128, 128);
             gradient.addColorStop(0, accent); gradient.addColorStop(0.45, base); gradient.addColorStop(1, 'rgba(210,240,255,0.35)');
@@ -1071,6 +1092,7 @@ export default function Planet({
         roof: makeBuildTexture('roof', '#354b68', '#66809a'),
         warmRoof: makeBuildTexture('roof', '#965c42', '#c18a65'),
         leaf: makeBuildTexture('leaf', '#28683d', '#8bcf78'),
+        grass: makeBuildTexture('grass', '#4f913d', '#a8cf62'),
         glass: makeBuildTexture('glass', '#397eaa', '#b9e7f5'),
         panel: makeBuildTexture('panel', '#17436f', '#397cb0'),
         metal: makeBuildTexture('metal', '#65798a', '#aab9c2'),
@@ -1082,9 +1104,9 @@ export default function Planet({
         groundPlants: new THREE.MeshBasicMaterial({ color: 0x78b95d, map: buildTextures.leaf }),
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
         bark: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00034, roughness: 0.96 }),
-        grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
+        grass: new THREE.MeshBasicMaterial({ color: 0xa2d86c, map: buildTextures.grass }),
         grassPatch: new THREE.MeshStandardMaterial({
-          color: 0x9bd66b, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
+          color: 0xb0dc79, map: buildTextures.grass, bumpMap: buildTextures.grass,
           bumpScale: 0.00072, roughness: 1, metalness: 0,
           emissive: 0x173b0b, emissiveIntensity: 0.18,
         }),
@@ -1417,7 +1439,7 @@ export default function Planet({
               x, 0.0019, z,
               patchRadius * (0.88 + random01(i + 277) * 0.24),
               patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
-            patchMesh.rotation.y = random01(i + 293) * Math.PI * 2;
+            patchMesh.rotateZ(random01(i + 293) * Math.PI * 2);
             patchMesh.renderOrder = 1;
 
             // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
@@ -1434,7 +1456,7 @@ export default function Planet({
             const flowerGroups = lowPower ? 1 : 2;
             for (let group = 0; group < flowerGroups; group++) {
               const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
-              const flowerDistance = 0.018 + random01(i + group + 313) * 0.055;
+              const flowerDistance = 0.012 + random01(i + group + 313) * patchRadius * 0.78;
               const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
               const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
               const petalMaterial = random01(i + group + 331) > 0.66
