@@ -155,9 +155,12 @@ void main() {
   }
 
   float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
-  float land = smoothstep(0.555, 0.595, h);
-  float coast = smoothstep(0.535, 0.575, h) * (1.0 - land);
-  float shelf = smoothstep(0.505, 0.56, h) * (1.0 - land);
+  // Broad, continuous transition bands avoid the pasted-tile coastline look.
+  float land = smoothstep(0.525, 0.635, h);
+  float coastBand = smoothstep(0.485, 0.565, h) * (1.0 - smoothstep(0.525, 0.635, h));
+  float shelfBand = smoothstep(0.445, 0.555, h) * (1.0 - smoothstep(0.485, 0.565, h));
+  float coast = clamp(coastBand, 0.0, 1.0);
+  float shelf = clamp(shelfBand, 0.0, 1.0);
 
   // Deep ocean, continental shelves and subtle turquoise shallows.
   float basin = smoothstep(0.36, 0.66, detail);
@@ -218,7 +221,7 @@ void main() {
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.025, 0.34, land) * (1.0 - ice * 0.72);
+  float bumpAmt = mix(0.018, 0.22, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -1565,7 +1568,7 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 20 : 1000 / 30) : (lowPower ? 1000 / 24 : 1000 / 36);
+    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 18 : 1000 / 24) : (lowPower ? 1000 / 20 : 1000 / 30);
     const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
     let inView = true;
     let lastFrameAt = 0;
