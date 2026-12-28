@@ -100,6 +100,40 @@ float fbm3(vec3 p) {
 float fbm2(vec3 p) {
   return 0.6 * noise(p) + 0.3 * noise(p * 2.1 + vec3(3.1, 1.7, 5.3));
 }
+
+float ridgedFbm(vec3 p) {
+  float sum = 0.0;
+  float amplitude = 0.55;
+  for (int i = 0; i < 4; i++) {
+    float n = noise(p);
+    sum += (1.0 - abs(n * 2.0 - 1.0)) * amplitude;
+    p = p * 2.08 + vec3(2.7, 6.1, 3.9);
+    amplitude *= 0.48;
+  }
+  return sum;
+}
+
+float cellularDistance(vec3 p) {
+  vec3 cell = floor(p);
+  vec3 local = fract(p);
+  float nearest = 2.0;
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      for (int z = -1; z <= 1; z++) {
+        vec3 offset = vec3(float(x), float(y), float(z));
+        vec3 neighbor = cell + offset;
+        vec3 feature = vec3(
+          hash(neighbor + vec3(1.7, 3.1, 5.3)),
+          hash(neighbor + vec3(7.2, 2.4, 1.8)),
+          hash(neighbor + vec3(4.6, 8.1, 2.7))
+        );
+        vec3 delta = offset + feature * 0.82 + 0.09 - local;
+        nearest = min(nearest, length(delta));
+      }
+    }
+  }
+  return nearest;
+}
 `;
 
 const PLANET_VERTEX = /* glsl */ `
@@ -151,18 +185,27 @@ void main() {
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
+  float ridges = 0.5;
+  float craterDistance = 1.0;
   if (uDetail > 0.5) {
-    // Eight procedural geological layers: continents, regions, relief, fractures,
-    // grains, fine sediment, crystalline detail and 2K-scale surface pores.
+    // Multi-scale strata, fine regolith, crystalline grains and high-frequency pores.
     fracture = fbm2(p * 58.0 + vec3(5.4, 3.2, 8.7) + seedOffset * 5.2);
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
     microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
     microPores = noise(p * (uTextureResolution * 0.38) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
+    ridges = ridgedFbm(p * 6.8 + vec3(3.8, 7.4, 1.6) + seedOffset * 2.8);
+    craterDistance = cellularDistance(p * 14.0 + seedOffset * 2.1);
   }
 
+  // Eroded impact basins and raised rims give the terrain a planetary geology profile.
+  float craterBasin = 1.0 - smoothstep(0.13, 0.43, craterDistance);
+  float craterRim = exp(-pow((craterDistance - 0.43) * 18.0, 2.0));
+  float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
+
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
-    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
+  float h = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
+    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+    + ridges * 0.035 + craterRelief * 0.045;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
   float strataWave = sin((cont * 31.0 + detail * 13.0 + fracture * 5.0) * 6.28318);
@@ -193,7 +236,10 @@ void main() {
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
   landCol = mix(landCol, landCol * vec3(0.62, 0.58, 0.52), fractureMask * 0.22);
   landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
-  landCol *= 0.9 + micro * 0.12 + microFine * 0.035;
+  landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
+  landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
+  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridges * 0.16);
+  landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
 
   vec3 col = landCol;
   float surfaceGrain = (grain - 0.5) * 0.028
@@ -216,8 +262,9 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
-    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
+  float hBump = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
+    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+    + ridges * 0.035 + craterRelief * 0.045;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
@@ -232,6 +279,9 @@ void main() {
 
   vec3 lit = col * (0.07 + diff * 1.35 * (0.35 + 0.65 * day));
   lit += col * vec3(0.025, 0.035, 0.07) * night;
+  float mineralGlint = pow(max(dot(reflect(-L, N), V), 0.0), 42.0)
+    * mineral * (0.025 + microUltra * 0.055) * day;
+  lit += vec3(0.72, 0.57, 0.39) * mineralGlint;
 
   // بازتاب و برق نور خورشید روی اقیانوس
   vec3 H = normalize(L + V);
