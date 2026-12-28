@@ -84,9 +84,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.replaceAll({ ...app.data, planet: { ...planet, seed: [Math.random() * 31, Math.random() * 31, Math.random() * 31] } })}>
-          <Icon name="shuffle" size={15} />{fa ? 'سیارهٔ تصادفی جدید' : 'Randomize planet'}
-        </button>
       </div>
 
       <section className="development-panel card">
@@ -150,17 +147,16 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             <span className="build-category-icon"><Icon name={entry.icon} size={20} /></span>
             <span className="build-category-copy">
               <strong>{fa ? entry.name : entry.nameEn}</strong>
-              <small>{fa ? entry.description : entry.descriptionEn}</small>
             </span>
             <span className="build-category-count">{num(counts[entry.id], lang)}</span>
           </button>
         ))}
       </section>
 
-      <section className="builds-catalog">
+      <section className="builds-catalog builds-category-details">
         <div className="section-head">
-          <h2 className="section-title">{fa ? 'انتخاب سازه' : 'Choose a build'}</h2>
-          <span className="tiny muted">{num(items.length, lang)} {fa ? 'گزینه' : 'options'}</span>
+          <h2 className="section-title">{fa ? BUILD_CATEGORIES.find((entry) => entry.id === category)?.name : BUILD_CATEGORIES.find((entry) => entry.id === category)?.nameEn}</h2>
+          
         </div>
         <div className="build-item-grid">
           {items.map((item) => {
