@@ -673,7 +673,7 @@ const FA = {
   'set.ai.privacy': 'کلید و تنظیمات فقط در حافظهٔ همین دستگاه می‌مانند و به هیچ جای دیگری فرستاده نمی‌شوند.',
   'set.about': 'دربارهٔ ORYTH',
   'set.about.version': 'نسخهٔ {v} · داده‌های نسخهٔ قبل به‌طور خودکار منتقل می‌شوند',
-  'set.about.text': 'ORYTH یک شبیه‌ساز رشد شخصی است: کارهای واقعی تو به منابع، سازه‌ها و یک سیارهٔ زنده تبدیل می‌شوند. موتور امتیازدهی شفاف و قطعی است و هوش مصنوعی فقط تحلیل و پیشنهاد می‌دهد.',
+  'set.about.text': 'ORYTH فضایی برای ساختن عادت‌های بهتر و دنبال‌کردن رشد شخصی است. فعالیت‌های روزانه‌ات را ثبت کن، مأموریت‌ها و هدف‌ها را پیش ببر، گزارش پیشرفتت را ببین و با دریافت منابع، سیارهٔ اختصاصی خودت را در چهار شاخه گسترش بده. همراه هوشمند برای تحلیل و پیشنهاد در کنارت است و بخش آموزش نجوم هم درس‌ها و آزمون‌های کوتاه دارد.',
   'set.about.credits': 'ساخته‌شده برای رشد واقعی · ذخیره‌سازی محلی · بدون ردیابی',
 
   'notify.missionTitle': 'ORYTH · مأموریت‌های امروز',
@@ -1357,7 +1357,7 @@ const EN: Record<TKey, string> = {
   'set.ai.privacy': 'The key and settings stay only in this device’s storage and are not sent anywhere else.',
   'set.about': 'About ORYTH',
   'set.about.version': 'Version {v} · earlier data is migrated automatically',
-  'set.about.text': 'ORYTH is a personal-growth simulator: your real actions become resources, structures and a living planet. The scoring engine is transparent and deterministic; the AI only analyzes and suggests.',
+  'set.about.text': 'ORYTH is a space for building better habits and tracking personal growth. Record daily activities, complete missions and goals, review your progress, and use the resources you earn to expand your own planet across four branches. The AI companion offers analysis and suggestions, while the astronomy section adds short lessons and quizzes.',
   'set.about.credits': 'Built for real growth · local storage · no tracking',
 
   'notify.missionTitle': 'ORYTH · Today’s missions',
