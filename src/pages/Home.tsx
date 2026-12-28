@@ -58,9 +58,6 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
           builds={planet.builds}
           seed={planet.seed}
         />
-        <div className="planet-hero-caption">
-          <span className="planet-name">{t('home.planet')}</span>
-        </div>
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
