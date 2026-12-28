@@ -3087,3 +3087,115 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   .nav-icon-wrap, .nav-item, .nav-item > span:last-child { transition: none !important; }
 }
+
+
+/* ORYTH navigation — detached active medallion glides between tabs. */
+.bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  direction: rtl;
+  align-items: end;
+  min-height: 88px;
+  padding: 18px 7px 8px;
+  gap: 0;
+  overflow: visible;
+  isolation: isolate;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.055), transparent 38%),
+    linear-gradient(160deg, rgba(39,29,19,.97), rgba(12,12,15,.985) 72%);
+  border-color: rgba(235,174,82,.3);
+  border-radius: 25px;
+  box-shadow: 0 18px 42px -20px rgba(0,0,0,.96), inset 0 1px 0 rgba(255,225,174,.13), inset 0 -9px 18px rgba(0,0,0,.38);
+}
+.nav-active-orb {
+  position: absolute;
+  z-index: 1;
+  top: -25px;
+  width: calc((100% - 14px) / 5);
+  height: 66px;
+  display: block;
+  pointer-events: none;
+  transition: right .44s cubic-bezier(.22,.82,.22,1);
+}
+.nav-active-orb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 32% 21%, rgba(255,255,255,.68), transparent 34%), linear-gradient(150deg, #f8d995 0%, #d89c4d 58%, #9b6128 100%);
+  border: 1px solid rgba(255,226,171,.88);
+  box-shadow: 0 6px 0 #704318, 0 12px 20px rgba(0,0,0,.48), 0 0 17px rgba(245,184,91,.16), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -6px 10px rgba(91,48,12,.28);
+}
+.nav-item {
+  z-index: 2;
+  min-width: 0;
+  min-height: 57px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  padding: 0 2px 2px;
+  color: #82949a;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transition: color .28s ease;
+}
+.nav-icon-wrap {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+  z-index: 3;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  transform: translateY(0) scale(1);
+  transition: transform .44s cubic-bezier(.22,.82,.22,1), color .24s ease, filter .28s ease;
+}
+.nav-icon-wrap svg { width: 23px; height: 23px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.38)); }
+.nav-item > span:last-child {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  line-height: 1.35;
+  transition: color .26s ease, transform .26s ease;
+}
+.nav-item.active { color: #f8d28d; background: transparent; box-shadow: none; }
+.nav-item.active .nav-icon-wrap {
+  color: #2b1a08;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px rgba(70,36,8,.28));
+  transform: translateY(-27px) scale(1.02);
+}
+.nav-item.active .nav-icon-wrap svg { filter: drop-shadow(0 1px 1px rgba(38,20,5,.3)); }
+.nav-item.active > span:last-child { color: #f8d28d; font-weight: 800; transform: translateY(-1px); }
+.nav-item.nav-home { margin: 0; padding-top: 0; color: #82949a; }
+.nav-item.nav-home.active { color: #f8d28d; background: transparent; box-shadow: none; }
+.nav-item:active .nav-icon-wrap { transform: translateY(0) scale(.94); }
+.nav-item.active:active .nav-icon-wrap { transform: translateY(-26px) scale(1); }
+@media (max-width: 380px) {
+  .bottom-nav { min-height: 82px; padding: 17px 5px 7px; }
+  .nav-active-orb { top: -23px; height: 60px; }
+  .nav-active-orb::before { width: 58px; height: 58px; }
+  .nav-item { min-height: 54px; }
+  .nav-icon-wrap { width: 36px; height: 36px; }
+  .nav-item.active .nav-icon-wrap { transform: translateY(-24px) scale(1); }
+  .nav-item.active:active .nav-icon-wrap { transform: translateY(-23px) scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-active-orb, .nav-icon-wrap, .nav-item, .nav-item > span:last-child { transition: none !important; }
+}

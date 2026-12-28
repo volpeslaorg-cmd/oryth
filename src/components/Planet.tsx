@@ -191,11 +191,19 @@ void main() {
     // Multi-scale strata, fine regolith, crystalline grains and high-frequency pores.
     fracture = fbm2(p * 58.0 + vec3(5.4, 3.2, 8.7) + seedOffset * 5.2);
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
-    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
-    microPores = noise(p * (uTextureResolution * 0.38) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
+    microUltra = fbm2(p * 220.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
+    microPores = noise(p * min(uTextureResolution * 0.12, 280.0) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
     ridges = ridgedFbm(p * 6.8 + vec3(3.8, 7.4, 1.6) + seedOffset * 2.8);
     craterDistance = cellularDistance(p * 14.0 + seedOffset * 2.1);
   }
+
+  // Fade detail below the current screen-space pixel footprint to prevent shader aliasing.
+  float pixelFootprint = max(length(dFdx(p)), length(dFdy(p)));
+  float fineFade = 1.0 - smoothstep(0.62, 1.25, pixelFootprint * 168.0);
+  float ultraFade = 1.0 - smoothstep(0.58, 1.18, pixelFootprint * 280.0);
+  microFine = mix(0.5, microFine, fineFade);
+  microUltra = mix(0.5, microUltra, ultraFade);
+  microPores = mix(0.5, microPores, ultraFade);
 
   // Eroded impact basins and raised rims give the terrain a planetary geology profile.
   float craterBasin = 1.0 - smoothstep(0.13, 0.43, craterDistance);
@@ -203,8 +211,8 @@ void main() {
   float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
 
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
-    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+  float h = cont * 0.64 + detail * 0.14 + micro * 0.075 + fracture * 0.035
+    + microFine * 0.025 + microUltra * 0.008 + microPores * 0.0015
     + ridges * 0.035 + craterRelief * 0.045;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
@@ -242,12 +250,12 @@ void main() {
   landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
 
   vec3 col = landCol;
-  float surfaceGrain = (grain - 0.5) * 0.028
-    + (fracture - 0.5) * 0.022
-    + (micro - 0.5) * 0.026
-    + (microFine - 0.5) * 0.02
-    + (microUltra - 0.5) * 0.014
-    + (microPores - 0.5) * 0.009;
+  float surfaceGrain = (grain - 0.5) * 0.012
+    + (fracture - 0.5) * 0.009
+    + (micro - 0.5) * 0.011
+    + (microFine - 0.5) * 0.006
+    + (microUltra - 0.5) * 0.0025
+    + (microPores - 0.5) * 0.001;
   col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
   float ice = 0.0;
 
@@ -262,8 +270,8 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
-    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+  float hBump = cont * 0.64 + detail * 0.14 + micro * 0.075 + fracture * 0.035
+    + microFine * 0.025 + microUltra * 0.008 + microPores * 0.0015
     + ridges * 0.035 + craterRelief * 0.045;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
@@ -271,7 +279,7 @@ void main() {
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.018, 0.22, land) * (1.0 - ice * 0.72);
+  float bumpAmt = mix(0.012, 0.075, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -1146,6 +1154,20 @@ export default function Planet({
       const geometryDetail = quality !== 'low';
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
         sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
+        canopy: (() => {
+          const geometry = new THREE.SphereGeometry(0.5, lowPower ? 16 : 24, lowPower ? 12 : 18);
+          const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+            const wobble = 1
+              + Math.sin(x * 13.0 + z * 8.0) * 0.035
+              + Math.sin(y * 17.0 - x * 6.0) * 0.022
+              + Math.cos(z * 19.0 + y * 5.0) * 0.018;
+            positions.setXYZ(i, x * wobble, y * wobble, z * wobble);
+          }
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, geometryDetail ? 16 : 10),
         branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
@@ -1194,7 +1216,7 @@ export default function Planet({
             x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
             1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
         }
-        for (let limb = 0; limb < (lowPower ? 1 : 3); limb++) {
+        for (let limb = 0; limb < (lowPower ? 2 : 4); limb++) {
           const a = limb * Math.PI / 2 + variant * 0.7;
           const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
             x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
@@ -1214,7 +1236,7 @@ export default function Planet({
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
           if (lowPower && leafIndex > 2) return;
-          const crown = addMesh(parent, buildGeometries.sphere,
+          const crown = addMesh(parent, buildGeometries.canopy,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
             sx * size, sy * size * 1.28, sz * size);
@@ -1222,14 +1244,14 @@ export default function Planet({
         });
         // A raised central crown and two offset upper lobes give the canopy a rounded,
         // layered silhouette that remains visibly volumetric from a top-down camera.
-        addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+        addMesh(parent, buildGeometries.canopy, buildMaterials.leafLight,
           x - 0.0025 * size, crownY + 0.0085 * size, z + 0.0015 * size,
           0.0068 * size, 0.0085 * size, 0.0068 * size);
         if (!lowPower) {
-          addMesh(parent, buildGeometries.sphere, buildMaterials.leaf,
+          addMesh(parent, buildGeometries.canopy, buildMaterials.leaf,
             x + 0.006 * size, crownY + 0.0035 * size, z - 0.004 * size,
             0.0065 * size, 0.0075 * size, 0.0065 * size);
-          addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+          addMesh(parent, buildGeometries.canopy, buildMaterials.leafLight,
             x - 0.006 * size, crownY + 0.0025 * size, z - 0.003 * size,
             0.006 * size, 0.007 * size, 0.006 * size);
         }
