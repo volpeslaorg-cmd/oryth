@@ -1065,6 +1065,13 @@ export default function Planet({
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
         bark: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.bark }),
         grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
+        grassPatch: new THREE.MeshStandardMaterial({
+          color: 0x76ad4d, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
+          bumpScale: 0.00042, roughness: 0.98, metalness: 0,
+        }),
+        flowerPetal: new THREE.MeshStandardMaterial({ color: 0xf0d8ef, roughness: 0.78 }),
+        flowerGold: new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.72 }),
+        flowerWhite: new THREE.MeshStandardMaterial({ color: 0xf1eee0, roughness: 0.8 }),
         roofWarm: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: buildTextures.warmRoof, bumpMap: buildTextures.warmRoof, bumpScale: 0.00012 }),
         metal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.68, map: buildTextures.metal }),
         mud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0003 }),
@@ -1123,6 +1130,17 @@ export default function Planet({
         branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
         shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
+        grassPatch: (() => {
+          const geometry = new THREE.CircleGeometry(1, lowPower ? 18 : 32);
+          const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 1; i < positions.count; i++) {
+            const angle = Math.atan2(positions.getY(i), positions.getX(i));
+            const wobble = 0.78 + 0.13 * Math.sin(angle * 3 + 0.8) + 0.08 * Math.cos(angle * 5 + 1.7);
+            positions.setXY(i, positions.getX(i) * wobble, positions.getY(i) * wobble);
+          }
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         box: new THREE.BoxGeometry(1, 1, 1),
         dome: new THREE.SphereGeometry(0.012, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
         dish: new THREE.SphereGeometry(0.011, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -1297,14 +1315,56 @@ export default function Planet({
             const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
-            const tufts = lowPower ? 1 : 3;
+
+            // Each tree gets its own irregular, seeded carpet of grass. Patch count,
+            // spread and outer edge vary independently, so the grove has no shared circle.
+            const patchCount = lowPower ? 3 : 5;
+            for (let patch = 0; patch < patchCount; patch++) {
+              const patchAngle = random01(i * 23 + patch + 211) * Math.PI * 2;
+              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.043;
+              const patchRadius = 0.014 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.034);
+              const patchX = x + Math.cos(patchAngle) * patchDistance;
+              const patchZ = z + Math.sin(patchAngle) * patchDistance;
+              const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+                patchX, 0.0027 + random01(i + patch + 269) * 0.0005, patchZ,
+                patchRadius * (0.82 + random01(i + patch + 277) * 0.55),
+                patchRadius * (0.78 + random01(i + patch + 283) * 0.52), 1, -Math.PI / 2);
+              patchMesh.rotation.z = random01(i + patch + 293) * Math.PI * 2;
+              patchMesh.renderOrder = 1;
+            }
+
+            // Small grass tufts fill gaps between patches without making a solid disk.
+            const tufts = lowPower ? 2 : 5;
             for (let tuft = 0; tuft < tufts; tuft++) {
-              const tuftAngle = angle + random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.008 + random01(i * 7 + tuft + 107) * 0.018;
+              const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
+              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * 0.052;
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
                 x + Math.cos(tuftAngle) * tuftRadius, 0.0035, z + Math.sin(tuftAngle) * tuftRadius,
                 0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
             }
+
+            // Flowers are sprinkled in tiny groups across the grass, with varied colors and spacing.
+            const flowerGroups = lowPower ? 1 : 2;
+            for (let group = 0; group < flowerGroups; group++) {
+              const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
+              const flowerDistance = 0.018 + random01(i + group + 313) * 0.055;
+              const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
+              const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
+              const petalMaterial = random01(i + group + 331) > 0.66
+                ? buildMaterials.flowerWhite
+                : buildMaterials.flowerPetal;
+              const flowerSize = 0.0015 + random01(i + group + 347) * 0.0009;
+              for (let petal = 0; petal < 4; petal++) {
+                const petalAngle = petal * Math.PI / 2 + flowerAngle;
+                addMesh(cluster, buildGeometries.sphere, petalMaterial,
+                  flowerX + Math.cos(petalAngle) * flowerSize * 1.2, 0.0042,
+                  flowerZ + Math.sin(petalAngle) * flowerSize * 1.2,
+                  flowerSize, flowerSize * 0.52, flowerSize);
+              }
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
+                flowerX, 0.0046, flowerZ, flowerSize * 0.58, flowerSize * 0.48, flowerSize * 0.58);
+            }
+
             if (random01(i + 167) > 0.58) {
               addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
                 x + (random01(i + 181) - 0.5) * 0.035, 0.003,
