@@ -55,6 +55,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
 
       - name: Install Android SDK packages
         run: |
@@ -158,11 +161,30 @@ jobs:
           }
           GRADLE
 
+      - name: Prefer a Maven Central mirror for Gradle dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          for path in Path("android").rglob("*.gradle"):
+              source = path.read_text()
+              updated = re.sub(
+                  r"(?m)^([ \\t]*)mavenCentral\\(\\)",
+                  lambda match: f"{match.group(1)}{mirror}\\n{match.group(1)}mavenCentral()",
+                  source,
+              )
+              if updated != source:
+                  path.write_text(updated)
+                  print(f"Added Maven Central mirror before mavenCentral() in {path}")
+          PY
+
       - name: Build signed release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Rename APK
         run: |
