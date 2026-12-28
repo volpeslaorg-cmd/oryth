@@ -31,7 +31,7 @@ async function hashToken(token: string): Promise<string> {
 }
 
 async function getOwnerId(request: Request): Promise<string | null> {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return null;
@@ -120,7 +120,7 @@ Deno.serve(async (request) => {
   }
   if (
     assetPath.startsWith("/") ||
-    assetPath.includes("\\\\") ||
+    assetPath.includes("\\") ||
     assetPath.split("/").some((part) => part === "." || part === ".." || !part)
   ) {
     return json(400, { error: "Invalid preview asset path." });
@@ -158,7 +158,7 @@ Deno.serve(async (request) => {
   if (assetPath === "index.html") {
     let html = await file.text();
     const baseUrl = `${supabaseUrl}/functions/v1/oryth-preview/${token}/`;
-    html = html.replace(/<head(\\s[^>]*)?>/i, (match) => `${match}<base href="${baseUrl}"><meta name="referrer" content="no-referrer">`);
+    html = html.replace(/<head(\s[^>]*)?>/i, (match) => \`\${match}<base href="\${baseUrl}"><meta name="referrer" content="no-referrer">\`);
     headers.set("Content-Type", "text/html; charset=utf-8");
     return new Response(html, { status: 200, headers });
   }
