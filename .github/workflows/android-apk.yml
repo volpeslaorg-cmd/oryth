@@ -9,6 +9,9 @@ on:
       - "android-*"
     paths-ignore:
       - "public/update.json"
+      - ".github/workflows/web-preview.yml"
+      - ".github/workflows/android-apk.yml"
+      - "src/components/UpdatesSection.tsx"
   workflow_dispatch:
 
 permissions:
