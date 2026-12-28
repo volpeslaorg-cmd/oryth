@@ -91,11 +91,14 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <button type="button" className="settings-panel-back" onClick={() => setActivePanel(null)}><Icon name={lang === "fa" ? "arrow-right" : "arrow-left"} size={17} />{lang === "fa" ? "همهٔ تنظیمات" : "All settings"}</button>
           <div className="settings-panel-heading"><span className="settings-panel-kicker">ORYTH / SETTINGS</span><h2>{({ account: lang === "fa" ? "حساب و امنیت" : "Account & security", appearance: lang === "fa" ? "ظاهر و نمایش" : "Appearance", notifications: lang === "fa" ? "اعلان‌ها" : "Notifications", app: lang === "fa" ? "تنظیمات برنامه" : "App settings", support: lang === "fa" ? "اپ و پشتیبانی" : "App & support" })[activePanel]}</h2></div>
           <div className="settings-panel-content">
-            {activePanel === "account" && (<section className="settings-group">
+            {activePanel === "account" && (<>
+<section className="settings-group">
         <h2 className="section-title"><Icon name="lock" size={16} color="var(--accent)" />ORYTH ID</h2>
         <AccountSection lang={lang} />
-      </section>)}
-            {activePanel === "support" && (<section className="settings-group" id="settings-updates">
+      </section>
+</>)}
+            {activePanel === "support" && (<>
+<section className="settings-group" id="settings-updates">
         <h2 className="section-title"><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2>
         <UpdatesSection lang={lang} />
       </section><section className="card settings-card">
@@ -125,8 +128,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             <Icon name="external-link" size={17} />
           </a>
         </div>
-      </section>)}
-            {activePanel === "appearance" && (<section className="card settings-card">
+      </section>
+</>)}
+            {activePanel === "appearance" && (<>
+<section className="card settings-card">
         <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</h2></div>
         <div className="field">
           <span className="field-label">{t('set.theme')}</span>
@@ -203,8 +208,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           t('set.language'),
         )}
         <p className="tiny dim">{t('set.languageHint')}</p>
-      </section>)}
-            {activePanel === "notifications" && (<section className="card settings-card">
+      </section>
+</>)}
+            {activePanel === "notifications" && (<>
+<section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
             <Icon name="bell" size={16} color="var(--accent)" />
@@ -241,8 +248,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <button type="button" className="btn btn-sm btn-ghost" onClick={testReminder}>
           {t('set.notif.test')}
         </button>
-      </section>)}
-            {activePanel === "app" && (<section className="card settings-card">
+      </section>
+</>)}
+            {activePanel === "app" && (<>
+<section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
             <Icon name="tag" size={16} color="var(--accent)" />
@@ -351,7 +360,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <Icon name="brain" size={15} />
           {t('set.ai.manageMemory')}
         </button>
-      </section>)}
+      </section>
+</>)}
           </div>
         </div>
       )}
