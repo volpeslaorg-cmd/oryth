@@ -14,6 +14,7 @@ interface ApkInstallerPlugin {
 }
 
 const ApkInstaller = registerPlugin<ApkInstallerPlugin>('ApkInstaller');
+const ONLINE_PREVIEW_URL = 'https://volpeslaorg-cmd.github.io/oryth/';
 
 export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const [manifest, setManifest] = useState<OrythUpdateManifest | null>(null);
@@ -109,9 +110,8 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     checked: 'آخرین بررسی',
     notes: 'تغییرات این نسخه',
     date: 'تاریخ انتشار',
-    source: 'کانال انتشار',
-    owner: 'پیش‌نمایش خصوصی مالک',
-    stable: 'انتشار عمومی',
+    preview: 'مشاهدهٔ نسخهٔ آنلاین',
+    previewHint: 'اطلاعات نسخهٔ آنلاین از اطلاعات برنامهٔ نصب‌شده جداست.',
     unavailable: 'فعلاً امکان بررسی آنلاین وجود ندارد. اتصال اینترنت را بررسی کن.',
     downloading: 'در حال دریافت APK داخل برنامه… پس از پایان، نصب‌کنندهٔ اندروید باز می‌شود.',
     confirm: 'نصب نهایی فقط پس از تأیید خودت در پنجرهٔ اندروید انجام می‌شود.',
@@ -132,9 +132,8 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     checked: 'Last checked',
     notes: 'What’s new',
     date: 'Release date',
-    source: 'Release channel',
-    owner: 'Private owner preview',
-    stable: 'Public release',
+    preview: 'View online preview',
+    previewHint: 'Data in the online preview is separate from your installed app.',
     unavailable: 'Online update check is unavailable. Check your connection.',
     downloading: 'Downloading the APK inside the app… Android’s installer will open when it finishes.',
     confirm: 'Android will ask you to confirm before replacing the installed app.',
@@ -152,7 +151,6 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
         <h2 className="section-title row" style={{ gap: 7 }}>
           <Icon name="refresh-cw" size={16} color="var(--accent)" />Updates
         </h2>
-        <span className="badge">{manifest?.channel === 'owner' ? 'OWNER PREVIEW' : 'STABLE'}</span>
       </div>
 
       <div className={`update-status update-status-${state}`} role="status" aria-live="polite">
@@ -178,10 +176,14 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
       ) : null}
 
       <div className="update-meta">
-        <span>{copy.source}: <strong>{manifest?.channel === 'owner' ? copy.owner : copy.stable}</strong></span>
         {manifest?.releaseDate ? <span>{copy.date}: {manifest.releaseDate}</span> : null}
         {checkedAt ? <span>{copy.checked}: {checkedAt.toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</span> : null}
       </div>
+
+      <button type="button" className="btn btn-sm update-action" onClick={() => void Browser.open({ url: ONLINE_PREVIEW_URL })}>
+        <Icon name="external-link" size={16} />{copy.preview}
+      </button>
+      <p className="tiny dim">{copy.previewHint}</p>
 
       {state === 'available' ? (
         <button type="button" className="btn btn-primary btn-sm update-action" disabled={!hasStoreLink || installing} onClick={() => void installUpdate()}>

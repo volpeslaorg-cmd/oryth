@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   build-apk:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Publish ORYTH online preview only'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
