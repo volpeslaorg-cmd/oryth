@@ -1507,11 +1507,18 @@ export default function Planet({
 
     let baseDist = 5.4;
     let firstResize = true;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    let lastDpr = 0;
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (w === 0 || h === 0) return;
       const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
+      if (w === lastWidth && h === lastHeight && dpr === lastDpr && !firstResize) return;
+      lastWidth = w;
+      lastHeight = h;
+      lastDpr = dpr;
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -1559,6 +1566,9 @@ export default function Planet({
     const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
     let inView = true;
     let lastFrameAt = 0;
+    let scrollingUntil = 0;
+    const onPageScroll = () => { scrollingUntil = performance.now() + 180; };
+    if (variant === 'home') window.addEventListener('scroll', onPageScroll, { passive: true });
 
     const animate = (now: number) => {
       if (document.hidden || !inView) {
@@ -1566,7 +1576,8 @@ export default function Planet({
         return;
       }
       raf = requestAnimationFrame(animate);
-      const frameInterval = interactionActive ? activeFrameInterval : idleFrameInterval;
+      const scrolling = variant === 'home' && now < scrollingUntil;
+      const frameInterval = scrolling ? 1000 / 12 : interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -1698,6 +1709,7 @@ export default function Planet({
       stopAnimation();
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
+      if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       ro.disconnect();
       window.removeEventListener('resize', resize);
