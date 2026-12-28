@@ -1124,7 +1124,11 @@ export default function Planet({
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
-        const count = Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
+        const count = region.itemId === 'grove'
+          ? Math.min(lowPower ? 14 : 32, Math.max(lowPower ? 10 : 24, region.units * (lowPower ? 8 : 16)))
+          : region.itemId === 'orchard'
+            ? Math.min(lowPower ? 12 : 28, Math.max(lowPower ? 8 : 18, region.units * (lowPower ? 6 : 12)))
+            : Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
         const seedAngle = ((seedValue % 1000) / 1000) * Math.PI * 2;
         const scatter = (i: number, total = count) => {
@@ -1176,6 +1180,10 @@ export default function Planet({
               0.006, 0.0012, 0.0045);
           }
         } else if (region.itemId === 'grove') {
+          const groveFloor = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
+          buildDisposables.push(groveFloor);
+          addMesh(cluster, groveFloor, buildMaterials.groundPlants, 0, 0.0018, 0,
+            region.radius * 0.92, region.radius * 0.92, 1, -Math.PI / 2);
           for (let i = 0; i < count; i++) {
             const { x, z } = scatter(i);
             addTree(cluster, x, z, 0.82 + (i % 5) * 0.11, false, i);
