@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
 import Icon from './Icon';
@@ -19,92 +19,155 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
   { id: 'more', labelKey: 'nav.more', icon: 'more' },
 ];
 
-// The app uses RTL tab order: the first item is on the right.
-const centerForIndex = (index: number) => 450 - index * 100;
-
-function curvePath(center: number) {
-  const left = Math.max(20, center - 34);
-  const right = Math.min(480, center + 34);
-  const leftControlA = Math.max(20, center - 18);
-  const leftControlB = Math.max(20, center - 25);
-  const rightControlA = Math.min(480, center + 25);
-  const rightControlB = Math.min(480, center + 18);
-
-  return [
-    'M20 20',
-    `H${left}`,
-    `C${leftControlA} 20 ${leftControlB} 70 ${center} 70`,
-    `C${rightControlA} 70 ${rightControlB} 20 ${right} 20`,
-    'H480 V68 Q480 87 461 87 H39 Q20 87 20 68 Z',
-  ].join(' ');
-}
+// Keep the app's existing RTL order: the first tab remains on the right.
+const PAD = 30;
+const HEIGHT = 70;
+const DURATION = 500;
 
 export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const { t } = useT();
   const activeIndex = Math.max(0, TABS.findIndex((item) => item.id === tab));
-  const surfaceRef = useRef<SVGPathElement>(null);
-  const bubbleRef = useRef<SVGCircleElement>(null);
-  const arcRef = useRef<SVGPathElement>(null);
-  const positionRef = useRef(centerForIndex(activeIndex));
-  const previousIndexRef = useRef(activeIndex);
+  const id = `oryth-nav-${useId().replace(/:/g, '')}`;
+  const navRef = useRef<HTMLElement>(null);
+  const shapeRef = useRef<SVGPathElement>(null);
+  const ballRef = useRef<HTMLDivElement>(null);
+  const iconRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const xRef = useRef<number | null>(null);
+  const activeRef = useRef(activeIndex);
+  const frameRef = useRef(0);
 
-  useEffect(() => {
-    const target = centerForIndex(activeIndex);
-    const start = positionRef.current;
-    const changed = previousIndexRef.current !== activeIndex;
-    previousIndexRef.current = activeIndex;
+  const itemWidth = useCallback(() => {
+    const width = navRef.current?.clientWidth ?? 0;
+    return Math.max(0, (width - PAD * 2) / TABS.length);
+  }, []);
 
-    const draw = (x: number) => {
-      surfaceRef.current?.setAttribute('d', curvePath(x));
-      bubbleRef.current?.setAttribute('cx', String(x));
-      arcRef.current?.setAttribute('d', `M${x - 19} 49 A22 22 0 0 0 ${x + 19} 49`);
-      positionRef.current = x;
-    };
+  const centerOf = useCallback((index: number) => {
+    const width = navRef.current?.clientWidth ?? 0;
+    return width - (PAD + itemWidth() * (index + 0.5));
+  }, [itemWidth]);
 
-    if (!changed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      draw(target);
+  const draw = useCallback((x: number) => {
+    const nav = navRef.current;
+    const shape = shapeRef.current;
+    const ball = ballRef.current;
+    if (!nav || !shape || !ball) return;
+
+    const width = nav.clientWidth;
+    xRef.current = x;
+    const left = Math.max(8, Math.min(22, x - 52));
+    const right = Math.max(8, Math.min(22, width - x - 52));
+
+    shape.setAttribute('d', `
+      M0 ${left} Q0 0 ${left} 0
+      L${x - 52} 0
+      C${x - 30} 0 ${x - 36} 42 ${x} 42
+      C${x + 36} 42 ${x + 30} 0 ${x + 52} 0
+      L${width - right} 0 Q${width} 0 ${width} ${right}
+      L${width} ${HEIGHT - 22} Q${width} ${HEIGHT} ${width - 22} ${HEIGHT}
+      L22 ${HEIGHT} Q0 ${HEIGHT} 0 ${HEIGHT - 22} Z
+    `);
+
+    ball.style.transform = `translateX(${x - 28}px)`;
+
+    const widthPerItem = itemWidth() || 1;
+    iconRefs.current.forEach((icon, index) => {
+      if (!icon) return;
+      const near = Math.max(0, 1 - Math.abs(x - centerOf(index)) / widthPerItem);
+      icon.style.transform = `translate(-50%, ${-31 * near}px)`;
+      icon.style.color = near > 0.5 ? 'var(--nav-on)' : '';
+    });
+  }, [centerOf, itemWidth]);
+
+  useLayoutEffect(() => {
+    activeRef.current = activeIndex;
+    const from = xRef.current;
+    const to = centerOf(activeIndex);
+    if (to <= 0) return;
+    if (from === null) {
+      draw(to);
       return;
     }
 
-    let frame = 0;
+    cancelAnimationFrame(frameRef.current);
     const startedAt = performance.now();
-    const duration = 440;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const animate = (now: number) => {
-      const t = Math.min((now - startedAt) / duration, 1);
-      // A restrained ease-out spring gives the curve and circle one continuous travel.
-      const eased = 1 + 1.15 * Math.pow(t - 1, 3) + 1.15 * Math.pow(t - 1, 2);
-      draw(start + (target - start) * eased);
-      if (t < 1) frame = requestAnimationFrame(animate);
+      const progress = reduceMotion ? 1 : Math.min(1, Math.max(0, (now - startedAt) / DURATION));
+      const c = 1.1;
+      const eased = 1 + (c + 1) * Math.pow(progress - 1, 3) + c * Math.pow(progress - 1, 2);
+      draw(from + (to - from) * eased);
+      if (progress < 1) frameRef.current = requestAnimationFrame(animate);
     };
 
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [activeIndex]);
+    frameRef.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [activeIndex, centerOf, draw]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    let previousWidth = nav.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const nextWidth = nav.clientWidth;
+      if (nextWidth === previousWidth) return;
+      previousWidth = nextWidth;
+      cancelAnimationFrame(frameRef.current);
+      draw(centerOf(activeRef.current));
+    });
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frameRef.current);
+    };
+  }, [centerOf, draw]);
 
   return (
-    <nav className={`bottom-nav${placement === 'top' ? ' nav-top' : ''}`} aria-label={t('nav.aria')}>
-      <svg className="nav-curve-shape" viewBox="0 0 500 88" preserveAspectRatio="none" aria-hidden="true">
-        <path ref={surfaceRef} className="nav-curve-surface" d={curvePath(centerForIndex(activeIndex))} />
-        <circle ref={bubbleRef} className="nav-curve-bubble" cx={centerForIndex(activeIndex)} cy="38" r="26" />
-        <path
-          ref={arcRef}
-          className="nav-curve-active-arc"
-          d={`M${centerForIndex(activeIndex) - 19} 49 A22 22 0 0 0 ${centerForIndex(activeIndex) + 19} 49`}
-        />
+    <nav
+      ref={navRef}
+      className={`bottom-nav${placement === 'top' ? ' nav-top' : ''}`}
+      aria-label={t('nav.aria')}
+    >
+      <svg className="nav-curve-shape" aria-hidden="true">
+        <defs>
+          <path id={`${id}-shape`} ref={shapeRef} />
+          <clipPath id={`${id}-clip`}><use href={`#${id}-shape`} /></clipPath>
+          <linearGradient id={`${id}-surface`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".13" />
+            <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity=".28" />
+          </linearGradient>
+          <filter id={`${id}-blur`} x="-20%" y="-50%" width="140%" height="200%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+        </defs>
+        <use href={`#${id}-shape`} className="nav-curve-base" />
+        <use href={`#${id}-shape`} fill={`url(#${id}-surface)`} />
+        <g clipPath={`url(#${id}-clip)`}>
+          <use href={`#${id}-shape`} className="nav-curve-glow" filter={`url(#${id}-blur)`} />
+          <use href={`#${id}-shape`} className="nav-curve-edge" />
+        </g>
       </svg>
-      {TABS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className={`nav-item${tab === item.id ? ' active' : ''}${item.id === 'home' ? ' nav-home' : ''}`}
-          aria-current={tab === item.id ? 'page' : undefined}
-          onClick={() => onChange(item.id)}
-        >
-          <span className="nav-icon-wrap"><Icon name={item.icon} size={22} /></span>
-          <span>{t(item.labelKey)}</span>
-        </button>
-      ))}
+      <div className="nav-curve-ball" ref={ballRef} aria-hidden="true" />
+      <div className="nav-items">
+        {TABS.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`nav-item${tab === item.id ? ' active' : ''}${item.id === 'home' ? ' nav-home' : ''}`}
+            aria-current={tab === item.id ? 'page' : undefined}
+            onClick={() => onChange(item.id)}
+          >
+            <span
+              className="nav-icon-wrap"
+              ref={(element) => { iconRefs.current[index] = element; }}
+            >
+              <Icon name={item.icon} size={22} />
+            </span>
+            <span className="nav-label">{t(item.labelKey)}</span>
+          </button>
+        ))}
+      </div>
     </nav>
   );
 }

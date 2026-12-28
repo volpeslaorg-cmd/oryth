@@ -94,6 +94,9 @@ jobs:
           node scripts/android-prepare.mjs
           npx cap sync android
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Verify Android resources and update provider
         run: |
           test -f android/app/src/main/AndroidManifest.xml
@@ -158,11 +161,32 @@ jobs:
           }
           GRADLE
 
+      - name: Prefer a Maven Central mirror for Gradle dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          for path in Path("android").rglob("*.gradle"):
+              lines = path.read_text().splitlines()
+              updated = []
+              changed = False
+              for line in lines:
+                  if line.strip() == "mavenCentral()":
+                      indent = line[:len(line) - len(line.lstrip())]
+                      updated.append(f"{indent}{mirror}")
+                      changed = True
+                  updated.append(line)
+              if changed:
+                  path.write_text(chr(10).join(updated) + chr(10))
+                  print(f"Added Maven Central mirror before mavenCentral() in {path}")
+          PY
+
       - name: Build signed release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --max-workers=2 --stacktrace
 
       - name: Rename APK
         run: |
