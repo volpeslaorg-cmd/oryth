@@ -165,7 +165,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               <button
                 key={item.id}
                 type="button"
-                className={active ? 'build-item-card selected' : 'build-item-card'}
+                className={active ? 'build-item-card selected' : purchaseSelection.includes(item.id) ? 'build-item-card purchase-selected' : 'build-item-card'}
                 onClick={() => {
                   const owned = planet.purchasedBuilds[item.id] ?? 0;
                   if (owned > 0) {
