@@ -60,15 +60,42 @@ export default function Home({ go, onAddActivity }: HomeProps) {
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
-        <div className="level-card">
-          <div className="level-line">
-            <span className="level-big">{t('c.level', { n: num(level.level, lang) })}</span>
-            <span className="muted">
-              {num(level.into, lang)} / {num(level.need, lang)} XP
-            </span>
+        <div className="level-card level-card-orbit">
+          <div className="level-gauge" role="img" aria-label={t('c.level', { n: num(level.level, lang) })}>
+            <svg viewBox="0 0 160 160" aria-hidden="true">
+              <defs>
+                <linearGradient id="levelGaugeGlass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="var(--accent-2)" />
+                  <stop offset="52%" stopColor="var(--accent)" />
+                  <stop offset="100%" stopColor="var(--exploration)" />
+                </linearGradient>
+                <radialGradient id="levelGaugeCore">
+                  <stop offset="0%" stopColor="rgba(255,255,255,.13)" />
+                  <stop offset="72%" stopColor="rgba(22,28,58,.92)" />
+                  <stop offset="100%" stopColor="rgba(8,13,30,.98)" />
+                </radialGradient>
+              </defs>
+              <circle cx="80" cy="80" r="67" fill="rgba(100,145,255,.045)" stroke="rgba(190,210,255,.12)" strokeWidth="1.5" />
+              {Array.from({ length: 32 }, (_, index) => {
+                const filled = index < Math.round(Math.max(0, Math.min(1, level.pct)) * 32);
+                return <rect key={index} x="76.5" y="7.5" width="7" height="19" rx="3.5"
+                  transform={'rotate(' + index * 11.25 + ' 80 80)'}
+                  fill={filled ? 'url(#levelGaugeGlass)' : 'rgba(125,139,190,.16)'}
+                  stroke={filled ? 'rgba(224,233,255,.48)' : 'rgba(180,195,235,.06)'}
+                  strokeWidth="1"
+                  style={filled ? { filter: 'drop-shadow(0 0 3px var(--accent))' } : undefined} />;
+              })}
+              <circle cx="80" cy="80" r="51" fill="url(#levelGaugeCore)" stroke="rgba(190,210,255,.2)" strokeWidth="1.2" />
+              <circle cx="80" cy="80" r="46" fill="none" stroke="rgba(255,255,255,.055)" strokeWidth="1" />
+            </svg>
+            <span className="level-gauge-value">{num(level.level, lang)}</span>
+            <span className="level-gauge-caption">{lang === 'fa' ? 'سطح' : 'LEVEL'}</span>
           </div>
-          <div className="bar">
-            <span style={{ width: `${Math.round(level.pct * 100)}%` }} />
+          <div className="level-gauge-info">
+            <span className="level-big">{t('c.level', { n: num(level.level, lang) })}</span>
+            <span className="muted tiny">{num(level.into, lang)} / {num(level.need, lang)} XP</span>
+            <span className="level-gauge-track"><span style={{ width: (Math.round(level.pct * 100)) + '%' }} /></span>
+            <span className="tiny dim">{num(Math.round(level.pct * 100), lang)}%</span>
           </div>
         </div>
 
