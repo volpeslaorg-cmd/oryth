@@ -30,6 +30,7 @@ import type {
   TimeMode,
 } from './types';
 import { loadData, saveData, emptyData, emptyPlanet } from './lib/storage';
+import { isPerformanceDiagnosticsEnabled, recordStorageSave } from './lib/performanceDiagnostics';
 import {
   BRANCHES,
   CATEGORIES,
@@ -128,7 +129,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveWarned = useRef(false);
 
   useEffect(() => {
+    const diagnosticsEnabled = isPerformanceDiagnosticsEnabled();
+    const saveStartedAt = diagnosticsEnabled ? performance.now() : 0;
     const ok = saveData(data);
+    if (diagnosticsEnabled) recordStorageSave(performance.now() - saveStartedAt);
     if (!ok && !saveWarned.current) {
       saveWarned.current = true;
       setToast('Storage is full or blocked; this change may not survive a restart.');
