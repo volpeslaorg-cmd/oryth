@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "prebuild": "node scripts/fetch-astronomy-assets.mjs && node scripts/fetch-oryth-models.mjs"
+    "prebuild": "node scripts/fetch-astronomy-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

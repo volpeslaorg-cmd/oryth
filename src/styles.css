@@ -1749,13 +1749,13 @@ html { scroll-behavior: auto; }
 .btn {
   background: linear-gradient(160deg, rgba(89, 58, 25, 0.82), rgba(38, 27, 16, 0.94));
   border-color: rgba(231, 165, 72, 0.32);
-  box-shadow: 0 5px 0 rgba(30, 19, 9, 0.72), 0 9px 18px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,224,170,.12);
+  box-shadow: 0 3px 0 rgba(30, 19, 9, 0.62), 0 6px 12px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,224,170,.16), inset 0 -1px 0 rgba(0,0,0,.18);
 }
 .btn-primary {
   background: linear-gradient(145deg, #f8c46b, #bd7624);
   border-color: rgba(255, 219, 154, 0.55);
   color: #241506;
-  box-shadow: 0 5px 0 #754515, 0 10px 22px rgba(199, 126, 38, .25), inset 0 1px 0 rgba(255,255,255,.48);
+  box-shadow: 0 3px 0 #754515, 0 7px 15px rgba(199, 126, 38, .2), inset 0 1px 0 rgba(255,255,255,.52), inset 0 -1px 0 rgba(95,48,8,.18);
 }
 .btn:active, .quick-tile:active, .more-tile:active { transform: translateY(2px) scale(.985); }
 .card {
