@@ -100,6 +100,40 @@ float fbm3(vec3 p) {
 float fbm2(vec3 p) {
   return 0.6 * noise(p) + 0.3 * noise(p * 2.1 + vec3(3.1, 1.7, 5.3));
 }
+
+float ridgedFbm(vec3 p) {
+  float sum = 0.0;
+  float amplitude = 0.55;
+  for (int i = 0; i < 4; i++) {
+    float n = noise(p);
+    sum += (1.0 - abs(n * 2.0 - 1.0)) * amplitude;
+    p = p * 2.08 + vec3(2.7, 6.1, 3.9);
+    amplitude *= 0.48;
+  }
+  return sum;
+}
+
+float cellularDistance(vec3 p) {
+  vec3 cell = floor(p);
+  vec3 local = fract(p);
+  float nearest = 2.0;
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      for (int z = -1; z <= 1; z++) {
+        vec3 offset = vec3(float(x), float(y), float(z));
+        vec3 neighbor = cell + offset;
+        vec3 feature = vec3(
+          hash(neighbor + vec3(1.7, 3.1, 5.3)),
+          hash(neighbor + vec3(7.2, 2.4, 1.8)),
+          hash(neighbor + vec3(4.6, 8.1, 2.7))
+        );
+        vec3 delta = offset + feature * 0.82 + 0.09 - local;
+        nearest = min(nearest, length(delta));
+      }
+    }
+  }
+  return nearest;
+}
 `;
 
 const PLANET_VERTEX = /* glsl */ `
@@ -151,18 +185,27 @@ void main() {
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
+  float ridges = 0.5;
+  float craterDistance = 1.0;
   if (uDetail > 0.5) {
-    // Eight procedural geological layers: continents, regions, relief, fractures,
-    // grains, fine sediment, crystalline detail and 2K-scale surface pores.
+    // Multi-scale strata, fine regolith, crystalline grains and high-frequency pores.
     fracture = fbm2(p * 58.0 + vec3(5.4, 3.2, 8.7) + seedOffset * 5.2);
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
     microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
     microPores = noise(p * (uTextureResolution * 0.38) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
+    ridges = ridgedFbm(p * 6.8 + vec3(3.8, 7.4, 1.6) + seedOffset * 2.8);
+    craterDistance = cellularDistance(p * 14.0 + seedOffset * 2.1);
   }
 
+  // Eroded impact basins and raised rims give the terrain a planetary geology profile.
+  float craterBasin = 1.0 - smoothstep(0.13, 0.43, craterDistance);
+  float craterRim = exp(-pow((craterDistance - 0.43) * 18.0, 2.0));
+  float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
+
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
-    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
+  float h = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
+    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+    + ridges * 0.035 + craterRelief * 0.045;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
   float strataWave = sin((cont * 31.0 + detail * 13.0 + fracture * 5.0) * 6.28318);
@@ -193,7 +236,10 @@ void main() {
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
   landCol = mix(landCol, landCol * vec3(0.62, 0.58, 0.52), fractureMask * 0.22);
   landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
-  landCol *= 0.9 + micro * 0.12 + microFine * 0.035;
+  landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
+  landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
+  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridges * 0.16);
+  landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
 
   vec3 col = landCol;
   float surfaceGrain = (grain - 0.5) * 0.028
@@ -216,8 +262,9 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
-    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
+  float hBump = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
+    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
+    + ridges * 0.035 + craterRelief * 0.045;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
@@ -232,6 +279,9 @@ void main() {
 
   vec3 lit = col * (0.07 + diff * 1.35 * (0.35 + 0.65 * day));
   lit += col * vec3(0.025, 0.035, 0.07) * night;
+  float mineralGlint = pow(max(dot(reflect(-L, N), V), 0.0), 42.0)
+    * mineral * (0.025 + microUltra * 0.055) * day;
+  lit += vec3(0.72, 0.57, 0.39) * mineralGlint;
 
   // بازتاب و برق نور خورشید روی اقیانوس
   vec3 H = normalize(L + V);
@@ -520,14 +570,14 @@ export default function Planet({
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
-    const autoLowPower = mobileDevice || (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
+    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 2;
     const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !lowPower && !mobileDevice,
+        antialias: !lowPower,
         alpha: true,
         powerPreference: lowPower ? 'low-power' : 'high-performance',
       });
@@ -562,8 +612,8 @@ export default function Planet({
     }
     renderer.setClearColor(0x000000, 0);
     const maxPixelRatio = mobileDevice
-      ? (lowPower ? 0.72 : 0.9)
-      : lowPower ? 0.9 : quality === 'high' ? 1.2 : 1.0;
+      ? (lowPower ? 1.0 : quality === 'high' ? 1.5 : 1.3)
+      : lowPower ? 1.0 : quality === 'high' ? 1.6 : 1.25;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -751,11 +801,11 @@ export default function Planet({
     tiltGroup.add(glow);
 
     const segW = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 80 : 64) : (variant === 'explorer' ? 192 : 144))
-      : lowPower ? (variant === 'explorer' ? 96 : 80) : variant === 'explorer' ? 384 : 288;
+      ? (lowPower ? (variant === 'explorer' ? 112 : 96) : quality === 'high' ? (variant === 'explorer' ? 320 : 256) : (variant === 'explorer' ? 240 : 192))
+      : lowPower ? (variant === 'explorer' ? 128 : 112) : variant === 'explorer' ? 448 : 352;
     const segH = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 56 : 48) : (variant === 'explorer' ? 144 : 108))
-      : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 288 : 216;
+      ? (lowPower ? (variant === 'explorer' ? 80 : 72) : quality === 'high' ? (variant === 'explorer' ? 240 : 192) : (variant === 'explorer' ? 180 : 144))
+      : lowPower ? (variant === 'explorer' ? 88 : 80) : variant === 'explorer' ? 336 : 264;
 
     // Each saved planet seed selects one dry, lifeless geological appearance.
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
@@ -763,7 +813,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: 2048 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -1015,6 +1065,13 @@ export default function Planet({
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
         bark: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.bark }),
         grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
+        grassPatch: new THREE.MeshStandardMaterial({
+          color: 0x76ad4d, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
+          bumpScale: 0.00042, roughness: 0.98, metalness: 0,
+        }),
+        flowerPetal: new THREE.MeshStandardMaterial({ color: 0xf0d8ef, roughness: 0.78 }),
+        flowerGold: new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.72 }),
+        flowerWhite: new THREE.MeshStandardMaterial({ color: 0xf1eee0, roughness: 0.8 }),
         roofWarm: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: buildTextures.warmRoof, bumpMap: buildTextures.warmRoof, bumpScale: 0.00012 }),
         metal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.68, map: buildTextures.metal }),
         mud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0003 }),
@@ -1066,13 +1123,24 @@ export default function Planet({
       };
       Object.values(buildMaterials).forEach(addStructureShader);
 
-      const geometryDetail = quality === 'high' && !mobileDevice;
+      const geometryDetail = quality !== 'low';
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
         sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
         trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, geometryDetail ? 16 : 10),
         branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
         shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
+        grassPatch: (() => {
+          const geometry = new THREE.CircleGeometry(1, lowPower ? 18 : 32);
+          const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 1; i < positions.count; i++) {
+            const angle = Math.atan2(positions.getY(i), positions.getX(i));
+            const wobble = 0.78 + 0.13 * Math.sin(angle * 3 + 0.8) + 0.08 * Math.cos(angle * 5 + 1.7);
+            positions.setXY(i, positions.getX(i) * wobble, positions.getY(i) * wobble);
+          }
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         box: new THREE.BoxGeometry(1, 1, 1),
         dome: new THREE.SphereGeometry(0.012, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
         dish: new THREE.SphereGeometry(0.011, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -1125,11 +1193,25 @@ export default function Planet({
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
           if (lowPower && leafIndex > 2) return;
-          addMesh(parent, buildGeometries.sphere,
+          const crown = addMesh(parent, buildGeometries.sphere,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
-            sx * size, sy * size, sz * size);
+            sx * size, sy * size * 1.28, sz * size);
+          crown.rotation.y = (variant * 0.37 + leafIndex * 0.71) % (Math.PI * 2);
         });
+        // A raised central crown and two offset upper lobes give the canopy a rounded,
+        // layered silhouette that remains visibly volumetric from a top-down camera.
+        addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+          x - 0.0025 * size, crownY + 0.0085 * size, z + 0.0015 * size,
+          0.0068 * size, 0.0085 * size, 0.0068 * size);
+        if (!lowPower) {
+          addMesh(parent, buildGeometries.sphere, buildMaterials.leaf,
+            x + 0.006 * size, crownY + 0.0035 * size, z - 0.004 * size,
+            0.0065 * size, 0.0075 * size, 0.0065 * size);
+          addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+            x - 0.006 * size, crownY + 0.0025 * size, z - 0.003 * size,
+            0.006 * size, 0.007 * size, 0.006 * size);
+        }
         if (fruit) {
           for (let f = 0; f < (lowPower ? 2 : 4); f++) {
             const a = f * Math.PI / 2 + variant * 0.31;
@@ -1247,14 +1329,56 @@ export default function Planet({
             const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
-            const tufts = lowPower ? 1 : 3;
+
+            // Each tree gets its own irregular, seeded carpet of grass. Patch count,
+            // spread and outer edge vary independently, so the grove has no shared circle.
+            const patchCount = lowPower ? 3 : 7;
+            for (let patch = 0; patch < patchCount; patch++) {
+              const patchAngle = random01(i * 23 + patch + 211) * Math.PI * 2;
+              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.052;
+              const patchRadius = 0.016 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.039);
+              const patchX = x + Math.cos(patchAngle) * patchDistance;
+              const patchZ = z + Math.sin(patchAngle) * patchDistance;
+              const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+                patchX, 0.0027 + random01(i + patch + 269) * 0.0005, patchZ,
+                patchRadius * (0.82 + random01(i + patch + 277) * 0.55),
+                patchRadius * (0.78 + random01(i + patch + 283) * 0.52), 1, -Math.PI / 2);
+              patchMesh.rotation.y = random01(i + patch + 293) * Math.PI * 2;
+              patchMesh.renderOrder = 1;
+            }
+
+            // Small grass tufts fill gaps between patches without making a solid disk.
+            const tufts = lowPower ? 2 : 5;
             for (let tuft = 0; tuft < tufts; tuft++) {
-              const tuftAngle = angle + random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.008 + random01(i * 7 + tuft + 107) * 0.018;
+              const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
+              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * 0.052;
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
                 x + Math.cos(tuftAngle) * tuftRadius, 0.0035, z + Math.sin(tuftAngle) * tuftRadius,
                 0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
             }
+
+            // Flowers are sprinkled in tiny groups across the grass, with varied colors and spacing.
+            const flowerGroups = lowPower ? 1 : 2;
+            for (let group = 0; group < flowerGroups; group++) {
+              const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
+              const flowerDistance = 0.018 + random01(i + group + 313) * 0.055;
+              const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
+              const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
+              const petalMaterial = random01(i + group + 331) > 0.66
+                ? buildMaterials.flowerWhite
+                : buildMaterials.flowerPetal;
+              const flowerSize = 0.0015 + random01(i + group + 347) * 0.0009;
+              for (let petal = 0; petal < 4; petal++) {
+                const petalAngle = petal * Math.PI / 2 + flowerAngle;
+                addMesh(cluster, buildGeometries.sphere, petalMaterial,
+                  flowerX + Math.cos(petalAngle) * flowerSize * 1.2, 0.0042,
+                  flowerZ + Math.sin(petalAngle) * flowerSize * 1.2,
+                  flowerSize, flowerSize * 0.52, flowerSize);
+              }
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
+                flowerX, 0.0046, flowerZ, flowerSize * 0.58, flowerSize * 0.48, flowerSize * 0.58);
+            }
+
             if (random01(i + 167) > 0.58) {
               addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
                 x + (random01(i + 181) - 0.5) * 0.035, 0.003,
@@ -1646,6 +1770,11 @@ export default function Planet({
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
       uProgress.value = evo;
+      // Use richer micro-detail while idle, then lower shader sampling during rotation
+      // so the higher-resolution terrain does not make touch interaction feel heavy.
+      surfaceMat.uniforms.uTextureResolution.value = lowPower
+        ? (interactionActive ? 1536 : 2048)
+        : (interactionActive ? 2048 : 2560);
       const preview = previewRef.current;
       if (preview) {
         previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);

@@ -27,6 +27,8 @@ jobs:
         run: node --check scripts/android-prepare.mjs
       - name: TypeScript validation (no app or APK build)
         run: npm run typecheck
+      - name: Production web build validation
+        run: npm run build
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:
