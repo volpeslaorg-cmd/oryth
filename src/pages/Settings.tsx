@@ -65,11 +65,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
   return (
     <div className="page">
-      <PageHeader title={activePanel === null ? t('set.title') : (lang === 'fa' ? 'تنظیمات' : 'Settings')} sub={activePanel === null ? t('set.sub') : (lang === 'fa' ? 'تنظیمات این بخش' : 'Category settings')} onBack={() => activePanel === null ? onBack() : setActivePanel(null)} />
+      <PageHeader title={activePanel === null ? t('set.title') : (lang === 'fa' ? 'تنظیمات' : 'Settings')} onBack={() => activePanel === null ? onBack() : setActivePanel(null)} />
 
       {activePanel === null ? (
         <div className="settings-hub">
-          <p className="settings-hub-intro tiny muted">{lang === 'fa' ? 'هر بخش صفحهٔ مستقل خودش را دارد. برای باز کردن تنظیمات، روی دستهٔ موردنظر بزن.' : 'Each category has its own page. Choose a category to open its settings.'}</p>
           <div className="settings-hub-list">
             {([
               { id: 'account', icon: 'lock', title: lang === 'fa' ? 'حساب و امنیت' : 'Account & security', sub: lang === 'fa' ? 'ORYTH ID و اطلاعات حساب' : 'ORYTH ID and account details', tone: 'green' },
@@ -88,7 +87,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           </div>
         </div>
       ) : (
-        <div className="settings-panel-page" key={activePanel}>
+        <div className={activePanel === 'account' ? 'settings-panel-page settings-panel-account' : 'settings-panel-page'} key={activePanel}>
           <button type="button" className="settings-panel-back" onClick={() => setActivePanel(null)}><Icon name={lang === "fa" ? "arrow-right" : "arrow-left"} size={17} />{lang === "fa" ? "همهٔ تنظیمات" : "All settings"}</button>
           <div className="settings-panel-heading"><span className="settings-panel-kicker">ORYTH / SETTINGS</span><h2>{({ account: lang === "fa" ? "حساب و امنیت" : "Account & security", appearance: lang === "fa" ? "ظاهر و نمایش" : "Appearance", notifications: lang === "fa" ? "اعلان‌ها" : "Notifications", app: lang === "fa" ? "تنظیمات برنامه" : "App settings", support: lang === "fa" ? "اپ و پشتیبانی" : "App & support", about: lang === "fa" ? "دربارهٔ ORYTH" : "About ORYTH", updates: lang === "fa" ? "به‌روزرسانی‌ها" : "Updates" })[activePanel]}</h2></div>
           <div className="settings-panel-content">
