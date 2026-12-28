@@ -10,7 +10,6 @@ import CategoryIcon from '../components/CategoryIcon';
 import Icon from '../components/Icon';
 import AccountSection from '../components/AccountSection';
 import UpdatesSection from '../components/UpdatesSection';
-import { APP_VERSION } from '../lib/app-version';
 
 export default function Settings({ onBack, go }: { onBack: () => void; go: (page: Page) => void }) {
   const app = useApp();
@@ -75,8 +74,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
               { id: 'appearance', icon: 'palette', title: lang === 'fa' ? 'ظاهر و نمایش' : 'Appearance', sub: lang === 'fa' ? 'تم، رنگ‌ها، کیفیت و زبان' : 'Theme, colors, quality and language', tone: 'violet' },
               { id: 'notifications', icon: 'bell', title: lang === 'fa' ? 'اعلان‌ها' : 'Notifications', sub: lang === 'fa' ? 'یادآورها و اعلان‌های برنامه' : 'Reminders and app notifications', tone: 'blue' },
               { id: 'app', icon: 'sliders-horizontal', title: lang === 'fa' ? 'تنظیمات برنامه' : 'App settings', sub: lang === 'fa' ? 'دسته‌ها و همراه هوشمند' : 'Categories and AI assistant', tone: 'cyan' },
-              { id: 'support', icon: 'life-buoy', title: lang === 'fa' ? 'اپ و پشتیبانی' : 'App & support', sub: lang === 'fa' ? 'گزارش مشکل و دریافت پشتیبانی' : 'Reports and support', tone: 'purple' },
-              { id: 'about', icon: 'info', title: lang === 'fa' ? 'دربارهٔ ORYTH' : 'About ORYTH', sub: lang === 'fa' ? 'معرفی برنامه، تغییرات و ارتباط' : 'About the app, updates and contact', tone: 'cyan' },
+              { id: 'support', icon: 'life-buoy', title: lang === 'fa' ? 'اپ و پشتیبانی' : 'App & support', sub: lang === 'fa' ? 'گزارش مشکل، پشتیبانی و به‌روزرسانی‌ها' : 'Reports, support and updates', tone: 'purple' },
+              { id: 'about', icon: 'info', title: lang === 'fa' ? 'دربارهٔ ORYTH' : 'About ORYTH', sub: lang === 'fa' ? 'معرفی برنامه و کانال تلگرام' : 'About the app and Telegram channel', tone: 'cyan' },
             ] as const).map((item) => (
               <button key={item.id} type="button" className={"settings-hub-card tone-" + item.tone} onClick={() => setActivePanel(item.id)}>
                 <span className="settings-hub-icon"><Icon name={item.icon} size={20} /></span>
@@ -103,28 +102,21 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
   <p className="tiny muted">{lang === 'fa' ? 'برای گزارش مشکل یا دریافت پشتیبانی وارد بخش مربوط شو.' : 'Open the support area to report an issue or get help.'}</p>
   <button type="button" className="settings-entry" onClick={() => go('support')}>
     <span className="settings-entry-icon"><Icon name="life-buoy" size={19} /></span>
-    <span className="grow settings-entry-copy"><strong>Report &amp; Support</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
+    <span className="grow settings-entry-copy"><strong>{lang === 'fa' ? 'گزارش و پشتیبانی' : 'Report & Support'}</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
+    <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
+  </button>
+  <button type="button" className="settings-entry" onClick={() => setActivePanel('updates')}>
+    <span className="settings-entry-icon"><Icon name="refresh-cw" size={19} /></span>
+    <span className="grow settings-entry-copy"><strong>{lang === 'fa' ? 'به‌روزرسانی‌ها' : 'Updates'}</strong><small>{lang === 'fa' ? 'تغییرات و نسخه‌های جدید' : 'Release notes and new versions'}</small></span>
     <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
   </button>
 </section>
 </>)}
             {activePanel === "about" && (<>
 <section className="card settings-card">
-  <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="info" size={16} color="var(--accent)" />About ORYTH</h2></div>
+  <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="info" size={16} color="var(--accent)" />{lang === 'fa' ? 'دربارهٔ ORYTH' : 'About ORYTH'}</h2></div>
   <p className="tiny muted" style={{ lineHeight: 1.85 }}>{t('set.about.text')}</p>
-  <p className="tiny dim">{t('set.about.version', { v: APP_VERSION })}</p>
-  <p className="tiny dim">{t('set.about.credits')}</p>
   <div className="settings-list" style={{ marginTop: 16 }}>
-    <button type="button" className="settings-entry" onClick={() => go('support')}>
-      <span className="settings-entry-icon"><Icon name="life-buoy" size={19} /></span>
-      <span className="grow settings-entry-copy"><strong>Report &amp; Support</strong><small>{lang === 'fa' ? 'گزارش مشکل یا دریافت پشتیبانی' : 'Report an issue or get help'}</small></span>
-      <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
-    </button>
-    <button type="button" className="settings-entry" onClick={() => setActivePanel('updates')}>
-      <span className="settings-entry-icon"><Icon name="refresh-cw" size={19} /></span>
-      <span className="grow settings-entry-copy"><strong>Updates</strong><small>{lang === 'fa' ? 'تغییرات و نسخه‌های جدید' : 'Release notes and new versions'}</small></span>
-      <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
-    </button>
     <a className="settings-entry" href="https://t.me/VOLPESLADev" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
       <span className="settings-entry-icon"><Icon name="send" size={19} /></span>
       <span className="grow settings-entry-copy"><strong>Our Channel</strong><small>{lang === 'fa' ? 'کانال رسمی توسعه‌دهنده' : 'Follow the official developer channel'}</small></span>
@@ -135,7 +127,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 </>)}
             {activePanel === "updates" && (<>
 <section className="settings-group">
-  <h2 className="section-title"><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2>
+  <h2 className="section-title"><Icon name="refresh-cw" size={16} color="var(--accent)" />{lang === 'fa' ? 'به‌روزرسانی‌ها' : 'Updates'}</h2>
   <UpdatesSection lang={lang} />
 </section>
 </>)}
