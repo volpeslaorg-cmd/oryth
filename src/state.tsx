@@ -128,7 +128,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveWarned = useRef(false);
 
   useEffect(() => {
+    const saveStartedAt = performance.now();
     const ok = saveData(data);
+    recordStorageSave(performance.now() - saveStartedAt);
     if (!ok && !saveWarned.current) {
       saveWarned.current = true;
       setToast('Storage is full or blocked; this change may not survive a restart.');

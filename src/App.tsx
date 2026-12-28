@@ -23,6 +23,7 @@ import type { Activity } from './types';
 import { App as CapacitorApp } from '@capacitor/app';
 import { APP_VERSION } from './lib/app-version';
 import { compareVersions, fetchUpdateManifest } from './lib/updates';
+import { beginPageNavigation, completePageNavigation } from './lib/performanceDiagnostics';
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -109,11 +110,16 @@ function Shell() {
       scrollPos.current = window.scrollY;
     }
     nextScrollPos.current = isTab(next) && next === lastMain.current ? scrollPos.current : 0;
+    beginPageNavigation(next);
     setPage(next);
   }, [page]);
 
   useLayoutEffect(() => {
     window.scrollTo(0, nextScrollPos.current);
+  }, [page]);
+
+  useEffect(() => {
+    completePageNavigation(page);
   }, [page]);
 
   useEffect(() => {
