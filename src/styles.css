@@ -442,7 +442,7 @@ input, textarea, select {
 }
 .nav-icon-wrap {
   position: absolute;
-  top: 22px;
+  top: 22.5px;
   left: 50%;
   display: flex;
   align-items: center;
