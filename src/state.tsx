@@ -30,6 +30,7 @@ import type {
   TimeMode,
 } from './types';
 import { loadData, saveData, emptyData, emptyPlanet } from './lib/storage';
+import { recordStorageSave } from './lib/performanceDiagnostics';
 import {
   BRANCHES,
   CATEGORIES,
