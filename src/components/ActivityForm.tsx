@@ -188,6 +188,9 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       app.notify(t('af.needTimes'));
       return;
     }
+    if (minutes > 17 * 60 && !window.confirm(t('af.longDurationConfirm', { m: num(minutes, lang) }))) {
+      return;
+    }
     const input = {
       title: cleanTitle,
       note,
