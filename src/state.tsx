@@ -48,7 +48,7 @@ import {
   stageOf,
 } from './lib/game';
 import { addResources, hasResources, scoreActivity, subResources, ZERO_RESOURCES } from './lib/scoring';
-import { todayKey } from './lib/date';
+import { isValidDateKey, todayKey } from './lib/date';
 import { makeSampleData } from './lib/sample';
 import { LESSONS } from './lib/lessons';
 import { buildItem } from './lib/builds';
@@ -185,6 +185,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addActivity = useCallback((input: ActivityInput): Activity => {
     const id = uid('a');
+    if (!isValidDateKey(input.date) || input.date > todayKey()) {
+      return {
+        id,
+        title: input.title,
+        category: input.category,
+        date: input.date,
+        minutes: input.minutes,
+        timeMode: input.timeMode,
+        completed: input.completed,
+        importance: input.importance,
+        xp: 0,
+        resources: { ...ZERO_RESOURCES },
+        createdAt: new Date().toISOString(),
+      };
+    }
     let created: Activity | null = null;
     setData((prev) => {
       const activity = buildActivity(prev, id, input, new Date().toISOString());
@@ -224,6 +239,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [buildActivity]);
 
   const updateActivity = useCallback((id: string, input: ActivityInput) => {
+    if (!isValidDateKey(input.date) || input.date > todayKey()) return;
     setData((prev) => {
       const old = prev.activities.find((a) => a.id === id);
       if (!old) return prev;
