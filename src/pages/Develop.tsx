@@ -42,8 +42,9 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
   const placeAt = (position: PlanetSeed) => {
     if (!selected) return;
-    if (!hasResources(planet.resources, selected.cost)) {
-      app.notify(fa ? 'منابع کافی برای این ساخت‌وساز نداری.' : 'You do not have enough resources for this build.');
+    if ((planet.purchasedBuilds[selected.id] ?? 0) < 1) {
+      app.notify(fa ? 'اول این بویلد را از فروشگاه خریداری کن.' : 'Purchase this build before placing it.');
+      setSelectedItem(null);
       return;
     }
     app.placeBuild(selected.category, selected.id, position);
@@ -132,12 +133,25 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           {items.map((item) => {
             const affordable = hasResources(planet.resources, item.cost);
             const active = selectedItem === item.id;
+            const owned = planet.purchasedBuilds[item.id] ?? 0;
             return (
               <button
                 key={item.id}
                 type="button"
                 className={active ? 'build-item-card selected' : 'build-item-card'}
-                onClick={() => setSelectedItem(active ? null : item.id)}
+                onClick={() => {
+                  const owned = planet.purchasedBuilds[item.id] ?? 0;
+                  if (owned > 0) {
+                    setSelectedItem(active ? null : item.id);
+                    return;
+                  }
+                  if (!affordable) {
+                    app.notify(fa ? 'منابع کافی برای خرید این بویلد نداری.' : 'Not enough resources to purchase this build.');
+                    return;
+                  }
+                  app.purchaseBuild(item.id);
+                  app.notify(fa ? `${item.name} خریداری شد؛ حالا از بخش بویلدهای خریداری‌شده انتخابش کن.` : `${item.nameEn} purchased. Select it from your inventory above the planet.`);
+                }}
                 aria-pressed={active}
                 style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties}
               >
@@ -151,18 +165,39 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                     </span>
                   ))}
                 </span>
-                {!affordable && <span className="build-locked">{fa ? 'منابع ناکافی' : 'Not enough resources'}</span>}
+                {owned > 0 ? <span className="build-owned">{fa ? `خریداری‌شده ×${num(owned, lang)} · انتخاب برای ساخت` : `Owned ×${owned} · Tap to select`}</span> : <span className="build-buy-label">{affordable ? (fa ? 'خرید بویلد' : 'Purchase build') : (fa ? 'منابع ناکافی' : 'Not enough resources')}</span>}
               </button>
             );
           })}
         </div>
       </section>
 
+      <section className="build-inventory-section card">
+        <div className="section-head">
+          <h2 className="section-title">{fa ? 'بویلدهای خریداری‌شده' : 'Purchased builds'}</h2>
+          <span className="tiny muted">{num(Object.values(planet.purchasedBuilds).reduce((sum, count) => sum + (count ?? 0), 0), lang)}</span>
+        </div>
+        <div className="build-inventory-list">
+          {BUILD_ITEMS.filter((item) => (planet.purchasedBuilds[item.id] ?? 0) > 0).map((item) => {
+            const active = selectedItem === item.id;
+            const owned = planet.purchasedBuilds[item.id] ?? 0;
+            return <button type="button" key={item.id} className={active ? 'build-inventory-chip active' : 'build-inventory-chip'} onClick={() => setSelectedItem(active ? null : item.id)} aria-pressed={active}>
+              <Icon name={item.icon} size={16} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
+            </button>;
+          })}
+          {Object.values(planet.purchasedBuilds).every((count) => !count) && <p className="build-placement-idle">{fa ? 'هنوز بویلدی نخریده‌ای. از فهرست بالا خرید کن.' : 'No builds purchased yet. Buy one from the catalog above.'}</p>}
+        </div>
+      </section>
+
       <section className="builds-planet-section">
+        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
+          <Icon name="maximize-2" size={17} />
+          {fa ? 'باز کردن سیاره و افزودن بویلد' : 'Open planet and place build'}
+        </button>
         <div className="section-head">
           <div>
-            <h2 className="section-title">{fa ? 'نمای سیاره' : 'Planet view'}</h2>
-            <p className="tiny muted">{fa ? 'برای چرخاندن، بزرگ‌نمایی و انتخاب محل ساخت، نمای کامل را باز کن.' : 'Open the full view to rotate, zoom, and choose build locations.'}</p>
+            <h2 className="section-title">{fa ? 'اضافه کردن بویلدها به سیاره' : 'Add builds to planet'}</h2>
+            <p className="tiny muted">{fa ? 'اول بویلد را بخر؛ سپس از گزینه‌های خریداری‌شده انتخابش کن و روی سیاره قرار بده.' : 'Buy a build first, select it from your inventory, then place it on the planet.'}</p>
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
@@ -175,10 +210,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         ) : (
           <div className="build-placement-idle">{fa ? 'ساخت‌وسازها و مناطق سیاره حفظ می‌شوند؛ برای مشاهده و چرخاندن سیاره، نمای کامل را باز کن.' : 'Your builds and regions stay here. Open the full view to explore your planet.'}</div>
         )}
-        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
-          <Icon name="maximize-2" size={17} />
-          {fa ? 'باز کردن نمای تمام‌صفحهٔ سیاره' : 'Open full-screen planet'}
-        </button>
       </section>
 
       {viewerOpen && (
