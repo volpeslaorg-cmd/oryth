@@ -64,31 +64,21 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
   return (
     <div className="page">
-      <PageHeader title={t('set.title')} onBack={onBack} />
+      <PageHeader title={t('set.title')} sub={t('set.sub')} onBack={onBack} />
 
-      <details className="settings-accordion settings-account-accordion">
-        <summary><span className="settings-accordion-icon"><Icon name="shield-check" size={17} /></span><strong>{lang === 'fa' ? 'حساب و امنیت' : 'Account & security'}</strong><Icon name="chevron-down" size={16} /></summary>
-        <section className="settings-group">
-          <AccountSection lang={lang} />
-        </section>
-      </details>
+      <div className="settings-groups-intro tiny muted">{lang === 'fa' ? 'همهٔ تنظیمات در همین صفحه و در بخش‌های دسته‌بندی‌شده قرار دارند.' : 'All settings are organized below on this page.'}</div>
 
-      <details className="settings-accordion" id="settings-updates">
-        <summary><span className="settings-accordion-icon"><Icon name="refresh-cw" size={17} /></span><strong>{lang === 'fa' ? 'اپ و پشتیبانی' : 'App & support'}</strong><Icon name="chevron-down" size={16} /></summary>
-        <section className="settings-group">
-          <UpdatesSection lang={lang} />
-          <button type="button" className="settings-entry" onClick={() => go('support')}>
-            <span className="settings-entry-icon"><Icon name="life-buoy" size={19} /></span>
-            <span className="grow settings-entry-copy"><strong>{lang === 'fa' ? 'پشتیبانی و گزارش مشکل' : 'Support & report'}</strong></span>
-            <Icon name={lang === 'fa' ? 'back' : 'next'} size={17} />
-          </button>
-        </section>
-      </details>
+      <section className="settings-group">
+        <h2 className="section-title"><Icon name="lock" size={16} color="var(--accent)" />ORYTH ID</h2>
+        <AccountSection lang={lang} />
+      </section>
+      <section className="settings-group" id="settings-updates">
+        <h2 className="section-title"><Icon name="refresh-cw" size={16} color="var(--accent)" />Updates</h2>
+        <UpdatesSection lang={lang} />
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="palette" size={17} /></span><strong>{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</h2></div>
         <div className="field">
@@ -113,14 +103,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
               </button>
             ))}
           </div>
-          
+          <p className="tiny dim">{t('set.themeHint')}</p>
         </div>
-      </section></details>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="palette" size={17} /></span><strong>{lang === 'fa' ? 'ظاهر و کیفیت' : 'Appearance & quality'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -139,7 +127,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             (motion) => app.setPrefs({ motion }),
             t('set.motion'),
           )}
-          
+          <p className="tiny dim">{t('set.motionHint')}</p>
         </div>
         <div className="field">
           <span className="field-label">{t('set.quality')}</span>
@@ -153,14 +141,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             (quality) => app.setPrefs({ quality }),
             t('set.quality'),
           )}
-          
+          <p className="tiny dim">{t('set.qualityHint')}</p>
         </div>
-      </section></details>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="globe" size={17} /></span><strong>{lang === 'fa' ? 'زبان' : 'Language'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -177,13 +163,11 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           (language) => app.setPrefs({ language }),
           t('set.language'),
         )}
-        
-      </section></details>
+        <p className="tiny dim">{t('set.languageHint')}</p>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="bell" size={17} /></span><strong>{lang === 'fa' ? 'اعلان‌ها' : 'Notifications'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -191,7 +175,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             {t('set.notifications')}
           </h2>
         </div>
-        
+        <p className="tiny muted" style={{ lineHeight: 1.8 }}>{t('set.notifHint')}</p>
         <div className="settings-list">
           <Toggle
             id="nf-missions"
@@ -221,12 +205,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <button type="button" className="btn btn-sm btn-ghost" onClick={testReminder}>
           {t('set.notif.test')}
         </button>
-      </section></details>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="tag" size={17} /></span><strong>{lang === 'fa' ? 'دسته‌بندی‌ها' : 'Categories'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -271,13 +253,11 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             {t('set.create')}
           </button>
         </div>
-        
-      </section></details>
+        <p className="tiny dim">{t('set.catHint')}</p>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="sparkles" size={17} /></span><strong>{lang === 'fa' ? 'هوش مصنوعی' : 'AI assistant'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -342,12 +322,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <Icon name="brain" size={15} />
           {t('set.ai.manageMemory')}
         </button>
-      </section></details>
+      </section>
 
 
       
-      <details className="settings-accordion">
-      <summary><span className="settings-accordion-icon"><Icon name="info" size={17} /></span><strong>{lang === 'fa' ? 'دربارهٔ برنامه' : 'About ORYTH'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -375,7 +353,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             <Icon name="external-link" size={17} />
           </a>
         </div>
-      </section></details>
+      </section>
 
 
       
