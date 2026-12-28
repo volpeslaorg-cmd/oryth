@@ -1318,17 +1318,18 @@ input, textarea, select {
 
 .more-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .more-tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
-  border-radius: var(--r-md);
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 5px;
+  border-radius: 12px;
   background: linear-gradient(160deg, rgba(20, 36, 66, 0.6), rgba(9, 17, 34, 0.72));
   border: 1px solid var(--line);
   text-align: start;
@@ -1339,8 +1340,8 @@ input, textarea, select {
 .more-tile:active { transform: scale(0.98); }
 
 .more-tile .ico {
-  width: 38px;
-  height: 38px;
+  width: 29px;
+  height: 29px;
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -1349,8 +1350,8 @@ input, textarea, select {
   border: 1px solid var(--line);
 }
 
-.more-tile .ttl { font-size: 13.5px; font-weight: 700; }
-.more-tile .sub { font-size: 11px; color: var(--muted); line-height: 1.55; }
+.more-tile .ttl { width:100%; font-size: 10px; font-weight: 700; line-height:1.35; overflow-wrap:anywhere; }
+.more-tile .sub { display:none; }
 
 .menu-list {
   display: flex;
