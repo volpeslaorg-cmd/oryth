@@ -21,6 +21,8 @@ interface PlanetProps {
   seed?: PlanetSeed;
   /** Enable tap-to-place on the planet surface. */
   placementEnabled?: boolean;
+  /** Temporary marker shown before the player confirms a build. */
+  previewPosition?: PlanetSeed | null;
   onPlaceBuild?: (position: PlanetSeed) => void;
   /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
   focusBranch?: BranchId | null;
@@ -457,6 +459,7 @@ export default function Planet({
   builds = [],
   seed,
   placementEnabled = false,
+  previewPosition = null,
   onPlaceBuild,
   focusBranch = null,
   onPickBranch,
@@ -468,6 +471,7 @@ export default function Planet({
   const pickRef = useRef(onPickBranch);
   const placeRef = useRef(onPlaceBuild);
   const placementRef = useRef(placementEnabled);
+  const previewRef = useRef<PlanetSeed | null>(previewPosition);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -486,6 +490,10 @@ export default function Planet({
     placeRef.current = onPlaceBuild;
     placementRef.current = placementEnabled;
   }, [onPlaceBuild, placementEnabled]);
+
+  useEffect(() => {
+    previewRef.current = previewPosition;
+  }, [previewPosition]);
 
   useEffect(() => {
     if (seed) seedRef.current = seed;
@@ -707,6 +715,12 @@ export default function Planet({
 
     const world = new THREE.Group();
     tiltGroup.add(world);
+    const previewMarkerGeometry = new THREE.SphereGeometry(0.018, 18, 12);
+    const previewMarkerMaterial = new THREE.MeshBasicMaterial({ color: 0xffe58a, transparent: true, opacity: 0.96, depthTest: true });
+    const previewMarker = new THREE.Mesh(previewMarkerGeometry, previewMarkerMaterial);
+    previewMarker.visible = false;
+    previewMarker.renderOrder = 8;
+    world.add(previewMarker);
 
     // هالهٔ نرم پشت سیاره (بدون حلقه یا خط رنگی)
     const glowTex = makeGlowTexture();
@@ -874,12 +888,14 @@ export default function Planet({
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
-        // 4x texture resolution keeps tiny placed structures crisp on high-DPI screens.
-        canvas.width = 512;
-        canvas.height = 512;
+        // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
+        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : 2048) : lowPower ? 512 : 1024;
+        canvas.width = textureSize;
+        canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.scale(4, 4);
+          const textureScale = textureSize / 128;
+          ctx.scale(textureScale, textureScale);
           ctx.fillStyle = base;
           ctx.fillRect(0, 0, 128, 128);
           if (kind === 'bark' || kind === 'wood') {
@@ -1110,7 +1126,11 @@ export default function Planet({
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
-        const count = Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
+        const count = region.itemId === 'grove'
+          ? Math.min(lowPower ? 14 : 32, Math.max(lowPower ? 10 : 24, region.units * (lowPower ? 8 : 16)))
+          : region.itemId === 'orchard'
+            ? Math.min(lowPower ? 12 : 28, Math.max(lowPower ? 8 : 18, region.units * (lowPower ? 6 : 12)))
+            : Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
         const seedAngle = ((seedValue % 1000) / 1000) * Math.PI * 2;
         const scatter = (i: number, total = count) => {
@@ -1162,6 +1182,10 @@ export default function Planet({
               0.006, 0.0012, 0.0045);
           }
         } else if (region.itemId === 'grove') {
+          const groveFloor = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
+          buildDisposables.push(groveFloor);
+          addMesh(cluster, groveFloor, buildMaterials.groundPlants, 0, 0.0018, 0,
+            region.radius * 0.92, region.radius * 0.92, 1, -Math.PI / 2);
           for (let i = 0; i < count; i++) {
             const { x, z } = scatter(i);
             addTree(cluster, x, z, 0.82 + (i % 5) * 0.11, false, i);
@@ -1546,6 +1570,13 @@ export default function Planet({
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
       uProgress.value = evo;
+      const preview = previewRef.current;
+      if (preview) {
+        previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
+        previewMarker.visible = true;
+      } else {
+        previewMarker.visible = false;
+      }
 
       // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
       surface.rotation.y += dt * 0.02 * motion;
@@ -1680,6 +1711,8 @@ export default function Planet({
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
+      previewMarkerGeometry.dispose();
+      previewMarkerMaterial.dispose();
       surfaceGeo.dispose();
       surfaceMat.dispose();
       cloudGeo.dispose();

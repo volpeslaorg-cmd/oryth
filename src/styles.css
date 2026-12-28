@@ -2828,3 +2828,29 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .card { border:1px solid rgba(145,184,255,.16); background:linear-gradient(145deg,color-mix(in srgb,var(--panel-solid) 88%,rgba(95,150,255,.12)),color-mix(in srgb,var(--panel-solid) 96%,transparent)); box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 14px 34px rgba(0,0,0,.16); }
 .btn,.settings-entry,.field .input,.segmented,.chip,.badge { box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
 .btn-primary { box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(35,108,255,.2); }
+
+
+/* ORYTH 2.2 — immersive build placement and refined glass controls */
+.planet-actions-top { display:flex; flex-direction:column; gap:8px; }
+.planet-actions-top .planet-open-view { order:0; }
+.planet-actions-top > .btn-ghost { align-self:flex-start; border:1px solid rgba(146,178,255,.2); background:rgba(95,124,205,.12); backdrop-filter:blur(16px); }
+.settings-accordion { border-color:rgba(155,178,255,.2); background:linear-gradient(145deg,rgba(37,43,78,.58),rgba(9,12,30,.82)); box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 12px 32px rgba(0,0,0,.2); }
+.settings-accordion > summary { min-height:64px; }
+.settings-accordion > summary > strong { font-size:13px; }
+.settings-accordion[open] { border-color:rgba(153,170,255,.38); }
+.settings-account-accordion .settings-group { border:0; padding:10px 12px 14px; background:transparent; }
+.build-item-card.purchase-selected { border-color:rgba(114,222,174,.65); background:linear-gradient(145deg,rgba(24,93,76,.32),rgba(9,20,34,.92)); box-shadow:inset 0 0 0 1px rgba(114,222,174,.15),0 8px 24px rgba(20,170,120,.1); }
+.planet-viewer-categories { position:absolute; z-index:4; top:calc(70px + var(--safe-t)); inset-inline:12px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.planet-viewer-category { min-width:0; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:1px solid rgba(167,190,255,.18); border-radius:13px; color:#dce7ff; background:rgba(9,16,36,.66); backdrop-filter:blur(16px); font-size:9px; }
+.planet-viewer-category.active { border-color:color-mix(in srgb,var(--build-color) 75%,transparent); color:var(--build-color); background:color-mix(in srgb,var(--build-color) 14%,rgba(9,16,36,.88)); box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 20px color-mix(in srgb,var(--build-color) 18%,transparent); }
+.planet-viewer-drawer { position:absolute; z-index:4; inset-inline:10px; bottom:calc(62px + var(--safe-b)); padding:10px; border:1px solid rgba(167,190,255,.2); border-radius:20px; background:rgba(8,14,31,.78); backdrop-filter:blur(20px); box-shadow:0 12px 36px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.09); animation:planet-drawer-in .24s cubic-bezier(.2,.8,.2,1) both; }
+.planet-viewer-drawer-items { display:flex; gap:7px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+.planet-viewer-build { flex:none; display:flex; align-items:center; gap:6px; min-height:38px; padding:7px 10px; border:1px solid rgba(160,184,255,.16); border-radius:12px; color:#e7efff; background:rgba(255,255,255,.045); font-size:10px; }
+.planet-viewer-build.active { border-color:rgba(131,171,255,.65); background:rgba(90,125,225,.2); }
+.planet-viewer-build b { color:#a9c5ff; }
+.planet-viewer-empty,.planet-viewer-confirm-row { color:#aebdd8; font-size:10px; line-height:1.7; }
+.planet-viewer-confirm-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; padding-top:9px; border-top:1px solid rgba(160,184,255,.14); }
+.planet-viewer-confirm-row .btn { flex:none; box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 16px rgba(80,115,255,.22); }
+.planet-fullscreen-bottom { bottom:calc(8px + var(--safe-b)); }
+@keyframes planet-drawer-in { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) { .planet-viewer-drawer { animation:none; } }
