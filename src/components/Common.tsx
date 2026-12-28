@@ -145,24 +145,56 @@ export function Toggle({
         <span className="strong small">{label}</span>
         {hint && <span className="tiny dim" style={{ display: 'block' }}>{hint}</span>}
       </span>
-      <span className="flat-switch">
+      <span className="oryth-toggle">
         <input
           id={id}
           type="checkbox"
           role="switch"
           aria-label={label}
-          className="switch"
+          className="oryth-toggle-input"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span className="flat-switch-track" aria-hidden="true">
-          <span className="flat-switch-thumb">
-            <svg className="flat-switch-tick" viewBox="0 0 18 18" focusable="false">
+        <span className="oryth-toggle-track" aria-hidden="true">
+          <span className="oryth-toggle-thumb">
+            <svg className="oryth-toggle-tick" viewBox="0 0 18 18" focusable="false">
               <path d="M3.5 9.2 7.2 12.6 14.5 5.5" />
             </svg>
           </span>
         </span>
       </span>
+    </label>
+  );
+}
+
+export function AnimatedCheckbox({
+  checked,
+  onChange,
+  label,
+  id = 'oryth-completed',
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  id?: string;
+}) {
+  return (
+    <label className="oryth-checkbox-row" htmlFor={id}>
+      <span className="oryth-checkbox-control">
+        <input
+          id={id}
+          className="oryth-checkbox-input"
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span className="oryth-checkbox-box" aria-hidden="true">
+          <svg viewBox="0 0 20 20" focusable="false">
+            <path d="M4.2 10.1 8.1 13.7 15.8 6.4" />
+          </svg>
+        </span>
+      </span>
+      <span className="oryth-checkbox-label">{label}</span>
     </label>
   );
 }
