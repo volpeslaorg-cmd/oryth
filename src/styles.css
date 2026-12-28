@@ -2973,7 +2973,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   min-height: 76px;
   align-items: flex-end;
   gap: 2px;
-  padding: 8px 7px calc(7px + var(--safe-b, 0px));
+  padding: 8px 7px 7px;
   overflow: visible;
   background:
     linear-gradient(155deg,rgba(255,255,255,.055),transparent 38%),
