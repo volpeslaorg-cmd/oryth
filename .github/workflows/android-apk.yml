@@ -253,7 +253,7 @@ jobs:
             --arg version "$VERSION" \
             --arg path "$OBJECT_PATH" \
             --arg date "$(date -u +%F)" \
-            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["بازگشت ظاهر رابط کاربری به سبک کلاسیک ORYTH 2.1.2","حفظ ORYTH ID، ورود و امکانات حساب کاربری","حفظ سیستم دریافت و نصب به‌روزرسانی‌ها","حفظ قابلیت رندوم‌سازی سیاره","حفظ توسعه و ساخت سیاره در نمای تمام‌صفحه","حفظ خرید سازه‌ها، موجودی و پیش‌نمایش محل ساخت","بهبود پایداری و تجربهٔ کاربری"],release_date:$date,minimum_supported_version:"1.0.0"}')"
+            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["مدل‌های واقعی سه‌بعدی سازه‌ها با بافت‌های PBR از Poly Haven؛ فایل‌ها به‌صورت محلی داخل برنامه بسته‌بندی می‌شوند.","رفع مشکل لمس محل و تأیید ساخت سازه روی سیاره.","نمایش دسته‌بندی‌های ساخت‌وساز و فهرست سازه‌های هر دسته.","بهبود کیفیت مدل‌ها و بافت‌ها با بارگذاری متناسب با دستگاه.","بهبودهای رابط کاربری و پایداری نسخهٔ ۲.۱.۷."],release_date:$date,minimum_supported_version:"1.0.0"}')"
           curl --fail-with-body --silent --show-error \
             -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
