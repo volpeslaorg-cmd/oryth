@@ -10,7 +10,7 @@ import type { TKey } from '../lib/i18n';
 import Sheet from './Sheet';
 import CategoryIcon from './CategoryIcon';
 import Icon from './Icon';
-import { RewardPills } from './Common';
+import { AnimatedCheckbox, RewardPills } from './Common';
 
 interface Props {
   open: boolean;
@@ -461,10 +461,12 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
         />
       </div>
 
-      <label className="row" style={{ gap: 8, fontSize: 13 }}>
-        <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} />
-        {t('af.completed')}
-      </label>
+      <AnimatedCheckbox
+        id="act-completed"
+        checked={completed}
+        onChange={setCompleted}
+        label={t('af.completed')}
+      />
 
       <div className="reward-preview">
         {completed ? (
