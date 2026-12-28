@@ -12,6 +12,7 @@ export interface OrythUpdateManifest {
   title?: string;
   notes: string[];
   canApprove: boolean;
+  isOwner: boolean;
 }
 
 const UPDATE_FUNCTION = '/functions/v1/oryth-updates';
@@ -73,9 +74,37 @@ export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
     title: typeof data.title === 'string' ? data.title : undefined,
     notes: Array.isArray(data.notes) ? data.notes.filter((item): item is string => typeof item === 'string') : [],
     canApprove: data.canApprove === true,
+    isOwner: data.isOwner === true,
   };
 }
 
 export async function approveOwnerRelease(): Promise<void> {
   await callUpdateFunction('approve');
+}
+
+
+/** Creates a short-lived owner-only session for the private online preview. */
+export async function createOwnerPreviewUrl(): Promise<string> {
+  const { url, publishableKey } = getSupabaseConfig();
+  const session = await getFreshSession();
+  if (!session?.access_token) throw new Error('ابتدا با حساب مالک ORYTH وارد شو.');
+  const response = await fetch(url + '/functions/v1/oryth-preview', {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      apikey: publishableKey,
+      Authorization: 'Bearer ' + session.access_token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action: 'create-session' }),
+  });
+  const data = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(typeof data.error === 'string' ? data.error : 'امکان ساخت نشست امن پیش‌نمایش وجود ندارد.');
+  }
+  const previewUrl = typeof data.previewUrl === 'string' ? data.previewUrl : '';
+  if (!previewUrl.startsWith(url + '/functions/v1/oryth-preview/')) {
+    throw new Error('آدرس پیش‌نمایش آنلاین معتبر نیست.');
+  }
+  return previewUrl;
 }
