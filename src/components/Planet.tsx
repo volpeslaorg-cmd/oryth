@@ -123,6 +123,7 @@ uniform vec3 uSun;
 uniform vec3 uSeed;
 uniform float uPlanetStyle;
 uniform float uDetail;
+uniform float uTextureResolution;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -146,21 +147,27 @@ void main() {
   float grain = uDetail > 0.5
     ? fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1)
     : noise(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
+  float fracture = 0.5;
   float microFine = 0.5;
   float microUltra = 0.5;
   float microPores = 0.5;
   if (uDetail > 0.5) {
+    // Eight procedural geological layers: continents, regions, relief, fractures,
+    // grains, fine sediment, crystalline detail and 2K-scale surface pores.
+    fracture = fbm2(p * 58.0 + vec3(5.4, 3.2, 8.7) + seedOffset * 5.2);
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
     microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
-    microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
+    microPores = noise(p * (uTextureResolution * 0.38) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
   }
 
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
+  float h = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
+    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
-  float strata = smoothstep(0.36, 0.72, cont + detail * 0.12);
-  float mineral = smoothstep(0.34, 0.72, micro * 0.65 + detail * 0.35);
+  float strataWave = sin((cont * 31.0 + detail * 13.0 + fracture * 5.0) * 6.28318);
+  float strata = smoothstep(0.36, 0.72, cont + detail * 0.12 + strataWave * 0.035);
+  float mineral = smoothstep(0.34, 0.72, micro * 0.42 + detail * 0.22 + fracture * 0.2 + microFine * 0.16);
   float style = floor(uPlanetStyle + 0.5);
 
   // Seed-selected geological palettes: Mars-like rust, Venus-like ochre,
@@ -180,16 +187,21 @@ void main() {
   else if (style > 2.5) landCol = mineralDesert;
 
   float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.62, 0.76, h + ridges * 0.035);
-  landCol = mix(landCol, landCol * 1.28 + vec3(0.035), mountain * 0.58);
-  landCol *= 0.92 + micro * 0.16;
+  float mountain = smoothstep(0.61, 0.77, h + ridges * 0.045);
+  float fractureMask = smoothstep(0.58, 0.78, fracture + (grain - 0.5) * 0.22);
+  float sediment = smoothstep(0.42, 0.72, microFine * 0.62 + microUltra * 0.38);
+  landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
+  landCol = mix(landCol, landCol * vec3(0.62, 0.58, 0.52), fractureMask * 0.22);
+  landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
+  landCol *= 0.9 + micro * 0.12 + microFine * 0.035;
 
   vec3 col = landCol;
-  float surfaceGrain = (grain - 0.5) * 0.025
+  float surfaceGrain = (grain - 0.5) * 0.028
+    + (fracture - 0.5) * 0.022
     + (micro - 0.5) * 0.026
-    + (microFine - 0.5) * 0.018
-    + (microUltra - 0.5) * 0.012
-    + (microPores - 0.5) * 0.006;
+    + (microFine - 0.5) * 0.02
+    + (microUltra - 0.5) * 0.014
+    + (microPores - 0.5) * 0.009;
   col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
   float ice = 0.0;
 
@@ -204,7 +216,8 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.78 + detail * 0.16 + micro * 0.04 + microFine * 0.014 + microUltra * 0.006 + microPores * 0.004;
+  float hBump = cont * 0.64 + detail * 0.13 + micro * 0.08 + fracture * 0.06
+    + microFine * 0.04 + microUltra * 0.025 + microPores * 0.005;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
@@ -750,7 +763,7 @@ export default function Planet({
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: lowPower || quality !== 'high' ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: 2048 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
