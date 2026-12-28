@@ -225,7 +225,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <div className="section-head">
           <div>
             <h2 className="section-title">{fa ? 'اضافه کردن بویلدها به سیاره' : 'Add builds to planet'}</h2>
-            <p className="tiny muted">{fa ? 'اول بویلد را بخر؛ سپس از گزینه‌های خریداری‌شده انتخابش کن و روی سیاره قرار بده.' : 'Buy a build first, select it from your inventory, then place it on the planet.'}</p>
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
@@ -236,7 +235,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             <Icon name="map-pin" size={18} />
           </div>
         ) : (
-          <div className="build-placement-idle">{fa ? 'ساخت‌وسازها و مناطق سیاره حفظ می‌شوند؛ برای مشاهده و چرخاندن سیاره، نمای کامل را باز کن.' : 'Your builds and regions stay here. Open the full view to explore your planet.'}</div>
         )}
       </section>
 
@@ -259,7 +257,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             </button>
             <div>
               <strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong>
-              <small>{selected ? (fa ? 'حالت انتخاب محل ساخت فعال است' : 'Build placement is active') : (fa ? 'سیاره را با انگشت بچرخان' : 'Drag to rotate your planet')}</small>
             </div>
           </div>
           <div className="planet-fullscreen-bottom">
