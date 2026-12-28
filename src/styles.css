@@ -3249,7 +3249,6 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   transition: transform 400ms cubic-bezier(.34, 1.42, .48, 1), color 260ms ease;
 }
 .nav-icon-wrap svg,
-.nav-icon-wrap svg,
 .nav-item.active .nav-icon-wrap svg {
   width: 23px;
   height: 23px;
@@ -3285,9 +3284,14 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 }
 .nav-item.nav-home,
 .nav-item.nav-home.active {
-  color: inherit;
   background: transparent;
   box-shadow: none;
+}
+.nav-item.nav-home {
+  color: #a7a9b3;
+}
+.nav-item.nav-home.active {
+  color: #7900b8;
 }
 .nav-item:active .nav-icon-wrap {
   transform: translateY(0) scale(.94);
