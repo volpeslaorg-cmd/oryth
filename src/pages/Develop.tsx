@@ -84,6 +84,9 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
         </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.replaceAll({ ...app.data, planet: { ...planet, seed: [Math.random() * 31, Math.random() * 31, Math.random() * 31] } })}>
+          <Icon name="shuffle" size={15} />{fa ? 'سیارهٔ تصادفی جدید' : 'Randomize planet'}
+        </button>
       </div>
 
       <section className="development-panel card">
@@ -263,25 +266,10 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               <small>{selected ? (fa ? 'حالت انتخاب محل ساخت فعال است' : 'Build placement is active') : (fa ? 'سیاره را با انگشت بچرخان' : 'Drag to rotate your planet')}</small>
             </div>
           </div>
-          <div className="planet-viewer-categories">
-            {BUILD_CATEGORIES.map((entry) => <button key={entry.id} type="button" className={category === entry.id ? 'planet-viewer-category active' : 'planet-viewer-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => setCategory(entry.id)}>
-              <Icon name={entry.icon} size={16} /><span>{fa ? entry.name : entry.nameEn}</span>
-            </button>)}
-          </div>
-          <div className="planet-viewer-drawer">
-            <div className="planet-viewer-drawer-items">
-              {BUILD_ITEMS.filter((item) => item.category === category && (planet.purchasedBuilds[item.id] ?? 0) > 0).map((item) => <button key={item.id} type="button" className={selectedItem === item.id ? 'planet-viewer-build active' : 'planet-viewer-build'} onClick={() => { setSelectedItem(item.id); setPendingPosition(null); }}>
-                <Icon name={item.icon} size={17} /><span>{fa ? item.name : item.nameEn}</span><b>×{num(planet.purchasedBuilds[item.id] ?? 0, lang)}</b>
-              </button>)}
-              {BUILD_ITEMS.every((item) => item.category !== category || (planet.purchasedBuilds[item.id] ?? 0) < 1) && <span className="planet-viewer-empty">{fa ? 'از این دسته هنوز سازه‌ای نخریده‌ای.' : 'No purchased builds in this category yet.'}</span>}
-            </div>
-            {selected && <div className="planet-viewer-confirm-row">
-              <span>{pendingPosition ? (fa ? 'محل انتخاب شد؛ ساخت را تأیید کن.' : 'Location selected. Confirm placement.') : (fa ? 'سازه را انتخاب کن و محلش را روی سیاره لمس کن.' : 'Choose a build, then tap a location on the planet.')}</span>
-              {pendingPosition && <button type="button" className="btn btn-primary btn-sm" onClick={confirmPlacement}><Icon name="check" size={15} />{fa ? 'تأیید ساخت' : 'Confirm'}</button>}
-            </div>}
-          </div>
           <div className="planet-fullscreen-bottom">
             <span>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Drag to rotate · Pinch to zoom'}</span>
+            {selected && <span>{pendingPosition ? (fa ? 'محل انتخاب شد' : 'Location selected') : (fa ? 'برای انتخاب محل، سیاره را لمس کن' : 'Tap the planet to choose a location')}</span>}
+            {selected && pendingPosition && <button type="button" className="btn btn-primary btn-sm" onClick={confirmPlacement}><Icon name="check" size={15} />{fa ? 'تأیید ساخت' : 'Confirm'}</button>}
           </div>
         </div>
       )}
