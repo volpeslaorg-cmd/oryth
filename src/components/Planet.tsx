@@ -21,6 +21,8 @@ interface PlanetProps {
   seed?: PlanetSeed;
   /** Enable tap-to-place on the planet surface. */
   placementEnabled?: boolean;
+  /** Temporary marker shown before the player confirms a build. */
+  previewPosition?: PlanetSeed | null;
   onPlaceBuild?: (position: PlanetSeed) => void;
   /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
   focusBranch?: BranchId | null;
@@ -457,6 +459,7 @@ export default function Planet({
   builds = [],
   seed,
   placementEnabled = false,
+  previewPosition = null,
   onPlaceBuild,
   focusBranch = null,
   onPickBranch,
@@ -468,6 +471,7 @@ export default function Planet({
   const pickRef = useRef(onPickBranch);
   const placeRef = useRef(onPlaceBuild);
   const placementRef = useRef(placementEnabled);
+  const previewRef = useRef<PlanetSeed | null>(previewPosition);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -486,6 +490,10 @@ export default function Planet({
     placeRef.current = onPlaceBuild;
     placementRef.current = placementEnabled;
   }, [onPlaceBuild, placementEnabled]);
+
+  useEffect(() => {
+    previewRef.current = previewPosition;
+  }, [previewPosition]);
 
   useEffect(() => {
     if (seed) seedRef.current = seed;
@@ -707,6 +715,12 @@ export default function Planet({
 
     const world = new THREE.Group();
     tiltGroup.add(world);
+    const previewMarkerGeometry = new THREE.SphereGeometry(0.018, 18, 12);
+    const previewMarkerMaterial = new THREE.MeshBasicMaterial({ color: 0xffe58a, transparent: true, opacity: 0.96, depthTest: true });
+    const previewMarker = new THREE.Mesh(previewMarkerGeometry, previewMarkerMaterial);
+    previewMarker.visible = false;
+    previewMarker.renderOrder = 8;
+    world.add(previewMarker);
 
     // هالهٔ نرم پشت سیاره (بدون حلقه یا خط رنگی)
     const glowTex = makeGlowTexture();
@@ -1546,6 +1560,13 @@ export default function Planet({
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
       uProgress.value = evo;
+      const preview = previewRef.current;
+      if (preview) {
+        previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
+        previewMarker.visible = true;
+      } else {
+        previewMarker.visible = false;
+      }
 
       // چرخش آرام سطح و ابر‌ها با سرعت‌های متفاوت
       surface.rotation.y += dt * 0.02 * motion;
@@ -1680,6 +1701,8 @@ export default function Planet({
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
+      previewMarkerGeometry.dispose();
+      previewMarkerMaterial.dispose();
       surfaceGeo.dispose();
       surfaceMat.dispose();
       cloudGeo.dispose();
