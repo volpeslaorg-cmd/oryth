@@ -84,9 +84,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.replaceAll({ ...app.data, planet: { ...planet, seed: [Math.random() * 31, Math.random() * 31, Math.random() * 31] } })}>
-          <Icon name="shuffle" size={15} />{fa ? 'سیارهٔ تصادفی جدید' : 'Randomize planet'}
-        </button>
       </div>
 
       <section className="development-panel card">

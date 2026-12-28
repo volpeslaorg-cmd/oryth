@@ -49,7 +49,6 @@ function Shell() {
   const app = useApp();
   const lang = app.data.prefs.language;
   const [page, setPage] = useState<Page>('home');
-  const [visitedTabs, setVisitedTabs] = useState<Set<Page>>(() => new Set(['home']));
   const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [activityFormDate, setActivityFormDate] = useState<string | undefined>(undefined);
   const [activityToEdit, setActivityToEdit] = useState<Activity | null>(null);
@@ -110,12 +109,6 @@ function Shell() {
       scrollPos.current = window.scrollY;
     }
     nextScrollPos.current = isTab(next) && next === lastMain.current ? scrollPos.current : 0;
-    if (isTab(next)) setVisitedTabs((current) => {
-      if (current.has(next)) return current;
-      const updated = new Set(current);
-      updated.add(next);
-      return updated;
-    });
     setPage(next);
   }, [page]);
 
@@ -144,13 +137,11 @@ function Shell() {
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
       <main className="route-main">
-        <div className={page === 'home' ? 'route-view' : 'route-view route-view-hidden'}>
-          <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
-        </div>
-        {visitedTabs.has('calendar') && <div className={page === 'calendar' ? 'route-view' : 'route-view route-view-hidden'}><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
-        {visitedTabs.has('activities') && <div className={page === 'activities' ? 'route-view' : 'route-view route-view-hidden'}><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
-        {visitedTabs.has('inner') && <div className={page === 'inner' ? 'route-view' : 'route-view route-view-hidden'}><Inner onBack={back} /></div>}
-        {visitedTabs.has('more') && <div className={page === 'more' ? 'route-view' : 'route-view route-view-hidden'}><More go={go} /></div>}
+        {page === 'home' && <div className="route-view"><Home go={go} onAddActivity={openActivityForm} active /></div>}
+        {page === 'calendar' && <div className="route-view"><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
+        {page === 'activities' && <div className="route-view"><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
+        {page === 'inner' && <div className="route-view"><Inner onBack={back} /></div>}
+        {page === 'more' && <div className="route-view"><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
         {page === 'ai' && <AI onBack={back} navTab={lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'} onNavigate={go} />}

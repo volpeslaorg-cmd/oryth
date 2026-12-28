@@ -15,7 +15,7 @@ interface HomeProps {
   active: boolean;
 }
 
-export default function Home({ go, onAddActivity }: HomeProps) {
+export default function Home({ go, onAddActivity, active }: HomeProps) {
   const app = useApp();
   const { t, lang } = useT();
   const today = todayKey();
@@ -52,6 +52,7 @@ export default function Home({ go, onAddActivity }: HomeProps) {
         <Planet
           evolution={evolution}
           variant="home"
+          active={active}
           quality={app.data.prefs.quality}
           motion={app.data.prefs.motion}
           builds={planet.builds}

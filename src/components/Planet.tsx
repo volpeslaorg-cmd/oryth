@@ -9,6 +9,8 @@ interface PlanetProps {
   evolution: number;
   /** خانه: کوچک با چرخش و بزرگ‌نمایی لمسی؛ کاوش: بزرگ با کنترل چرخش. */
   variant?: 'home' | 'explorer';
+  /** Keep the home WebGL scene mounted only while its tab is active. */
+  active?: boolean;
   /** کیفیت سه‌بعدی: خودکار، بالا یا کم (برای گوشی‌های ضعیف‌تر) */
   quality?: 'auto' | 'high' | 'low';
   /** حالت کم، حرکت را آرام‌تر می‌کند */
@@ -153,9 +155,12 @@ void main() {
   }
 
   float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
-  float land = smoothstep(0.555, 0.595, h);
-  float coast = smoothstep(0.535, 0.575, h) * (1.0 - land);
-  float shelf = smoothstep(0.505, 0.56, h) * (1.0 - land);
+  // Broad, continuous transition bands avoid the pasted-tile coastline look.
+  float land = smoothstep(0.525, 0.635, h);
+  float coastBand = smoothstep(0.485, 0.565, h) * (1.0 - smoothstep(0.525, 0.635, h));
+  float shelfBand = smoothstep(0.445, 0.555, h) * (1.0 - smoothstep(0.485, 0.565, h));
+  float coast = clamp(coastBand, 0.0, 1.0);
+  float shelf = clamp(shelfBand, 0.0, 1.0);
 
   // Deep ocean, continental shelves and subtle turquoise shallows.
   float basin = smoothstep(0.36, 0.66, detail);
@@ -170,13 +175,13 @@ void main() {
   float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
-  vec3 forestDeep = vec3(0.025, 0.16, 0.095);
-  vec3 forestLight = vec3(0.12, 0.32, 0.16);
-  vec3 temperate = mix(vec3(0.10, 0.25, 0.12), vec3(0.28, 0.39, 0.20), wetness);
-  vec3 desert = mix(vec3(0.42, 0.29, 0.16), vec3(0.68, 0.51, 0.29), detail);
-  vec3 landCol = mix(temperate, mix(forestDeep, forestLight, wetness), tropics * 0.78);
-  landCol = mix(landCol, desert, aridity * (0.42 + 0.35 * tropics));
-  landCol = mix(landCol, vec3(0.32, 0.31, 0.27), elevation * 0.72);
+  // Barren, lifeless geology: no native forests, grasslands or vegetation.
+  vec3 basalt = mix(vec3(0.105, 0.115, 0.135), vec3(0.24, 0.22, 0.205), detail);
+  vec3 ironOxide = mix(vec3(0.24, 0.105, 0.075), vec3(0.43, 0.22, 0.13), wetness);
+  vec3 mineralDust = mix(vec3(0.32, 0.285, 0.235), vec3(0.52, 0.43, 0.32), micro);
+  vec3 landCol = mix(basalt, ironOxide, smoothstep(0.42, 0.72, cont + detail * 0.12));
+  landCol = mix(landCol, mineralDust, aridity * 0.58);
+  landCol = mix(landCol, vec3(0.39, 0.39, 0.38), elevation * 0.72);
   landCol *= 0.94 + micro * 0.13;
 
   // Mountain ridges and polar snow.
@@ -216,7 +221,7 @@ void main() {
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.025, 0.34, land) * (1.0 - ice * 0.72);
+  float bumpAmt = mix(0.018, 0.22, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -261,6 +266,7 @@ uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
 uniform vec3 uSeed;
+uniform float uDetail;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -271,8 +277,9 @@ void main() {
   vec3 p = normalize(vObj);
   vec3 seedOffset = uSeed * 0.37;
   vec3 cp = p * 3.1 + seedOffset + vec3(uTime * 0.008, 0.0, uTime * 0.003);
-  float cl = fbm3(cp);
-  float wisps = fbm2(p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1));
+  vec3 wp = p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1);
+  float cl = uDetail > 0.5 ? fbm3(cp) : noise(cp);
+  float wisps = uDetail > 0.5 ? fbm2(wp) : noise(wp);
   float cover = mix(0.48, 0.58, uProgress);
   float mask = smoothstep(0.515, 0.69, cl + (wisps - 0.5) * 0.12) * cover;
 
@@ -453,6 +460,7 @@ function makeMeteorTexture(): THREE.CanvasTexture {
 export default function Planet({
   evolution,
   variant = 'home',
+  active = true,
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
@@ -505,7 +513,7 @@ export default function Planet({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || (variant === 'home' && !active)) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -551,8 +559,8 @@ export default function Planet({
     }
     renderer.setClearColor(0x000000, 0);
     const maxPixelRatio = mobileDevice
-      ? (lowPower ? 0.85 : 1.1)
-      : lowPower ? 1 : quality === 'high' ? 1.35 : 1.15;
+      ? (lowPower ? 0.72 : 0.9)
+      : lowPower ? 0.9 : quality === 'high' ? 1.2 : 1.0;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -603,7 +611,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 240 : 180) : variant === 'explorer' ? 620 : 420;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 150 : 110) : variant === 'explorer' ? 420 : 280;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -646,7 +654,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = lowPower ? 48 : 120;
+    const DUST_COUNT = lowPower ? 24 : 72;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -740,11 +748,11 @@ export default function Planet({
     tiltGroup.add(glow);
 
     const segW = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 96 : 80) : (variant === 'explorer' ? 256 : 192))
-      : lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
+      ? (lowPower ? (variant === 'explorer' ? 80 : 64) : (variant === 'explorer' ? 192 : 144))
+      : lowPower ? (variant === 'explorer' ? 96 : 80) : variant === 'explorer' ? 384 : 288;
     const segH = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 64 : 56) : (variant === 'explorer' ? 192 : 144))
-      : lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
+      ? (lowPower ? (variant === 'explorer' ? 56 : 48) : (variant === 'explorer' ? 144 : 108))
+      : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 288 : 216;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -759,7 +767,7 @@ export default function Planet({
     // لایهٔ ابر جدا و متحرک
     const cloudGeo = new THREE.SphereGeometry(1.014, segW, segH);
     const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
@@ -781,6 +789,7 @@ export default function Planet({
       side: THREE.FrontSide,
     });
     const aurora = new THREE.Mesh(auroraGeo, auroraMat);
+    aurora.visible = !lowPower;
     aurora.renderOrder = 2;
     world.add(aurora);
 
@@ -1562,8 +1571,8 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 20 : 1000 / 30) : (lowPower ? 1000 / 24 : 1000 / 36);
-    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
+    const idleFrameInterval = lowPower ? 1000 / 18 : 1000 / 24;
+    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 40;
     let inView = true;
     let lastFrameAt = 0;
     let scrollingUntil = 0;
@@ -1577,7 +1586,7 @@ export default function Planet({
       }
       raf = requestAnimationFrame(animate);
       const scrolling = variant === 'home' && now < scrollingUntil;
-      const frameInterval = scrolling ? 1000 / 12 : interactionActive ? activeFrameInterval : idleFrameInterval;
+      const frameInterval = scrolling ? 1000 / 10 : interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -1755,7 +1764,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, motionPref, devKey, buildsKey, seedKey]);
+  }, [variant, active, quality, motionPref, devKey, buildsKey, seedKey]);
 
   return (
     <div
