@@ -2797,3 +2797,34 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   .planet-fullscreen-bottom { gap: 5px; }
   .planet-fullscreen-bottom span { padding: 6px 8px; font-size: 9px; }
 }
+
+
+/* ORYTH glass surfaces and compact build inventory */
+.settings-accordion { overflow: hidden; border: 1px solid rgba(133,174,255,.18); border-radius: 17px; background: linear-gradient(145deg,rgba(25,39,69,.48),rgba(8,15,31,.72)); box-shadow: inset 0 1px 0 rgba(255,255,255,.055),0 12px 30px rgba(0,0,0,.12); }
+.settings-accordion > summary { min-height: 58px; display:flex; align-items:center; gap:11px; padding:11px 14px; cursor:pointer; list-style:none; color:var(--text); }
+.settings-accordion > summary::-webkit-details-marker { display:none; }
+.settings-accordion > summary > strong { flex:1; font-size:12px; }
+.settings-accordion > summary > svg:last-child { color:var(--muted); transition:transform .2s ease; }
+.settings-accordion[open] > summary > svg:last-child { transform:rotate(180deg); }
+.settings-accordion-icon { width:35px;height:35px;display:grid;place-items:center;border-radius:12px;color:var(--accent);background:linear-gradient(145deg,rgba(102,173,255,.2),rgba(106,91,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 14px rgba(36,105,230,.12); }
+.settings-accordion > .settings-card { border:0;border-top:1px solid rgba(133,174,255,.12);border-radius:0;background:transparent;box-shadow:none; }
+.settings-accordion > .settings-card > .section-head { display:none; }
+.settings-group { padding:12px;border:1px solid rgba(133,174,255,.14);border-radius:17px;background:linear-gradient(145deg,rgba(25,39,69,.42),rgba(8,15,31,.58)); }
+.settings-group > .section-title { margin-bottom:2px; }
+.build-inventory-section { display:flex;flex-direction:column;gap:10px;padding:13px;border:1px solid rgba(111,185,255,.2);background:linear-gradient(145deg,rgba(18,47,78,.58),rgba(8,17,34,.78)); }
+.build-inventory-list { display:flex;flex-wrap:wrap;gap:8px; }
+.build-inventory-chip { min-height:39px;display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(128,176,255,.2);border-radius:12px;color:var(--text);background:linear-gradient(145deg,rgba(120,169,255,.1),rgba(255,255,255,.025));font-size:10px; }
+.build-inventory-chip b { color:var(--good);font-variant-numeric:tabular-nums; }
+.build-inventory-chip.active { border-color:rgba(95,224,164,.68);background:linear-gradient(145deg,rgba(60,200,142,.2),rgba(60,120,255,.1));box-shadow:0 0 0 2px rgba(95,224,164,.08),inset 0 1px 0 rgba(255,255,255,.14); }
+.build-owned,.build-buy-label { display:block;margin-top:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:9px;color:var(--good); }
+.build-buy-label { color:var(--accent); }
+.build-item-card { border-color:rgba(133,174,255,.16);background:linear-gradient(150deg,rgba(28,43,73,.74),rgba(8,15,30,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 8px 18px rgba(0,0,0,.12); }
+.build-item-card.selected { border-color:var(--good);box-shadow:0 0 0 2px rgba(95,224,164,.1),inset 0 1px 0 rgba(255,255,255,.12); }
+.development-panel,.build-inventory-section,.builds-category-grid .build-category-card,.settings-card { box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px rgba(0,0,0,.12); }
+@media (prefers-reduced-motion: reduce) { .settings-accordion > summary > svg:last-child { transition:none; } }
+
+
+/* Shared glass depth: retain ORYTH's existing layout and color themes. */
+.card { border:1px solid rgba(145,184,255,.16); background:linear-gradient(145deg,color-mix(in srgb,var(--panel-solid) 88%,rgba(95,150,255,.12)),color-mix(in srgb,var(--panel-solid) 96%,transparent)); box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 14px 34px rgba(0,0,0,.16); }
+.btn,.settings-entry,.field .input,.segmented,.chip,.badge { box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+.btn-primary { box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(35,108,255,.2); }

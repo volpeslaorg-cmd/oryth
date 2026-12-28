@@ -83,6 +83,8 @@ export interface PlanetState {
   seed: PlanetSeed;
   /** User-placed build regions; never generated automatically. */
   builds: BuildRegion[];
+  /** Purchased build inventory; one unit is consumed for each placement. */
+  purchasedBuilds: Partial<Record<BuildItemId, number>>;
   /** منابع قابل خرج */
   resources: Resources;
   /** مجموع منابعی که تاکنون به دست آمده */

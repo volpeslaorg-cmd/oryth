@@ -253,7 +253,7 @@ jobs:
             --arg version "$VERSION" \
             --arg path "$OBJECT_PATH" \
             --arg date "$(date -u +%F)" \
-            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["انتشار آزمایشی خصوصی برای مالک ORYTH","اعلان نسخهٔ جدید داخل برنامه","دریافت APK داخل ORYTH و نصب با تأیید کاربر"],release_date:$date,minimum_supported_version:"1.0.0"}')"
+            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["تفکیک خرید بویلد از قرار دادن آن روی سیاره","افزودن موجودی بویلدهای خریداری‌شده","دسته‌بندی بازشوندهٔ تنظیمات و ظاهر شیشه‌ای‌تر","بهبود دسترسی به بخش اضافه کردن بویلدها به سیاره","انتشار آزمایشی خصوصی برای مالک ORYTH"],release_date:$date,minimum_supported_version:"1.0.0"}')"
           curl --fail-with-body --silent --show-error \
             -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
