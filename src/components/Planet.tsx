@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
-import { recordPlanetFrame } from '../lib/performanceDiagnostics';
+import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
 import { structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -1917,6 +1917,7 @@ export default function Planet({
     let inView = true;
     let lastFrameAt = 0;
     let scrollingUntil = 0;
+    const diagnosticsEnabled = isPerformanceDiagnosticsEnabled();
     let diagnosticWindowStart = 0;
     let diagnosticFrames = 0;
     let diagnosticFrameTotal = 0;
@@ -1933,7 +1934,7 @@ export default function Planet({
       const frameInterval = scrolling ? 1000 / 10 : interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
-      const frameStartedAt = performance.now();
+      const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt * motion;
 
@@ -2034,17 +2035,19 @@ export default function Planet({
 
       try {
         renderer.render(scene, camera);
-        const frameMs = performance.now() - frameStartedAt;
-        diagnosticFrames += 1;
-        diagnosticFrameTotal += frameMs;
-        const sampleNow = performance.now();
-        if (!diagnosticWindowStart) diagnosticWindowStart = sampleNow;
-        if (sampleNow - diagnosticWindowStart >= 2000) {
-          const windowMs = sampleNow - diagnosticWindowStart;
-          recordPlanetFrame(variant, diagnosticFrameTotal / Math.max(1, diagnosticFrames), diagnosticFrames * 1000 / windowMs, renderer.info.render.calls, renderer.info.render.triangles);
-          diagnosticWindowStart = sampleNow;
-          diagnosticFrames = 0;
-          diagnosticFrameTotal = 0;
+        if (diagnosticsEnabled) {
+          const frameMs = performance.now() - frameStartedAt;
+          diagnosticFrames += 1;
+          diagnosticFrameTotal += frameMs;
+          const sampleNow = performance.now();
+          if (!diagnosticWindowStart) diagnosticWindowStart = sampleNow;
+          if (sampleNow - diagnosticWindowStart >= 2000) {
+            const windowMs = sampleNow - diagnosticWindowStart;
+            recordPlanetFrame(variant, diagnosticFrameTotal / Math.max(1, diagnosticFrames), diagnosticFrames * 1000 / windowMs, renderer.info.render.calls, renderer.info.render.triangles);
+            diagnosticWindowStart = sampleNow;
+            diagnosticFrames = 0;
+            diagnosticFrameTotal = 0;
+          }
         }
       } catch {
         cancelAnimationFrame(raf);
