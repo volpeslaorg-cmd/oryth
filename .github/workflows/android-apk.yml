@@ -178,7 +178,7 @@ jobs:
                       changed = True
                   updated.append(line)
               if changed:
-                  path.write_text("\\n".join(updated) + "\\n")
+                  path.write_text(chr(10).join(updated) + chr(10))
                   print(f"Added Maven Central mirror before mavenCentral() in {path}")
           PY
 
