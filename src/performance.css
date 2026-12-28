@@ -319,3 +319,14 @@ html.lang-en .page-title {
     transition: none !important;
   }
 }
+
+
+/* Keep home action accents synchronized with the active theme. */
+.home-icon-action.settings-action {
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent-2);
+}
+.home-icon-action.ai-action::before {
+  border-color: color-mix(in srgb, var(--accent-2) 32%, transparent);
+}
