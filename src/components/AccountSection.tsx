@@ -164,7 +164,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const isGuest = !!session && (session.user.is_anonymous === true || !session.user.email);
   const isOrythId = !!session?.user.oryth_id;
 
-  return <section className="card settings-card">
+  return <section className="card settings-card account-screen">
     <div className="account-brandbar"><div className="account-brandmark">O</div><div className="account-brandcopy"><strong>ORYTH</strong><span>YOUR PERSONAL UNIVERSE</span></div><span className="account-lock"><Icon name="shield-check" size={14} /> {fa ? 'امن' : 'SECURE'}</span></div><div className="account-heading"><h2>{fa ? 'حساب ORYTH ID' : 'ORYTH ID account'}</h2><p>{fa ? 'ساخت حساب، ورود و مدیریت رمز عبور.' : 'Create your account, sign in, and manage your password.'}</p></div>
 
     {!session && <>
@@ -246,7 +246,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد؛ آن را در جای امن نگه دار.' : 'Recovery code copied. Keep it somewhere safe.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
         <p className="tiny dim">{fa ? 'این کد را خارج از گوشی و در جای امن نگه دار. اگر هم شناسه و هم کد بازیابی را از دست بدهی، بازیابی حساب ممکن نیست.' : 'Store this outside your phone. If both your ID and recovery code are lost, the account cannot be recovered.'}</p>
       </div>}
-      <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void signOut()}>{fa ? 'خروج از حساب' : 'Sign out'}</button>
+      <button type="button" className="btn btn-danger account-sign-out" disabled={busy} onClick={() => void signOut()}>{fa ? 'خروج از حساب' : 'Sign out'}</button>
     </>}
     {!session && issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
       <strong>{fa ? 'کد بازیابی جدید — همین حالا ذخیره‌اش کن' : 'New recovery code — save it now'}</strong>
