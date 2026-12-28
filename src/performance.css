@@ -41,14 +41,9 @@ body {
   backdrop-filter: none !important;
 }
 
-.card {
-  background-color: rgba(30, 23, 16, 0.94);
-}
-
 .bottom-nav {
   transform: translate3d(-50%, 0, 0);
   backface-visibility: hidden;
-  background: rgba(20, 15, 11, 0.98);
   will-change: transform;
 }
 
