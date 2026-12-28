@@ -550,7 +550,9 @@ export default function Planet({
       host.appendChild(rotateHitArea);
     }
     renderer.setClearColor(0x000000, 0);
-    const maxPixelRatio = lowPower ? 1 : quality === 'high' ? 1.5 : 1.25;
+    const maxPixelRatio = mobileDevice
+      ? (lowPower ? 0.85 : 1.1)
+      : lowPower ? 1 : quality === 'high' ? 1.35 : 1.15;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -737,8 +739,12 @@ export default function Planet({
     glow.position.set(0, 0, -0.4);
     tiltGroup.add(glow);
 
-    const segW = lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 640 : 512;
-    const segH = lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 480 : 384;
+    const segW = mobileDevice
+      ? (lowPower ? (variant === 'explorer' ? 96 : 80) : (variant === 'explorer' ? 256 : 192))
+      : lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
+    const segH = mobileDevice
+      ? (lowPower ? (variant === 'explorer' ? 64 : 56) : (variant === 'explorer' ? 192 : 144))
+      : lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -889,7 +895,7 @@ export default function Planet({
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
         // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
-        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : 2048) : lowPower ? 512 : 1024;
+        const textureSize = mobileDevice ? 512 : quality === 'high' ? 1536 : lowPower ? 512 : 1024;
         canvas.width = textureSize;
         canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
@@ -968,7 +974,7 @@ export default function Planet({
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(2, 2);
-        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        texture.anisotropy = Math.min(mobileDevice ? 2 : 6, renderer.capabilities.getMaxAnisotropy());
         texture.needsUpdate = true;
         return texture;
       };
@@ -1045,13 +1051,13 @@ export default function Planet({
       const addTree = (parent: THREE.Group, x: number, z: number, size: number, fruit = false, variant = 0) => {
         addMesh(parent, buildGeometries.trunk, buildMaterials.bark, x, 0.013 * size, z, 1.15 * size, size, 1.15 * size);
         // Exposed root flares and branching limbs break up the simple pole silhouette.
-        for (let root = 0; root < (lowPower ? 2 : 4); root++) {
+        for (let root = 0; root < (lowPower ? 1 : 3); root++) {
           const a = root * Math.PI / 2 + variant * 0.41;
           addMesh(parent, buildGeometries.branch, buildMaterials.bark,
             x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
             1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
         }
-        for (let limb = 0; limb < (lowPower ? 2 : 4); limb++) {
+        for (let limb = 0; limb < (lowPower ? 1 : 3); limb++) {
           const a = limb * Math.PI / 2 + variant * 0.7;
           const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
             x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
@@ -1070,7 +1076,7 @@ export default function Planet({
           [0.010, 0.003, 0.004, 0.0065, 0.0075, 0.0065],
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
-          if (lowPower && leafIndex > 3) return;
+          if (lowPower && leafIndex > 2) return;
           addMesh(parent, buildGeometries.sphere,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
@@ -1127,10 +1133,10 @@ export default function Planet({
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
         const count = region.itemId === 'grove'
-          ? Math.min(lowPower ? 14 : 32, Math.max(lowPower ? 10 : 24, region.units * (lowPower ? 8 : 16)))
+          ? Math.min(lowPower ? 8 : 28, Math.max(lowPower ? 5 : 20, region.units * (lowPower ? 4 : 12)))
           : region.itemId === 'orchard'
-            ? Math.min(lowPower ? 12 : 28, Math.max(lowPower ? 8 : 18, region.units * (lowPower ? 6 : 12)))
-            : Math.min(lowPower ? 6 : 18, Math.max(1, region.units));
+            ? Math.min(lowPower ? 7 : 24, Math.max(lowPower ? 4 : 15, region.units * (lowPower ? 3 : 9)))
+            : Math.min(lowPower ? 4 : 14, Math.max(1, region.units));
         const seedValue = hashText(region.id + region.itemId);
         const seedAngle = ((seedValue % 1000) / 1000) * Math.PI * 2;
         const scatter = (i: number, total = count) => {
@@ -1549,8 +1555,8 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 24 : 1000 / 40) : (lowPower ? 1000 / 30 : 1000 / 45);
-    const activeFrameInterval = 1000 / 60;
+    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 20 : 1000 / 30) : (lowPower ? 1000 / 24 : 1000 / 36);
+    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
     let inView = true;
     let lastFrameAt = 0;
 
