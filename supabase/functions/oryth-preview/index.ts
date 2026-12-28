@@ -158,7 +158,7 @@ Deno.serve(async (request) => {
   if (assetPath === "index.html") {
     let html = await file.text();
     const baseUrl = `${supabaseUrl}/functions/v1/oryth-preview/${token}/`;
-    html = html.replace(/<head(\s[^>]*)?>/i, (match) => \`\${match}<base href="\${baseUrl}"><meta name="referrer" content="no-referrer">\`);
+    html = html.replace(/<head(\s[^>]*)?>/i, (match) => match + '<base href="' + baseUrl + '"><meta name="referrer" content="no-referrer">');
     headers.set("Content-Type", "text/html; charset=utf-8");
     return new Response(html, { status: 200, headers });
   }
