@@ -354,46 +354,126 @@ input, textarea, select {
 /* ---------- ناوبری پایین ---------- */
 
 .bottom-nav {
+  --nav-bar: var(--panel-solid);
+  --nav-accent: var(--accent);
+  --nav-icon: var(--dim);
+  --nav-on: color-mix(in srgb, var(--bg) 90%, #000);
   position: fixed;
   z-index: 50;
-  bottom: calc(10px + var(--safe-b));
   left: 50%;
+  bottom: calc(24px + var(--safe-b));
   transform: translateX(-50%);
   width: calc(100% - 24px);
-  max-width: 560px;
-  display: flex;
-  gap: 3px;
-  padding: 6px;
-  background: rgba(7, 14, 30, 0.88);
-  border: 1px solid var(--line-strong);
-  border-radius: 22px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.95);
+  max-width: 380px;
+  height: 70px;
+  direction: ltr;
+  isolation: isolate;
 }
-
-.nav-item {
-  flex: 1;
+.bottom-nav.nav-top {
+  top: calc(24px + var(--safe-t));
+  bottom: auto;
+}
+.nav-curve-shape {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter:
+    drop-shadow(0 10px 14px rgba(0, 0, 0, .35))
+    drop-shadow(0 0 8px color-mix(in srgb, var(--nav-accent) 72%, transparent));
+  pointer-events: none;
+}
+.nav-curve-base { fill: var(--nav-bar); }
+.nav-curve-glow {
+  fill: none;
+  stroke: var(--nav-accent);
+  stroke-width: 14;
+  opacity: .58;
+}
+.nav-curve-edge {
+  fill: none;
+  stroke: var(--nav-accent);
+  stroke-width: 2.5;
+  opacity: .9;
+}
+.nav-curve-ball {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: -24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .38), transparent 45%),
+    linear-gradient(145deg, color-mix(in srgb, var(--nav-accent) 88%, white), var(--nav-accent) 58%, color-mix(in srgb, var(--nav-accent) 62%, var(--bg)));
+  border: 1px solid color-mix(in srgb, var(--nav-accent) 72%, white);
+  box-shadow:
+    inset 0 -8px 12px rgba(0, 0, 0, .3),
+    inset 0 0 8px rgba(255, 255, 255, .34),
+    0 0 10px color-mix(in srgb, var(--nav-accent) 70%, transparent),
+    0 0 24px color-mix(in srgb, var(--nav-accent) 58%, transparent);
+  pointer-events: none;
+}
+.nav-items {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 7px 2px 6px;
+  flex-direction: row;
+  direction: rtl;
+  padding: 0 30px;
+}
+.nav-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 0;
   background: transparent;
-  color: var(--dim);
+  color: var(--nav-icon);
+  display: block;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-icon-wrap {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, 0);
+  color: inherit;
+  will-change: transform;
+}
+.nav-icon-wrap svg {
+  width: 25px;
+  height: 25px;
+  flex: none;
+}
+.nav-label {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 3px;
+  overflow: hidden;
+  color: var(--muted);
   font-size: 10.5px;
   font-weight: 600;
-  transition: color 0.2s, background 0.2s;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-
-.nav-item svg { width: 21px; height: 21px; }
-
-.nav-item.active {
-  color: #d9eeff;
-  background: linear-gradient(180deg, rgba(72, 160, 240, 0.32), rgba(72, 160, 240, 0.08));
-  box-shadow: inset 0 0 0 1px rgba(96, 175, 250, 0.3);
+.nav-item.active .nav-label { color: var(--text); }
+.nav-item:focus-visible .nav-icon-wrap {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 6px;
+  border-radius: 4px;
 }
 
 /* ---------- اعلان ---------- */
