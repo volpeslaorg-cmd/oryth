@@ -447,7 +447,7 @@ input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, -50%);
   color: inherit;
   will-change: transform;
 }
