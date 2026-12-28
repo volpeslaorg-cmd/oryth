@@ -1193,11 +1193,25 @@ export default function Planet({
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
           if (lowPower && leafIndex > 2) return;
-          addMesh(parent, buildGeometries.sphere,
+          const crown = addMesh(parent, buildGeometries.sphere,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
-            sx * size, sy * size, sz * size);
+            sx * size, sy * size * 1.28, sz * size);
+          crown.rotation.y = (variant * 0.37 + leafIndex * 0.71) % (Math.PI * 2);
         });
+        // A raised central crown and two offset upper lobes give the canopy a rounded,
+        // layered silhouette that remains visibly volumetric from a top-down camera.
+        addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+          x - 0.0025 * size, crownY + 0.0085 * size, z + 0.0015 * size,
+          0.0068 * size, 0.0085 * size, 0.0068 * size);
+        if (!lowPower) {
+          addMesh(parent, buildGeometries.sphere, buildMaterials.leaf,
+            x + 0.006 * size, crownY + 0.0035 * size, z - 0.004 * size,
+            0.0065 * size, 0.0075 * size, 0.0065 * size);
+          addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+            x - 0.006 * size, crownY + 0.0025 * size, z - 0.003 * size,
+            0.006 * size, 0.007 * size, 0.006 * size);
+        }
         if (fruit) {
           for (let f = 0; f < (lowPower ? 2 : 4); f++) {
             const a = f * Math.PI / 2 + variant * 0.31;
@@ -1318,11 +1332,11 @@ export default function Planet({
 
             // Each tree gets its own irregular, seeded carpet of grass. Patch count,
             // spread and outer edge vary independently, so the grove has no shared circle.
-            const patchCount = lowPower ? 3 : 5;
+            const patchCount = lowPower ? 3 : 7;
             for (let patch = 0; patch < patchCount; patch++) {
               const patchAngle = random01(i * 23 + patch + 211) * Math.PI * 2;
-              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.043;
-              const patchRadius = 0.014 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.034);
+              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.052;
+              const patchRadius = 0.016 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.039);
               const patchX = x + Math.cos(patchAngle) * patchDistance;
               const patchZ = z + Math.sin(patchAngle) * patchDistance;
               const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
