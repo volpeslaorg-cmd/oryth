@@ -145,13 +145,24 @@ export function Toggle({
         <span className="strong small">{label}</span>
         {hint && <span className="tiny dim" style={{ display: 'block' }}>{hint}</span>}
       </span>
-      <input
-        id={id}
-        type="checkbox"
-        className="switch"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
+      <span className="flat-switch">
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          aria-label={label}
+          className="switch"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span className="flat-switch-track" aria-hidden="true">
+          <span className="flat-switch-thumb">
+            <svg className="flat-switch-tick" viewBox="0 0 18 18" focusable="false">
+              <path d="M3.5 9.2 7.2 12.6 14.5 5.5" />
+            </svg>
+          </span>
+        </span>
+      </span>
     </label>
   );
 }
