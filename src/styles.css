@@ -1932,7 +1932,7 @@ html.lang-en button, html.lang-en input, html.lang-en textarea, html.lang-en sel
 @media (max-width:600px) { .planet-hero .planet-stage-home { touch-action:pan-y; } .page { animation:page-in .1s ease-out both; } }
 
 .planet-stage-home { touch-action: pan-y; }
-.planet-stage-home .planet-canvas { touch-action: pan-y !important; pointer-events: none; }
+.planet-stage-home .planet-canvas { touch-action: none !important; pointer-events: none; }
 .ai-chat-page {
   height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 44px);
   min-height: 390px;
@@ -2479,12 +2479,12 @@ html, body { -webkit-overflow-scrolling: touch; }
 /* Globe-only gesture surface: every drag outside the planet uses native page scrolling. */
 .planet-hero .planet-stage-home { position: relative; overflow: hidden; }
 .planet-stage-home .planet-rotate-hit-area { touch-action: none !important; -webkit-user-select: none; user-select: none; }
-.planet-stage-home .planet-canvas { touch-action: pan-y !important; pointer-events: none !important; }
+.planet-stage-home .planet-canvas { touch-action: none !important; pointer-events: none !important; }
 
 
 /* ORYTH interaction fixes: native vertical home scrolling, stable chat composer and pickers. */
 .planet-stage-home .planet-rotate-hit-area {
-  touch-action: pan-y !important;
+  touch-action: none !important;
   -webkit-user-select: none;
   user-select: none;
 }
