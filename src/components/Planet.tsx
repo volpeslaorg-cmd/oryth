@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
 import { structureSpots, type Vec3 } from '../lib/planetLand';
 
@@ -514,6 +515,7 @@ export default function Planet({
   useEffect(() => {
     const host = hostRef.current;
     if (!host || (variant === 'home' && !active)) return;
+    let disposed = false;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -899,6 +901,51 @@ export default function Planet({
 
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
+    const modelLoader = new GLTFLoader();
+    const modelTemplates = new Map<string, Promise<THREE.Group>>();
+    const modelResources = new Set<THREE.Group>();
+    const disposeModelScene = (root: THREE.Group) => {
+      const textures = new Set<THREE.Texture>();
+      root.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          for (const value of Object.values(material)) {
+            if (value && typeof value === 'object' && (value as THREE.Texture).isTexture) textures.add(value as THREE.Texture);
+          }
+          material.dispose();
+        }
+      });
+      textures.forEach((texture) => texture.dispose());
+    };
+    const getModelTemplate = (slug: string) => {
+      let pending = modelTemplates.get(slug);
+      if (!pending) {
+        pending = modelLoader.loadAsync(`/assets/models/${slug}/model.gltf`).then(({ scene: root }) => {
+          if (disposed) disposeModelScene(root);
+          else modelResources.add(root);
+          return root;
+        });
+        modelTemplates.set(slug, pending);
+      }
+      return pending;
+    };
+    const modelSlugByBuild: Record<string, string> = {
+      grove: 'dead_tree_trunk',
+      orchard: 'dead_tree_trunk',
+      wetland: 'modular_wooden_pier',
+      settlement: 'modular_urban_apartments_facade',
+      'solar-grid': 'modular_electricity_poles',
+      'city-district': 'modular_urban_apartments_facade',
+      laboratory: 'modular_factory_facade',
+      observatory: 'vintage_spacecraft_instrument',
+      'research-campus': 'modular_factory_facade',
+      outpost: 'modular_factory_facade',
+      'rover-base': 'modular_wooden_pier',
+      'orbital-relay': 'vintage_spacecraft_instrument',
+    };
     if (builds.length > 0) {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
@@ -1139,6 +1186,7 @@ export default function Planet({
       for (const region of builds) {
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
+        cluster.visible = false;
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
@@ -1345,6 +1393,25 @@ export default function Planet({
           addSolarArray(cluster, -0.022, 0.002, 0.72, 0.15);
           addSolarArray(cluster, 0.022, 0.002, 0.72, -0.15);
           addMesh(cluster, buildGeometries.box, buildMaterials.panel, 0, 0.02, 0.018, 0.018, 0.002, 0.012, 0.2);
+        }
+        const modelSlug = modelSlugByBuild[region.itemId];
+        if (modelSlug) {
+          void getModelTemplate(modelSlug).then((template) => {
+            if (disposed || !cluster.parent) return;
+            const model = template.clone(true);
+            const bounds = new THREE.Box3().setFromObject(model);
+            const size = bounds.getSize(new THREE.Vector3());
+            const maxDimension = Math.max(size.x, size.y, size.z, 0.0001);
+            const modelScale = 0.058 / maxDimension;
+            const center = bounds.getCenter(new THREE.Vector3());
+            model.scale.setScalar(modelScale);
+            model.position.set(-center.x * modelScale, -bounds.min.y * modelScale + 0.0015, -center.z * modelScale);
+            cluster.clear();
+            cluster.add(model);
+            cluster.visible = true;
+          }).catch((error: unknown) => {
+            console.warn(`ORYTH 3D asset unavailable: ${modelSlug}`, error);
+          });
         }
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
       }
@@ -1738,7 +1805,10 @@ export default function Planet({
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
+      disposed = true;
       scene.clear();
+      modelResources.forEach(disposeModelScene);
+      modelResources.clear();
       previewMarkerGeometry.dispose();
       previewMarkerMaterial.dispose();
       surfaceGeo.dispose();
