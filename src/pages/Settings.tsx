@@ -79,6 +79,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="palette" size={17} /></span><strong>{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head"><h2 className="section-title row" style={{ gap: 7 }}><Icon name="palette" size={16} color="var(--accent)" />{lang === 'fa' ? 'انتخاب تم' : 'Choose a theme'}</h2></div>
         <div className="field">
@@ -105,10 +107,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           </div>
           <p className="tiny dim">{t('set.themeHint')}</p>
         </div>
-      </section>
+      </section></details>
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="sliders-horizontal" size={17} /></span><strong>{lang === 'fa' ? 'ظاهر و کیفیت' : 'Appearance & quality'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -143,10 +147,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           )}
           <p className="tiny dim">{t('set.qualityHint')}</p>
         </div>
-      </section>
+      </section></details></details></details></details></details></details>
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="globe" size={17} /></span><strong>{lang === 'fa' ? 'زبان' : 'Language'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -168,6 +174,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="bell" size={17} /></span><strong>{lang === 'fa' ? 'اعلان‌ها' : 'Notifications'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -209,6 +217,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="tags" size={17} /></span><strong>{lang === 'fa' ? 'دسته‌بندی‌ها' : 'Categories'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -258,6 +268,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="sparkles" size={17} /></span><strong>{lang === 'fa' ? 'هوش مصنوعی' : 'AI assistant'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -326,6 +338,8 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
 
       
+      <details className="settings-accordion" open>
+      <summary><span className="settings-accordion-icon"><Icon name="info" size={17} /></span><strong>{lang === 'fa' ? 'دربارهٔ برنامه' : 'About ORYTH'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
