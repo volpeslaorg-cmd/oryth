@@ -520,14 +520,14 @@ export default function Planet({
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
-    const autoLowPower = mobileDevice || (nav?.hardwareConcurrency ?? 4) <= 6 || (nav?.deviceMemory ?? 4) <= 4;
+    const autoLowPower = (nav?.hardwareConcurrency ?? 4) <= 4 || (nav?.deviceMemory ?? 4) <= 2;
     const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !lowPower && !mobileDevice,
+        antialias: !lowPower,
         alpha: true,
         powerPreference: lowPower ? 'low-power' : 'high-performance',
       });
@@ -562,8 +562,8 @@ export default function Planet({
     }
     renderer.setClearColor(0x000000, 0);
     const maxPixelRatio = mobileDevice
-      ? (lowPower ? 0.72 : 0.9)
-      : lowPower ? 0.9 : quality === 'high' ? 1.2 : 1.0;
+      ? (lowPower ? 1.0 : quality === 'high' ? 1.5 : 1.3)
+      : lowPower ? 1.0 : quality === 'high' ? 1.6 : 1.25;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -751,11 +751,11 @@ export default function Planet({
     tiltGroup.add(glow);
 
     const segW = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 80 : 64) : (variant === 'explorer' ? 192 : 144))
-      : lowPower ? (variant === 'explorer' ? 96 : 80) : variant === 'explorer' ? 384 : 288;
+      ? (lowPower ? (variant === 'explorer' ? 112 : 96) : quality === 'high' ? (variant === 'explorer' ? 320 : 256) : (variant === 'explorer' ? 240 : 192))
+      : lowPower ? (variant === 'explorer' ? 128 : 112) : variant === 'explorer' ? 448 : 352;
     const segH = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 56 : 48) : (variant === 'explorer' ? 144 : 108))
-      : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 288 : 216;
+      ? (lowPower ? (variant === 'explorer' ? 80 : 72) : quality === 'high' ? (variant === 'explorer' ? 240 : 192) : (variant === 'explorer' ? 180 : 144))
+      : lowPower ? (variant === 'explorer' ? 88 : 80) : variant === 'explorer' ? 336 : 264;
 
     // Each saved planet seed selects one dry, lifeless geological appearance.
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
@@ -1066,7 +1066,7 @@ export default function Planet({
       };
       Object.values(buildMaterials).forEach(addStructureShader);
 
-      const geometryDetail = quality === 'high' && !mobileDevice;
+      const geometryDetail = quality !== 'low';
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
         sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
         trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, geometryDetail ? 16 : 10),
