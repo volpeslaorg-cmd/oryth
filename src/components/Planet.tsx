@@ -1030,14 +1030,14 @@ export default function Planet({
         material.onBeforeCompile = (shader) => {
           shader.vertexShader = shader.vertexShader.replace(
             '#include <common>',
-            '#include <common>\\nvarying vec3 vOrythBuildPosition;'
+            '#include <common>\nvarying vec3 vOrythBuildPosition;'
           ).replace(
             '#include <begin_vertex>',
-            '#include <begin_vertex>\\nvOrythBuildPosition = position;'
+            '#include <begin_vertex>\nvOrythBuildPosition = position;'
           );
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <common>',
-            '#include <common>\\nvarying vec3 vOrythBuildPosition;'
+            '#include <common>\nvarying vec3 vOrythBuildPosition;'
           ).replace(
             '#include <color_fragment>',
             `#include <color_fragment>
