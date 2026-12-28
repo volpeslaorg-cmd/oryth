@@ -888,12 +888,14 @@ export default function Planet({
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
-        // 4x texture resolution keeps tiny placed structures crisp on high-DPI screens.
-        canvas.width = 512;
-        canvas.height = 512;
+        // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
+        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : 2048) : lowPower ? 512 : 1024;
+        canvas.width = textureSize;
+        canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.scale(4, 4);
+          const textureScale = textureSize / 128;
+          ctx.scale(textureScale, textureScale);
           ctx.fillStyle = base;
           ctx.fillRect(0, 0, 128, 128);
           if (kind === 'bark' || kind === 'wood') {
