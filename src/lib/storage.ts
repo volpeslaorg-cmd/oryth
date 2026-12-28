@@ -59,7 +59,8 @@ export function defaultPrefs(): Prefs {
 }
 
 function makePlanetSeed(): PlanetSeed {
-  return [Math.random() * 31, Math.random() * 31, Math.random() * 31];
+  // A fixed barren-world seed: the starter planet is consistent, not randomized.
+  return [7.3, 14.2, 21.6];
 }
 
 export function emptyPlanet(): PlanetState {
