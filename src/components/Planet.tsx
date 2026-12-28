@@ -805,6 +805,12 @@ export default function Planet({
 
     /* ---------- سازه‌های توسعه روی سطح سیاره ---------- */
 
+    // Always light the planet scene: placed builds are visible even when the development overlay is absent.
+    const buildAmbient = new THREE.AmbientLight(0xb7c7d8, 1.65);
+    const buildKeyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    buildKeyLight.position.copy(sun).multiplyScalar(5);
+    scene.add(buildAmbient, buildKeyLight);
+
     const structureMeshes: THREE.Mesh[] = [];
     const structureDisposables: { dispose(): void }[] = [];
     const branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
@@ -813,11 +819,6 @@ export default function Planet({
       for (const [bid, dir] of Object.entries(anchorDirs) as [BranchId, Vec3][]) {
         branchDirs[bid] = new THREE.Vector3(dir[0], dir[1], dir[2]);
       }
-      const ambient = new THREE.AmbientLight(0x9fb8ff, 1.1);
-      const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-      keyLight.position.copy(sun).multiplyScalar(5);
-      scene.add(ambient, keyLight);
-
       const mat = (color: number, emissive = 0, emissiveIntensity = 0) =>
         new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.15, emissive, emissiveIntensity });
       const mats: Record<string, THREE.Material> = {
@@ -1024,6 +1025,34 @@ export default function Planet({
         panel: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.62, map: buildTextures.panel, emissive: 0x071d32, emissiveIntensity: 0.32 }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
+      // Procedural micro-shading gives placed structures a tactile surface.
+      const addStructureShader = (material: THREE.Material) => {
+        material.onBeforeCompile = (shader) => {
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <common>',
+            '#include <common>\\nvarying vec3 vOrythBuildPosition;'
+          ).replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\\nvOrythBuildPosition = position;'
+          );
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <common>',
+            '#include <common>\\nvarying vec3 vOrythBuildPosition;'
+          ).replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+              float orythGrain = sin(vOrythBuildPosition.x * 173.0 + sin(vOrythBuildPosition.y * 119.0) * 2.0)
+                * sin(vOrythBuildPosition.z * 157.0 + vOrythBuildPosition.y * 83.0);
+              float orythBands = 0.5 + 0.5 * sin(vOrythBuildPosition.y * 96.0 + vOrythBuildPosition.x * 31.0);
+              diffuseColor.rgb *= 0.975 + orythGrain * 0.018 + (orythBands - 0.5) * 0.018;
+              diffuseColor.rgb += vec3(0.012, 0.014, 0.018) * (1.0 - orythBands) * 0.35;`
+          );
+        };
+        material.customProgramCacheKey = () => 'oryth-structure-surface-v1';
+        material.needsUpdate = true;
+      };
+      Object.values(buildMaterials).forEach(addStructureShader);
+
       const geometryDetail = quality === 'high' && !mobileDevice;
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
         sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
@@ -1572,9 +1601,10 @@ export default function Planet({
     let evo = clamp01(evoRef.current);
     let raf = 0;
 
-    const glowLow = new THREE.Color(0.16, 0.38, 0.95);
-    const glowMid = new THREE.Color(0.25, 0.72, 1.0);
-    const glowHigh = new THREE.Color(0.55, 0.5, 1.0);
+    // Barren worlds use a muted mineral/rust halo, not an Earth-like blue glow.
+    const glowLow = new THREE.Color(0.34, 0.16, 0.09);
+    const glowMid = new THREE.Color(0.55, 0.25, 0.12);
+    const glowHigh = new THREE.Color(0.72, 0.43, 0.2);
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
