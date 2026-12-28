@@ -9,6 +9,8 @@ interface PlanetProps {
   evolution: number;
   /** خانه: کوچک با چرخش و بزرگ‌نمایی لمسی؛ کاوش: بزرگ با کنترل چرخش. */
   variant?: 'home' | 'explorer';
+  /** Keep the home WebGL scene mounted only while its tab is active. */
+  active?: boolean;
   /** کیفیت سه‌بعدی: خودکار، بالا یا کم (برای گوشی‌های ضعیف‌تر) */
   quality?: 'auto' | 'high' | 'low';
   /** حالت کم، حرکت را آرام‌تر می‌کند */
@@ -170,13 +172,13 @@ void main() {
   float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
 
-  vec3 forestDeep = vec3(0.025, 0.16, 0.095);
-  vec3 forestLight = vec3(0.12, 0.32, 0.16);
-  vec3 temperate = mix(vec3(0.10, 0.25, 0.12), vec3(0.28, 0.39, 0.20), wetness);
-  vec3 desert = mix(vec3(0.42, 0.29, 0.16), vec3(0.68, 0.51, 0.29), detail);
-  vec3 landCol = mix(temperate, mix(forestDeep, forestLight, wetness), tropics * 0.78);
-  landCol = mix(landCol, desert, aridity * (0.42 + 0.35 * tropics));
-  landCol = mix(landCol, vec3(0.32, 0.31, 0.27), elevation * 0.72);
+  // Barren, lifeless geology: no native forests, grasslands or vegetation.
+  vec3 basalt = mix(vec3(0.105, 0.115, 0.135), vec3(0.24, 0.22, 0.205), detail);
+  vec3 ironOxide = mix(vec3(0.24, 0.105, 0.075), vec3(0.43, 0.22, 0.13), wetness);
+  vec3 mineralDust = mix(vec3(0.32, 0.285, 0.235), vec3(0.52, 0.43, 0.32), micro);
+  vec3 landCol = mix(basalt, ironOxide, smoothstep(0.42, 0.72, cont + detail * 0.12));
+  landCol = mix(landCol, mineralDust, aridity * 0.58);
+  landCol = mix(landCol, vec3(0.39, 0.39, 0.38), elevation * 0.72);
   landCol *= 0.94 + micro * 0.13;
 
   // Mountain ridges and polar snow.
@@ -453,6 +455,7 @@ function makeMeteorTexture(): THREE.CanvasTexture {
 export default function Planet({
   evolution,
   variant = 'home',
+  active = true,
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
@@ -505,7 +508,7 @@ export default function Planet({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || (variant === 'home' && !active)) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -1755,7 +1758,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, motionPref, devKey, buildsKey, seedKey]);
+  }, [variant, active, quality, motionPref, devKey, buildsKey, seedKey]);
 
   return (
     <div
