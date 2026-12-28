@@ -56,10 +56,16 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   };
 
   const purchaseSelected = () => {
-    const affordable = purchaseSelection.filter((id) => {
+    const remaining = { ...planet.resources };
+    const affordable: BuildItemId[] = [];
+    for (const id of purchaseSelection) {
       const item = buildItem(id);
-      return !!item && hasResources(planet.resources, item.cost);
-    });
+      if (!item || !hasResources(remaining, item.cost)) continue;
+      affordable.push(id);
+      (['knowledge', 'life', 'energy', 'matter'] as const).forEach((resource) => {
+        remaining[resource] -= item.cost[resource];
+      });
+    }
     if (!affordable.length) {
       app.notify(fa ? 'برای موارد انتخاب‌شده منابع کافی نداری.' : 'Not enough resources for the selected builds.');
       return;
@@ -182,7 +188,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 aria-pressed={active}
                 style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties}
               >
-                <span className="build-item-top"><span className="build-item-icon"><Icon name={item.icon} size={23} /></span>{active && <Icon name="check-circle-2" size={17} />}</span>
+                <span className="build-item-top"><span className="build-item-icon"><Icon name={item.icon} size={23} /></span>{(active || purchaseSelection.includes(item.id)) && <Icon name="check-circle-2" size={17} />}</span>
                 <strong>{nameOf(item)}</strong>
                 <small>{descriptionOf(item)}</small>
                 <span className="build-costs">
