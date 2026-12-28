@@ -253,7 +253,7 @@ jobs:
             --arg version "$VERSION" \
             --arg path "$OBJECT_PATH" \
             --arg date "$(date -u +%F)" \
-            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["خرید چند سازه با انتخاب و تأیید جداگانه","پیش‌نمایش محل سازه و تأیید نهایی پیش از ساخت","چهار دستهٔ سازه در نمای کامل سیاره و فهرست موجودی هر دسته","گسترش بیشه و باغ به زیست‌بوم‌های طبیعی بزرگ‌تر","سیاره‌های تصادفی با بذر جغرافیایی تازه","دسته‌بندی مستقل تنظیمات حساب و امنیت، ظاهر، زبان و اعلان‌ها","بهبود بافت سازه‌ها و رابط شیشه‌ای"],release_date:$date,minimum_supported_version:"1.0.0"}')"
+            '{channel:"owner",version:$version,storage_path:$path,title:("ORYTH "+$version+" — Owner Preview"),notes:["بازگشت ظاهر رابط کاربری به سبک کلاسیک ORYTH 2.1.2","حفظ ORYTH ID، ورود و امکانات حساب کاربری","حفظ سیستم دریافت و نصب به‌روزرسانی‌ها","حفظ قابلیت رندوم‌سازی سیاره","حفظ توسعه و ساخت سیاره در نمای تمام‌صفحه","حفظ خرید سازه‌ها، موجودی و پیش‌نمایش محل ساخت","بهبود پایداری و تجربهٔ کاربری"],release_date:$date,minimum_supported_version:"1.0.0"}')"
           curl --fail-with-body --silent --show-error \
             -X POST "${SUPABASE_URL}/rest/v1/app_releases?on_conflict=channel" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
