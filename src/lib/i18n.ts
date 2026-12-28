@@ -259,6 +259,7 @@ const FA = {
   'af.engineHint': 'محاسبه با موتور امتیازدهی · {m} دقیقه',
   'af.needTitle': 'عنوان فعالیت را بنویس.',
   'af.needTimes': 'ساعت شروع و پایان را کامل کن یا حالت زمان را عوض کن.',
+  'af.futureDate': 'تاریخ فعالیت نمی‌تواند در آینده باشد.',
 
   'cal.title': 'تقویم',
   'cal.sub': 'روزها، فعالیت‌ها و رویدادهای تو',
@@ -943,6 +944,7 @@ const EN: Record<TKey, string> = {
   'af.engineHint': 'Calculated by the scoring engine · {m} min',
   'af.needTitle': 'Write the activity title.',
   'af.needTimes': 'Complete start and end times or change the time mode.',
+  'af.futureDate': 'Activity date cannot be in the future.',
 
   'cal.title': 'Calendar',
   'cal.sub': 'Your days, activities and events',
