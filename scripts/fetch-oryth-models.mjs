@@ -15,7 +15,6 @@ const assets = [
   'modular_electricity_poles',
   'modular_factory_facade',
   'vintage_spacecraft_instrument',
-  'modular_fort_01',
 ];
 
 async function requestJson(url) {
