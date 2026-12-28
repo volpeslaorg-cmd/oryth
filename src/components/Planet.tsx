@@ -1447,11 +1447,103 @@ export default function Planet({
               0.006, 0.0012, 0.0045);
           }
         } else if (region.itemId === 'grove') {
-          // Organic grove: individually scattered trees and ground-cover patches, never a solid circular platform.
+          // Region-based forest: one shared ground mask, shared tree batches and one grass batch.
           const random01 = (value: number) => {
             const n = Math.sin(value * 127.1 + seedValue * 0.013) * 43758.5453;
             return n - Math.floor(n);
           };
+
+          // A single irregular vegetation carpet belongs to the whole grove, never to a tree.
+          const regionMask = buildGeometries.grassPatch.clone();
+          const maskPositions = regionMask.getAttribute('position') as THREE.BufferAttribute;
+          for (let vertex = 1; vertex < maskPositions.count; vertex++) {
+            const px = maskPositions.getX(vertex);
+            const pz = maskPositions.getY(vertex);
+            const angle = Math.atan2(pz, px);
+            const edgeNoise = 0.91
+              + Math.sin(angle * 3.0 + seedAngle) * 0.045
+              + Math.cos(angle * 5.0 + seedAngle * 0.7) * 0.028
+              + Math.sin(angle * 9.0 + seedAngle * 1.3) * 0.014;
+            maskPositions.setXY(vertex, px * edgeNoise, pz * edgeNoise);
+          }
+          regionMask.computeVertexNormals();
+          buildDisposables.push(regionMask);
+          const forestFloor = addMesh(
+            cluster, regionMask, buildMaterials.grassPatch,
+            0, 0.0019, 0,
+            region.radius * 0.94, region.radius * 0.88, 1, -Math.PI / 2
+          );
+          forestFloor.renderOrder = 1;
+
+          // Repeated tree parts are instanced per grove: draw calls stay constant as tree count grows.
+          const treeTrunks = new THREE.InstancedMesh(buildGeometries.trunk, buildMaterials.bark, count);
+          const treeCanopies = new THREE.InstancedMesh(buildGeometries.canopy, buildMaterials.leaf, count);
+          const treeLimbs = new THREE.InstancedMesh(buildGeometries.branch, buildMaterials.wood, count * 4);
+          treeTrunks.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          treeCanopies.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          treeLimbs.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          const treeDummy = new THREE.Object3D();
+          const canopyTint = new THREE.Color();
+          let limbIndex = 0;
+
+          for (let i = 0; i < count; i++) {
+            const angle = seedAngle + random01(i + 1) * Math.PI * 2;
+            const spread = region.radius * (0.16 + random01(i + 19) * 0.72);
+            const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
+            const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
+            const size = 0.78 + random01(i + 71) * 0.34;
+            const rotation = random01(i + 83) * Math.PI * 2;
+
+            treeDummy.position.set(x, 0.013 * size, z);
+            treeDummy.rotation.set(0, rotation, 0);
+            treeDummy.scale.set(1.15 * size, size, 1.15 * size);
+            treeDummy.updateMatrix();
+            treeTrunks.setMatrixAt(i, treeDummy.matrix);
+
+            treeDummy.position.set(x, 0.043 * size, z);
+            treeDummy.rotation.set(
+              random01(i + 89) * 0.12,
+              rotation,
+              random01(i + 97) * 0.1
+            );
+            treeDummy.scale.set(0.034 * size, 0.041 * size, 0.034 * size);
+            treeDummy.updateMatrix();
+            treeCanopies.setMatrixAt(i, treeDummy.matrix);
+            canopyTint.setHSL(
+              0.255 + random01(i + 103) * 0.055,
+              0.48 + random01(i + 107) * 0.2,
+              0.27 + random01(i + 109) * 0.18
+            );
+            treeCanopies.setColorAt(i, canopyTint);
+
+            for (let limb = 0; limb < 4; limb++) {
+              const limbAngle = rotation + limb * Math.PI * 0.5;
+              treeDummy.position.set(
+                x + Math.cos(limbAngle) * 0.004 * size,
+                0.025 * size,
+                z + Math.sin(limbAngle) * 0.004 * size
+              );
+              treeDummy.rotation.set(
+                Math.sin(limbAngle) * 0.72,
+                0,
+                -Math.cos(limbAngle) * 0.72
+              );
+              treeDummy.scale.set(1.05 * size, 0.9 * size, 1.05 * size);
+              treeDummy.updateMatrix();
+              treeLimbs.setMatrixAt(limbIndex++, treeDummy.matrix);
+            }
+          }
+
+          treeTrunks.instanceMatrix.needsUpdate = true;
+          treeCanopies.instanceMatrix.needsUpdate = true;
+          treeLimbs.count = limbIndex;
+          treeLimbs.instanceMatrix.needsUpdate = true;
+          treeTrunks.computeBoundingSphere();
+          treeCanopies.computeBoundingSphere();
+          treeLimbs.computeBoundingSphere();
+          cluster.add(treeTrunks, treeLimbs, treeCanopies);
+
+          // Grass is sampled over the whole region mask, not around individual tree roots.
           const maxBlades = count * (lowPower ? 22 : 64);
           const grassBladeMesh = new THREE.InstancedMesh(
             buildGeometries.grassBlade, buildMaterials.grassBlade, maxBlades
@@ -1460,80 +1552,22 @@ export default function Planet({
           const bladeTransform = new THREE.Object3D();
           const bladeTint = new THREE.Color();
           let bladeIndex = 0;
-          for (let i = 0; i < count; i++) {
-            const angle = seedAngle + random01(i + 1) * Math.PI * 2;
-            const spread = region.radius * (0.28 + random01(i + 19) * 1.18);
-            const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
-            const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
-            addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
-
-            // A single irregular green carpet is centered exactly under each tree.
-            // Random radius per tree makes neighboring carpets overlap into a connected grove.
-            const patchRadius = 0.052 + random01(i * 31 + 251) * (lowPower ? 0.018 : 0.036);
-            const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-              x, 0.0019, z,
-              patchRadius * (0.88 + random01(i + 277) * 0.24),
-              patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
-            patchMesh.rotateZ(random01(i + 293) * Math.PI * 2);
-            patchMesh.renderOrder = 1;
-
-            // Curved, individually tinted blades are GPU-instanced into one draw call per grove.
-            const bladesPerTree = lowPower ? 22 : 64;
-            for (let blade = 0; blade < bladesPerTree && bladeIndex < maxBlades; blade++) {
-              const bladeAngle = random01(i * 101 + blade * 7 + 401) * Math.PI * 2;
-              const bladeRadius = Math.sqrt(random01(i * 131 + blade * 11 + 419)) * patchRadius * 0.96;
-              const bladeX = x + Math.cos(bladeAngle) * bladeRadius;
-              const bladeZ = z + Math.sin(bladeAngle) * bladeRadius;
-              const bladeHeight = 0.0055 + random01(i * 151 + blade * 13 + 431) * 0.0085;
-              const bladeWidth = 0.72 + random01(i * 173 + blade * 17 + 443) * 0.72;
-              bladeTransform.position.set(bladeX, 0.0030, bladeZ);
-              bladeTransform.rotation.set(0, random01(i * 191 + blade * 19 + 457) * Math.PI * 2, 0);
-              bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
-              bladeTransform.updateMatrix();
-              grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
-              const shade = random01(i * 211 + blade * 23 + 463);
-              bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
-              grassBladeMesh.setColorAt(bladeIndex, bladeTint);
-              bladeIndex++;
-            }
-
-            // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
-            const tufts = lowPower ? 2 : 4;
-            for (let tuft = 0; tuft < tufts; tuft++) {
-              const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * patchRadius * 0.62;
-              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
-                x + Math.cos(tuftAngle) * tuftRadius, 0.0031, z + Math.sin(tuftAngle) * tuftRadius,
-                0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
-            }
-
-            // Flowers are sprinkled in tiny groups across the grass, with varied colors and spacing.
-            const flowerGroups = lowPower ? 1 : 2;
-            for (let group = 0; group < flowerGroups; group++) {
-              const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
-              const flowerDistance = 0.012 + random01(i + group + 313) * patchRadius * 0.78;
-              const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
-              const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
-              const petalMaterial = random01(i + group + 331) > 0.66
-                ? buildMaterials.flowerWhite
-                : buildMaterials.flowerPetal;
-              const flowerSize = 0.0015 + random01(i + group + 347) * 0.0009;
-              for (let petal = 0; petal < 4; petal++) {
-                const petalAngle = petal * Math.PI / 2 + flowerAngle;
-                addMesh(cluster, buildGeometries.sphere, petalMaterial,
-                  flowerX + Math.cos(petalAngle) * flowerSize * 1.2, 0.0042,
-                  flowerZ + Math.sin(petalAngle) * flowerSize * 1.2,
-                  flowerSize, flowerSize * 0.52, flowerSize);
-              }
-              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
-                flowerX, 0.0046, flowerZ, flowerSize * 0.58, flowerSize * 0.48, flowerSize * 0.58);
-            }
-
-            if (random01(i + 167) > 0.58) {
-              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
-                x + (random01(i + 181) - 0.5) * 0.035, 0.003,
-                z + (random01(i + 197) - 0.5) * 0.035, 0.42, 0.36, 0.48);
-            }
+          for (let blade = 0; blade < maxBlades; blade++) {
+            const bladeAngle = random01(blade * 7 + 401) * Math.PI * 2;
+            const bladeRadius = Math.sqrt(random01(blade * 11 + 419)) * region.radius * 0.86;
+            const bladeX = Math.cos(bladeAngle) * bladeRadius;
+            const bladeZ = Math.sin(bladeAngle) * bladeRadius * 0.82;
+            const bladeHeight = 0.0055 + random01(blade * 13 + 431) * 0.0085;
+            const bladeWidth = 0.72 + random01(blade * 17 + 443) * 0.72;
+            bladeTransform.position.set(bladeX, 0.0030, bladeZ);
+            bladeTransform.rotation.set(0, random01(blade * 19 + 457) * Math.PI * 2, 0);
+            bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
+            bladeTransform.updateMatrix();
+            grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
+            const shade = random01(blade * 23 + 463);
+            bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
+            grassBladeMesh.setColorAt(bladeIndex, bladeTint);
+            bladeIndex++;
           }
           grassBladeMesh.count = bladeIndex;
           grassBladeMesh.instanceMatrix.needsUpdate = true;
@@ -1541,21 +1575,36 @@ export default function Planet({
           grassBladeMesh.computeBoundingSphere();
           grassBladeMesh.frustumCulled = true;
           cluster.add(grassBladeMesh);
+
+          // Small undergrowth accents are distributed across the region, not attached to trees.
+          const undergrowthCount = lowPower ? 5 : 11;
+          for (let plant = 0; plant < undergrowthCount; plant++) {
+            const plantAngle = seedAngle + random01(plant + 521) * Math.PI * 2;
+            const plantRadius = region.radius * (0.18 + random01(plant + 547) * 0.68);
+            const px = Math.cos(plantAngle) * plantRadius;
+            const pz = Math.sin(plantAngle) * plantRadius * 0.82;
+            addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+              px, 0.0032, pz,
+              0.62 + random01(plant + 557) * 0.5,
+              0.36 + random01(plant + 563) * 0.3,
+              0.72 + random01(plant + 569) * 0.4);
+            if (plant % 3 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
+                px + 0.012, 0.0028, pz - 0.008, 0.48, 0.34, 0.52);
+            }
+          }
         } else if (region.itemId === 'orchard') {
           const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
           const rows = Math.ceil(count / columns);
           const spacing = region.radius * 0.48;
+          const orchardFloor = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+            0, 0.0026, 0, region.radius * 0.86, region.radius * 0.74, 1, -Math.PI / 2);
+          orchardFloor.renderOrder = 1;
           for (let i = 0; i < count; i++) {
             const row = Math.floor(i / columns), column = i % columns;
             const x = (column - (columns - 1) / 2) * spacing;
             const z = (row - (rows - 1) / 2) * spacing;
             addTree(cluster, x, z, 0.9 + (i % 3) * 0.08, true, i);
-            // Each orchard tree gets a small irregular grass bed, not one continuous lawn.
-            const orchardPatch = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-              x + (i % 2 ? 0.004 : -0.003), 0.0028, z + (i % 3 - 1) * 0.003,
-              0.024 + (i % 3) * 0.004, 0.019 + (i % 2) * 0.004, 1, -Math.PI / 2);
-            orchardPatch.rotation.y = i * 0.83;
-            orchardPatch.renderOrder = 1;
             if (i % 3 === 0) {
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
                 x + 0.026, 0.0034, z - 0.018, 0.48, 0.32, 0.55);
