@@ -23,6 +23,7 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
 const PAD = 30;
 const HEIGHT = 70;
 const DURATION = 320;
+const KEYBOARD_THRESHOLD = 120;
 
 export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const { t } = useT();
@@ -67,13 +68,13 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
       L22 ${HEIGHT} Q0 ${HEIGHT} 0 ${HEIGHT - 22} Z
     `);
 
-    ball.style.transform = `translateX(${x - 28}px)`;
+    ball.style.transform = `translate3d(${x - 28}px, 0, 0)`;
 
     const widthPerItem = itemWidth() || 1;
     iconRefs.current.forEach((icon, index) => {
       if (!icon) return;
       const near = Math.max(0, 1 - Math.abs(x - centerOf(index)) / widthPerItem);
-      icon.style.transform = `translate(-50%, calc(-50% - ${31 * near}px))`;
+      icon.style.transform = `translate3d(-50%, calc(-50% - ${31 * near}px), 0)`;
       icon.style.color = near > 0.5 ? 'var(--nav-on)' : '';
     });
   }, [centerOf, itemWidth]);
@@ -90,7 +91,8 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
 
     cancelAnimationFrame(frameRef.current);
     const startedAt = performance.now();
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || document.documentElement.dataset.motion === 'reduced';
 
     const animate = (now: number) => {
       const progress = reduceMotion ? 1 : Math.min(1, Math.max(0, (now - startedAt) / DURATION));
@@ -103,6 +105,51 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
     frameRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameRef.current);
   }, [activeIndex, centerOf, draw]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const viewport = window.visualViewport;
+    let baselineHeight = viewport?.height ?? window.innerHeight;
+
+    const updateKeyboardVisibility = () => {
+      const focused = document.activeElement;
+      const isEditable = focused instanceof HTMLElement
+        && (focused.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName));
+      const currentHeight = viewport?.height ?? window.innerHeight;
+      const keyboardOpen = isEditable && currentHeight < baselineHeight - KEYBOARD_THRESHOLD;
+      nav.classList.toggle('keyboard-open', keyboardOpen);
+
+      if (!isEditable && currentHeight > baselineHeight - 80) {
+        baselineHeight = currentHeight;
+      }
+    };
+
+    const resetViewportBaseline = () => {
+      const frame = window.requestAnimationFrame(() => {
+        baselineHeight = viewport?.height ?? window.innerHeight;
+        updateKeyboardVisibility();
+      });
+      return frame;
+    };
+
+    viewport?.addEventListener('resize', updateKeyboardVisibility);
+    window.addEventListener('resize', updateKeyboardVisibility);
+    document.addEventListener('focusin', updateKeyboardVisibility);
+    document.addEventListener('focusout', updateKeyboardVisibility);
+    window.addEventListener('orientationchange', resetViewportBaseline);
+
+    updateKeyboardVisibility();
+    return () => {
+      viewport?.removeEventListener('resize', updateKeyboardVisibility);
+      window.removeEventListener('resize', updateKeyboardVisibility);
+      document.removeEventListener('focusin', updateKeyboardVisibility);
+      document.removeEventListener('focusout', updateKeyboardVisibility);
+      window.removeEventListener('orientationchange', resetViewportBaseline);
+      nav.classList.remove('keyboard-open');
+    };
+  }, []);
 
   useEffect(() => {
     const nav = navRef.current;
