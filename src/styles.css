@@ -2814,6 +2814,8 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .build-buy-label { color:var(--accent); }
 .build-item-card.purchase-selected { border-color:var(--accent); background:var(--panel-2); box-shadow:0 0 0 1px var(--line-strong); }
 .planet-fullscreen-bottom { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+/* The viewer footer is click-through except for the actual confirmation control. */
+.planet-fullscreen-bottom > button { pointer-events: auto; }
 
 
 /* Compact four-column navigation and planet build categories. */
