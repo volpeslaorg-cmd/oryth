@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
 import { structureSpots, type Vec3 } from '../lib/planetLand';
 
@@ -941,7 +942,91 @@ export default function Planet({
 
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
+    let buildSceneDisposed = false;
     if (builds.length > 0) {
+      const forestTreeLoader = new GLTFLoader();
+      const forestTreeModelCache = new Map<string, Promise<THREE.Group>>();
+      const loadForestTreeModel = (url: string): Promise<THREE.Group> => {
+        const cached = forestTreeModelCache.get(url);
+        if (cached) return cached;
+        const request = forestTreeLoader.loadAsync(url).then((gltf) => {
+          const resources = new Set<{ dispose(): void }>();
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((object) => {
+            if (!(object instanceof THREE.Mesh)) return;
+            resources.add(object.geometry);
+            const convertMaterial = (source: THREE.Material): THREE.Material => {
+              if (source instanceof THREE.MeshBasicMaterial) {
+                const converted = new THREE.MeshStandardMaterial({
+                  color: source.color,
+                  map: source.map,
+                  transparent: source.transparent,
+                  opacity: source.opacity,
+                  alphaTest: source.alphaTest,
+                  side: source.side,
+                  vertexColors: source.vertexColors,
+                  roughness: 0.96,
+                  metalness: 0,
+                });
+                source.dispose();
+                resources.add(converted);
+                return converted;
+              }
+              resources.add(source);
+              return source;
+            };
+            object.material = Array.isArray(object.material)
+              ? object.material.map(convertMaterial)
+              : convertMaterial(object.material);
+          });
+          for (const resource of resources) {
+            if (buildSceneDisposed) resource.dispose();
+            else if (!buildDisposables.includes(resource)) buildDisposables.push(resource);
+          }
+          return gltf.scene;
+        }).catch((error) => {
+          forestTreeModelCache.delete(url);
+          throw error;
+        });
+        forestTreeModelCache.set(url, request);
+        return request;
+      };
+
+      const forestPbrMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 1,
+        metalness: 0,
+      });
+      buildDisposables.push(forestPbrMaterial);
+      const forestPbrMapsPromise = Promise.all([
+        new THREE.TextureLoader().loadAsync('/assets/textures/mud-forest-1k/base-color.jpg'),
+        new THREE.TextureLoader().loadAsync('/assets/textures/mud-forest-1k/normal-gl.jpg'),
+        new THREE.TextureLoader().loadAsync('/assets/textures/mud-forest-1k/roughness.jpg'),
+        new THREE.TextureLoader().loadAsync('/assets/textures/mud-forest-1k/ao.jpg'),
+      ]).then(([baseColor, normal, roughness, ao]) => {
+        const maps = [baseColor, normal, roughness, ao];
+        if (buildSceneDisposed) {
+          maps.forEach((map) => map.dispose());
+          return null;
+        }
+        baseColor.colorSpace = THREE.SRGBColorSpace;
+        for (const map of maps) {
+          map.wrapS = THREE.RepeatWrapping;
+          map.wrapT = THREE.RepeatWrapping;
+          map.repeat.set(2, 2);
+          map.anisotropy = Math.min(mobileDevice ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
+          map.needsUpdate = true;
+          buildDisposables.push(map);
+        }
+        forestPbrMaterial.map = baseColor;
+        forestPbrMaterial.normalMap = normal;
+        forestPbrMaterial.normalScale.set(0.72, 0.72);
+        forestPbrMaterial.roughnessMap = roughness;
+        forestPbrMaterial.aoMap = ao;
+        forestPbrMaterial.aoMapIntensity = 0.72;
+        forestPbrMaterial.needsUpdate = true;
+        return forestPbrMaterial;
+      }).catch(() => null);
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1497,6 +1582,8 @@ export default function Planet({
               + Math.sin(angle * 9.0 + seedAngle * 1.3) * 0.014;
             maskPositions.setXY(vertex, px * edgeNoise, pz * edgeNoise);
           }
+          const floorUv = regionMask.getAttribute('uv');
+          if (floorUv) regionMask.setAttribute('uv2', floorUv.clone());
           regionMask.computeVertexNormals();
           buildDisposables.push(regionMask);
           const forestFloor = addMesh(
@@ -1505,6 +1592,9 @@ export default function Planet({
             region.radius * 0.94, region.radius * 0.88, 1, -Math.PI / 2
           );
           forestFloor.renderOrder = 1;
+          void forestPbrMapsPromise.then((material) => {
+            if (material && !buildSceneDisposed) forestFloor.material = material;
+          });
 
           // Repeated tree parts are instanced per grove: draw calls stay constant as tree count grows.
           const treeTrunks = new THREE.InstancedMesh(buildGeometries.trunk, buildMaterials.bark, count);
@@ -1517,6 +1607,7 @@ export default function Planet({
           const canopyTint = new THREE.Color();
           let limbIndex = 0;
           let canopyIndex = 0;
+          const treePlacements: Array<{ x: number; z: number; size: number; rotation: number; index: number }> = [];
 
           for (let i = 0; i < count; i++) {
             const angle = seedAngle + random01(i + 1) * Math.PI * 2;
@@ -1525,6 +1616,7 @@ export default function Planet({
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             const size = 0.78 + random01(i + 71) * 0.34;
             const rotation = random01(i + 83) * Math.PI * 2;
+            treePlacements.push({ x, z, size, rotation, index: i });
 
             treeDummy.position.set(x, 0.013 * size, z);
             treeDummy.rotation.set(0, rotation, 0);
@@ -1586,6 +1678,56 @@ export default function Planet({
           treeCanopies.computeBoundingSphere();
           treeLimbs.computeBoundingSphere();
           cluster.add(treeTrunks, treeLimbs, treeCanopies);
+
+          // Replace the procedural fallback with compact CC0 GLB species once loaded.
+          // Each species is instanced per grove so repeated trees do not multiply draw calls.
+          const treeModelSpecs = [
+            { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 4 === 0 },
+            { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 4 === 1 },
+            { url: '/assets/forest/tree-pine-b.glb', select: (i: number) => i % 4 === 2 },
+            { url: '/assets/forest/tree-detailed.glb', select: (i: number) => i % 4 === 3 },
+          ];
+          void Promise.all(treeModelSpecs.map((spec) => loadForestTreeModel(spec.url))).then((models) => {
+            if (buildSceneDisposed) return;
+            const modelDummy = new THREE.Object3D();
+            for (let modelIndex = 0; modelIndex < treeModelSpecs.length; modelIndex++) {
+              const selected = treePlacements.filter((placement) => treeModelSpecs[modelIndex].select(placement.index));
+              if (!selected.length) continue;
+              const model = models[modelIndex];
+              model.updateMatrixWorld(true);
+              const modelBounds = new THREE.Box3().setFromObject(model);
+              const modelHeight = Math.max(0.0001, modelBounds.max.y - modelBounds.min.y);
+              model.traverse((object) => {
+                if (!(object instanceof THREE.Mesh)) return;
+                const instances = new THREE.InstancedMesh(object.geometry, object.material, selected.length);
+                instances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+                const childMatrix = object.matrixWorld.clone();
+                for (let instance = 0; instance < selected.length; instance++) {
+                  const placement = selected[instance];
+                  const targetHeight = region.radius * (0.55 + placement.size * 0.14);
+                  const scale = targetHeight / modelHeight;
+                  modelDummy.position.set(
+                    placement.x,
+                    0.002 - modelBounds.min.y * scale,
+                    placement.z
+                  );
+                  modelDummy.rotation.set(0, placement.rotation, 0);
+                  modelDummy.scale.setScalar(scale);
+                  modelDummy.updateMatrix();
+                  modelDummy.matrix.multiply(childMatrix);
+                  instances.setMatrixAt(instance, modelDummy.matrix);
+                }
+                instances.instanceMatrix.needsUpdate = true;
+                instances.computeBoundingSphere();
+                cluster.add(instances);
+              });
+            }
+            treeTrunks.visible = false;
+            treeLimbs.visible = false;
+            treeCanopies.visible = false;
+          }).catch(() => {
+            // Keep the procedural forest visible if a model cannot be loaded.
+          });
 
           // Grass is sampled over the whole region mask, not around individual tree roots.
           const maxBlades = count * (lowPower ? 22 : 64);
@@ -2173,6 +2315,7 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
+      buildSceneDisposed = true;
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
