@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { APP_VERSION } from '../lib/app-version';
-import { approveOwnerRelease, compareVersions, fetchUpdateManifest, type OrythUpdateManifest } from '../lib/updates';
+import { approveOwnerRelease, compareVersions, createOwnerPreviewUrl, fetchUpdateManifest, type OrythUpdateManifest } from '../lib/updates';
 import Icon from './Icon';
 import { Browser } from '@capacitor/browser';
 
@@ -14,7 +14,6 @@ interface ApkInstallerPlugin {
 }
 
 const ApkInstaller = registerPlugin<ApkInstallerPlugin>('ApkInstaller');
-const ONLINE_PREVIEW_URL = 'https://volpeslaorg-cmd.github.io/oryth/';
 
 export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const [manifest, setManifest] = useState<OrythUpdateManifest | null>(null);
@@ -25,6 +24,8 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const [publishing, setPublishing] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [publishMessage, setPublishMessage] = useState('');
+  const [openingPreview, setOpeningPreview] = useState(false);
+  const [previewMessage, setPreviewMessage] = useState('');
 
   const check = useCallback(async () => {
     setState('checking');
@@ -79,6 +80,20 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     }
   };
 
+  const openOnlinePreview = async () => {
+    if (openingPreview) return;
+    setOpeningPreview(true);
+    setPreviewMessage('');
+    try {
+      const previewUrl = await createOwnerPreviewUrl();
+      await Browser.open({ url: previewUrl });
+    } catch (error) {
+      setPreviewMessage(error instanceof Error ? error.message : 'امکان باز کردن پیش‌نمایش آنلاین وجود ندارد.');
+    } finally {
+      setOpeningPreview(false);
+    }
+  };
+
   const publishOwnerRelease = async () => {
     if (!confirmPublish || !manifest?.canApprove || publishing) return;
     setPublishing(true);
@@ -111,7 +126,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     notes: 'تغییرات این نسخه',
     date: 'تاریخ انتشار',
     preview: 'مشاهدهٔ نسخهٔ آنلاین',
-    previewHint: 'اطلاعات نسخهٔ آنلاین از اطلاعات برنامهٔ نصب‌شده جداست.',
+    previewHint: 'این پیش‌نمایش فقط برای حساب تأییدشدهٔ مالک فعال است و پیوند آن پس از ۳۰ دقیقه منقضی می‌شود.',
     unavailable: 'فعلاً امکان بررسی آنلاین وجود ندارد. اتصال اینترنت را بررسی کن.',
     downloading: 'در حال دریافت APK داخل برنامه… پس از پایان، نصب‌کنندهٔ اندروید باز می‌شود.',
     confirm: 'نصب نهایی فقط پس از تأیید خودت در پنجرهٔ اندروید انجام می‌شود.',
@@ -133,7 +148,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     notes: 'What’s new',
     date: 'Release date',
     preview: 'View online preview',
-    previewHint: 'Data in the online preview is separate from your installed app.',
+    previewHint: 'This preview is available only to the verified owner account. Its access link expires after 30 minutes.',
     unavailable: 'Online update check is unavailable. Check your connection.',
     downloading: 'Downloading the APK inside the app… Android’s installer will open when it finishes.',
     confirm: 'Android will ask you to confirm before replacing the installed app.',
@@ -180,10 +195,15 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
         {checkedAt ? <span>{copy.checked}: {checkedAt.toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</span> : null}
       </div>
 
-      <button type="button" className="btn btn-sm update-action" onClick={() => void Browser.open({ url: ONLINE_PREVIEW_URL })}>
-        <Icon name="external-link" size={16} />{copy.preview}
-      </button>
-      <p className="tiny dim">{copy.previewHint}</p>
+      {manifest?.isOwner ? (
+        <>
+          <button type="button" className="btn btn-sm update-action" disabled={openingPreview} onClick={() => void openOnlinePreview()}>
+            <Icon name="external-link" size={16} />{openingPreview ? (lang === 'fa' ? 'در حال آماده‌سازی…' : 'Preparing preview…') : copy.preview}
+          </button>
+          <p className="tiny dim">{copy.previewHint}</p>
+          {previewMessage ? <p className="tiny dim" role="alert">{previewMessage}</p> : null}
+        </>
+      ) : null}
 
       {state === 'available' ? (
         <button type="button" className="btn btn-primary btn-sm update-action" disabled={!hasStoreLink || installing} onClick={() => void installUpdate()}>

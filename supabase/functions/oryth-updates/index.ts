@@ -54,7 +54,7 @@ async function getOwnerId(request: Request): Promise<string | null> {
   return data.user.id;
 }
 
-async function signedManifest(release: Release, canApprove: boolean) {
+async function signedManifest(release: Release, canApprove: boolean, isOwner: boolean) {
   const { data, error } = await admin.storage
     .from("oryth-updates")
     .createSignedUrl(release.storage_path, 3600);
@@ -70,6 +70,7 @@ async function signedManifest(release: Release, canApprove: boolean) {
     title: release.title ?? `ORYTH ${release.version}`,
     notes: Array.isArray(release.notes) ? release.notes : [],
     canApprove,
+    isOwner,
   };
 }
 
@@ -105,12 +106,12 @@ Deno.serve(async (request) => {
     const { data: owner, error: ownerError } = await admin.from("app_releases").select("*").eq("channel", "owner").maybeSingle();
     if (ownerError) return json(500, { error: "Could not read the owner preview." });
     if (owner && (!stable || compareVersions(owner.version, stable.version) > 0)) {
-      try { return json(200, await signedManifest(owner as Release, true)); }
+      try { return json(200, await signedManifest(owner as Release, true, true)); }
       catch { return json(500, { error: "Could not prepare the owner preview download." }); }
     }
   }
 
   if (!stable) return json(404, { error: "No public ORYTH release is available yet." });
-  try { return json(200, await signedManifest(stable as Release, false)); }
+  try { return json(200, await signedManifest(stable as Release, false, Boolean(ownerId))); }
   catch { return json(500, { error: "Could not prepare the public update download." }); }
 });
