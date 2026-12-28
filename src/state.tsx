@@ -362,13 +362,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const dot = region.position[0] * normalized[0] + region.position[1] * normalized[1] + region.position[2] * normalized[2];
         return dot >= Math.cos(0.14);
       });
+      const baseRadius = itemId === 'grove' ? 0.12 : itemId === 'wetland' ? 0.105 : itemId === 'orchard' ? 0.095 : 0.06;
       const builds = existing
         ? prev.planet.builds.map((region) => region.id === existing.id
-            ? { ...region, units: Math.min(100, region.units + 1), radius: Math.min(0.2, 0.045 + Math.min(99, region.units) * 0.0045), updatedAt: now }
+            ? { ...region, units: Math.min(100, region.units + 1), radius: Math.min(0.24, baseRadius + Math.min(99, region.units) * 0.0045), updatedAt: now }
             : region)
         : [...prev.planet.builds, {
             id: uid('region'), category, itemId, position: normalized, units: 1,
-            radius: 0.045, createdAt: now, updatedAt: now,
+            radius: baseRadius, createdAt: now, updatedAt: now,
           }];
       const remaining = owned - 1;
       const purchasedBuilds = { ...prev.planet.purchasedBuilds };
