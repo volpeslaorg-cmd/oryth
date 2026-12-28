@@ -2966,3 +2966,124 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   .settings-hub-card { min-height: 64px; padding: 9px 10px; }
   .settings-hub-icon { width: 37px; height: 37px; }
 }
+
+
+/* ORYTH floating dock — raised active medallion with low-cost motion. */
+.bottom-nav {
+  min-height: 76px;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 8px 7px calc(7px + var(--safe-b, 0px));
+  overflow: visible;
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.055),transparent 38%),
+    linear-gradient(160deg,rgba(39,29,19,.97),rgba(12,12,15,.985) 72%);
+  border-color: rgba(235,174,82,.3);
+  border-radius: 25px;
+  box-shadow:
+    0 18px 42px -20px rgba(0,0,0,.96),
+    inset 0 1px 0 rgba(255,225,174,.13),
+    inset 0 -9px 18px rgba(0,0,0,.38);
+}
+.nav-item {
+  position: relative;
+  min-width: 0;
+  min-height: 57px;
+  justify-content: flex-end;
+  gap: 1px;
+  padding: 0 2px 3px;
+  border-radius: 17px;
+  color: #82949a;
+  background: transparent;
+  transition: color .22s ease;
+}
+.nav-icon-wrap {
+  width: 39px;
+  height: 39px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: inherit;
+  transform: translateY(0) scale(1);
+  transition:
+    transform .32s cubic-bezier(.2,.8,.2,1),
+    color .22s ease,
+    background-color .22s ease,
+    border-color .22s ease,
+    box-shadow .26s ease;
+}
+.nav-icon-wrap svg {
+  width: 23px;
+  height: 23px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.38));
+}
+.nav-item > span:last-child {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  line-height: 1.35;
+  transition: color .22s ease, transform .22s ease;
+}
+.nav-item.active {
+  color: #f7c979;
+  background: transparent;
+  box-shadow: none;
+}
+.nav-item.active .nav-icon-wrap {
+  color: #2b1a08;
+  border-color: rgba(255,224,164,.82);
+  background:
+    radial-gradient(circle at 32% 22%,rgba(255,255,255,.62),transparent 34%),
+    linear-gradient(150deg,#f8d58e,#c88737 74%,#8a531f);
+  box-shadow:
+    0 5px 0 #704318,
+    0 9px 17px rgba(0,0,0,.42),
+    0 0 15px rgba(245,184,91,.13),
+    inset 0 2px 0 rgba(255,255,255,.48),
+    inset 0 -5px 9px rgba(91,48,12,.28);
+  transform: translateY(-17px) scale(1.13);
+}
+.nav-item.active .nav-icon-wrap svg {
+  filter: drop-shadow(0 1px 1px rgba(38,20,5,.32));
+}
+.nav-item.active > span:last-child {
+  color: #f8d28d;
+  font-weight: 800;
+  transform: translateY(-1px);
+}
+.nav-item.nav-home {
+  margin-top: 0;
+  padding-top: 0;
+  color: #82949a;
+}
+.nav-item.nav-home svg {
+  width: 23px;
+  height: 23px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.38));
+}
+.nav-item.nav-home.active {
+  color: #f7c979;
+  background: transparent;
+  box-shadow: none;
+}
+.nav-item:active .nav-icon-wrap {
+  transform: translateY(1px) scale(.96);
+}
+.nav-item.active:active .nav-icon-wrap {
+  transform: translateY(-15px) scale(1.1);
+}
+@media (max-width: 380px) {
+  .bottom-nav { min-height: 71px; padding-inline: 5px; }
+  .nav-item { min-height: 53px; }
+  .nav-icon-wrap { width: 36px; height: 36px; }
+  .nav-item.active .nav-icon-wrap { transform: translateY(-15px) scale(1.1); }
+  .nav-item > span:last-child { font-size: 8.8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-icon-wrap, .nav-item, .nav-item > span:last-child { transition: none !important; }
+}

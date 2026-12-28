@@ -30,7 +30,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
           aria-current={tab === item.id ? 'page' : undefined}
           onClick={() => onChange(item.id)}
         >
-          <Icon name={item.icon} size={22} />
+          <span className="nav-icon-wrap"><Icon name={item.icon} size={22} /></span>
           <span>{t(item.labelKey)}</span>
         </button>
       ))}
