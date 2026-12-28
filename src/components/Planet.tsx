@@ -942,9 +942,9 @@ export default function Planet({
       laboratory: 'modular_factory_facade',
       observatory: 'vintage_spacecraft_instrument',
       'research-campus': 'modular_factory_facade',
-      outpost: 'modular_fort_01',
-      'rover-base': 'modular_fort_01',
-      'orbital-relay': 'modular_fort_01',
+      outpost: 'modular_factory_facade',
+      'rover-base': 'modular_wooden_pier',
+      'orbital-relay': 'vintage_spacecraft_instrument',
     };
     if (builds.length > 0) {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
