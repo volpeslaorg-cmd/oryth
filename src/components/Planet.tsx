@@ -1329,7 +1329,7 @@ export default function Planet({
                 patchX, 0.0027 + random01(i + patch + 269) * 0.0005, patchZ,
                 patchRadius * (0.82 + random01(i + patch + 277) * 0.55),
                 patchRadius * (0.78 + random01(i + patch + 283) * 0.52), 1, -Math.PI / 2);
-              patchMesh.rotation.z = random01(i + patch + 293) * Math.PI * 2;
+              patchMesh.rotation.y = random01(i + patch + 293) * Math.PI * 2;
               patchMesh.renderOrder = 1;
             }
 
