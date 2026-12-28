@@ -904,7 +904,7 @@ export default function Planet({
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
         // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
-        const textureSize = mobileDevice ? 512 : quality === 'high' ? 1536 : lowPower ? 512 : 1024;
+        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : (kind === 'leaf' || kind === 'bark' ? 4096 : 2048)) : lowPower ? 512 : mobileDevice ? 1024 : 1536;
         canvas.width = textureSize;
         canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
@@ -983,7 +983,7 @@ export default function Planet({
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.repeat.set(2, 2);
-        texture.anisotropy = Math.min(mobileDevice ? 2 : 6, renderer.capabilities.getMaxAnisotropy());
+        texture.anisotropy = Math.min(mobileDevice ? 4 : 12, renderer.capabilities.getMaxAnisotropy());
         texture.needsUpdate = true;
         return texture;
       };
@@ -1028,19 +1028,20 @@ export default function Planet({
         panel: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.62, map: buildTextures.panel, emissive: 0x071d32, emissiveIntensity: 0.32 }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
+      const geometryDetail = quality === 'high' && !mobileDevice;
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
-        sphere: new THREE.SphereGeometry(0.5, 24, 16),
-        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, 10),
-        branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, 8),
-        tree: new THREE.IcosahedronGeometry(0.012, 2),
-        shrub: new THREE.IcosahedronGeometry(0.007, 1),
+        sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
+        trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, geometryDetail ? 16 : 10),
+        branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
+        tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
+        shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
         box: new THREE.BoxGeometry(1, 1, 1),
-        dome: new THREE.SphereGeometry(0.012, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-        dish: new THREE.SphereGeometry(0.011, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, 9),
-        wheel: new THREE.TorusGeometry(0.0045, 0.0014, 8, 20),
-        cone: new THREE.ConeGeometry(0.009, 0.012, 12),
-        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, 12),
+        dome: new THREE.SphereGeometry(0.012, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        dish: new THREE.SphereGeometry(0.011, geometryDetail ? 40 : 24, geometryDetail ? 24 : 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        mast: new THREE.CylinderGeometry(0.001, 0.0015, 0.025, geometryDetail ? 14 : 9),
+        wheel: new THREE.TorusGeometry(0.0045, 0.0014, geometryDetail ? 12 : 8, geometryDetail ? 32 : 20),
+        cone: new THREE.ConeGeometry(0.009, 0.012, geometryDetail ? 20 : 12),
+        cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, geometryDetail ? 18 : 12),
       };
       buildDisposables.push(...Object.values(buildGeometries));
       const up = new THREE.Vector3(0, 1, 0);

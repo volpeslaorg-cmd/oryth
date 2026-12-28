@@ -84,9 +84,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.replaceAll({ ...app.data, planet: { ...planet, seed: [Math.random() * 31, Math.random() * 31, Math.random() * 31] } })}>
-          <Icon name="shuffle" size={15} />{fa ? 'سیارهٔ تصادفی جدید' : 'Randomize planet'}
-        </button>
       </div>
 
       <section className="development-panel card">
@@ -150,17 +147,15 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             <span className="build-category-icon"><Icon name={entry.icon} size={20} /></span>
             <span className="build-category-copy">
               <strong>{fa ? entry.name : entry.nameEn}</strong>
-              <small>{fa ? entry.description : entry.descriptionEn}</small>
             </span>
             <span className="build-category-count">{num(counts[entry.id], lang)}</span>
           </button>
         ))}
       </section>
 
-      <section className="builds-catalog">
+      <section className="builds-catalog builds-category-details">
         <div className="section-head">
-          <h2 className="section-title">{fa ? 'انتخاب سازه' : 'Choose a build'}</h2>
-          <span className="tiny muted">{num(items.length, lang)} {fa ? 'گزینه' : 'options'}</span>
+          <h2 className="section-title">{fa ? BUILD_CATEGORIES.find((entry) => entry.id === category)?.name : BUILD_CATEGORIES.find((entry) => entry.id === category)?.nameEn}</h2>
         </div>
         <div className="build-item-grid">
           {items.map((item) => {
@@ -229,18 +224,15 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         <div className="section-head">
           <div>
             <h2 className="section-title">{fa ? 'اضافه کردن بویلدها به سیاره' : 'Add builds to planet'}</h2>
-            <p className="tiny muted">{fa ? 'اول بویلد را بخر؛ سپس از گزینه‌های خریداری‌شده انتخابش کن و روی سیاره قرار بده.' : 'Buy a build first, select it from your inventory, then place it on the planet.'}</p>
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
-        {selected ? (
+        {selected && (
           <div className="build-placement-hint" style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === selected.category)?.color ?? '#8abfff' } as React.CSSProperties}>
             <span><Icon name={selected.icon} size={22} /></span>
             <div><strong>{fa ? selected.name : selected.nameEn}</strong><small>{fa ? 'در نمای کامل، نقطهٔ دلخواهت روی سطح سیاره را لمس کن.' : 'In the full view, tap the location you want on the planet.'}</small></div>
             <Icon name="map-pin" size={18} />
           </div>
-        ) : (
-          <div className="build-placement-idle">{fa ? 'ساخت‌وسازها و مناطق سیاره حفظ می‌شوند؛ برای مشاهده و چرخاندن سیاره، نمای کامل را باز کن.' : 'Your builds and regions stay here. Open the full view to explore your planet.'}</div>
         )}
       </section>
 
@@ -263,7 +255,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             </button>
             <div>
               <strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong>
-              <small>{selected ? (fa ? 'حالت انتخاب محل ساخت فعال است' : 'Build placement is active') : (fa ? 'سیاره را با انگشت بچرخان' : 'Drag to rotate your planet')}</small>
             </div>
           </div>
           <div className="planet-fullscreen-bottom">

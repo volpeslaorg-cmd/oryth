@@ -2814,3 +2814,23 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .build-buy-label { color:var(--accent); }
 .build-item-card.purchase-selected { border-color:var(--accent); background:var(--panel-2); box-shadow:0 0 0 1px var(--line-strong); }
 .planet-fullscreen-bottom { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+
+
+/* Compact four-column navigation and planet build categories. */
+.more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.more-tile { min-width: 0; align-items: center; text-align: center; gap: 5px; padding: 9px 5px; }
+.more-tile .ico { width: 31px; height: 31px; border-radius: 10px; }
+.more-tile .ttl { font-size: 10.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.more-tile .sub { display: none; }
+.builds-category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.build-category-card { min-height: 68px; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 4px; text-align: center; }
+.build-category-icon { width: 30px; height: 30px; border-radius: 9px; }
+.build-category-copy { flex: 0 1 auto; align-items: center; }
+.build-category-copy strong { font-size: 10.5px; line-height: 1.3; }
+.build-category-count { min-width: 19px; padding: 1px 5px; font-size: 9px; }
+.builds-category-details { margin-top: 2px; }
+@media (max-width: 360px) {
+  .more-grid, .builds-category-grid { gap: 5px; }
+  .more-tile { padding-inline: 3px; }
+  .more-tile .ttl, .build-category-copy strong { font-size: 9.5px; }
+}
