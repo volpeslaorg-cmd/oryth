@@ -243,7 +243,7 @@ void main() {
 
   // هالهٔ داخلی جو روی لبهٔ سیاره
   float rim = pow(1.0 - max(dot(N0, V), 0.0), 3.4);
-  lit += atmoCol * rim * (0.25 + 0.75 * day) * (0.35 + 0.75 * uProgress);
+  // Keep the barren planet's limb mineral-warm; no blue Earth-like atmospheric rim.\n  lit += vec3(0.42, 0.20, 0.10) * rim * (0.25 + 0.75 * day) * 0.22;
 
   lit *= mix(0.9, 1.1, uProgress);
 
