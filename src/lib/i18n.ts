@@ -260,6 +260,7 @@ const FA = {
   'af.needTitle': 'عنوان فعالیت را بنویس.',
   'af.needTimes': 'ساعت شروع و پایان را کامل کن یا حالت زمان را عوض کن.',
   'af.futureDate': 'تاریخ فعالیت نمی‌تواند در آینده باشد.',
+  'af.longDurationConfirm': 'مدت این فعالیت {m} دقیقه است و از ۱۷ ساعت بیشتر است. آیا مطمئنی می‌خواهی آن را ثبت کنی؟',
 
   'cal.title': 'تقویم',
   'cal.sub': 'روزها، فعالیت‌ها و رویدادهای تو',
@@ -945,6 +946,7 @@ const EN: Record<TKey, string> = {
   'af.needTitle': 'Write the activity title.',
   'af.needTimes': 'Complete start and end times or change the time mode.',
   'af.futureDate': 'Activity date cannot be in the future.',
+  'af.longDurationConfirm': 'This activity is {m} minutes long, which is over 17 hours. Are you sure you want to record it?',
 
   'cal.title': 'Calendar',
   'cal.sub': 'Your days, activities and events',
