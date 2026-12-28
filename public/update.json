@@ -1,15 +1,17 @@
 {
   "app": "ORYTH",
   "channel": "stable",
-  "latestVersion": "2.1.2",
+  "latestVersion": "2.1.16",
   "minimumSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-27",
+  "releaseDate": "2026-12-28",
   "store": "github",
-  "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-debug/ORYTH-debug.apk",
-  "title": "ORYTH 2.1.2",
+  "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-2.1.16/ORYTH-2.1.16.apk",
+  "title": "ORYTH 2.1.16 — Owner Preview",
   "notes": [
-    "آیکون‌های برداری اختصاصی برای سازه‌ها و دسته‌های توسعهٔ سیاره.",
-    "تعامل نرم‌تر با سیاره و کنترل سریع‌تر چرخش و بزرگ‌نمایی.",
-    "بهبود صفحهٔ تنظیمات و مسیر دریافت نسخه‌های جدید."
+    "مدل‌های واقعی سه‌بعدی سازه‌ها با بافت‌های PBR از Poly Haven؛ فایل‌ها به‌صورت محلی داخل برنامه بسته‌بندی می‌شوند.",
+    "رفع مشکل لمس محل و تأیید ساخت سازه روی سیاره.",
+    "نمایش دسته‌بندی‌های ساخت‌وساز و فهرست سازه‌های هر دسته.",
+    "بهبود کیفیت مدل‌ها و بافت‌ها با بارگذاری متناسب با دستگاه.",
+    "بهبودهای رابط کاربری و پایداری نسخهٔ ۲.۱.۷."
   ]
 }
