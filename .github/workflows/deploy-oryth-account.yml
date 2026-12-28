@@ -10,6 +10,9 @@ on:
       - "supabase/migrations/202612270004_support_inbox.sql"
       - "supabase/migrations/202612270005_app_update_channels.sql"
       - ".github/workflows/deploy-oryth-account.yml"
+      - "supabase/functions/oryth-preview/index.ts"
+      - "supabase/migrations/202612290001_owner_web_preview.sql"
+      - ".github/workflows/web-preview.yml"
   workflow_dispatch:
 
 permissions:
@@ -39,6 +42,7 @@ jobs:
           }
           supabase functions deploy oryth-account --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
           supabase functions deploy oryth-updates --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
+          supabase functions deploy oryth-preview --project-ref nyfkbsrgvqwhrdotanuy --no-verify-jwt --yes
       - name: Apply pending ORYTH migrations through Supabase Management API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -72,6 +76,7 @@ jobs:
           }
           apply_migration "202612270004" "support_inbox" "supabase/migrations/202612270004_support_inbox.sql"
           apply_migration "202612270005" "app_update_channels" "supabase/migrations/202612270005_app_update_channels.sql"
+          apply_migration "202612290001" "owner_web_preview" "supabase/migrations/202612290001_owner_web_preview.sql"
 
           test -n "${ORYTH_OWNER_USER_ID:-}" || {
             echo "::error::Add ORYTH_OWNER_USER_ID as a repository Actions secret (the permanent ORYTH Auth user UUID)."
