@@ -3323,7 +3323,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
     transform: translateY(-34px) scale(1.04);
   }
   .nav-item.active:active .nav-icon-wrap {
-    transform: translateY(-24px) scale(1);
+    transform: translateY(-34px) scale(1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
