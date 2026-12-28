@@ -3399,3 +3399,8 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
   .bottom-nav .nav-icon-glyph,
   .bottom-nav .nav-icon-shell::after { transition: none; }
 }
+
+
+/* The More screen uses four compact tiles per row on all phone widths. */
+.more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+.more-tile { min-width: 0; }
