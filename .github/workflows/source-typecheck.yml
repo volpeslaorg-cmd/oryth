@@ -37,3 +37,4 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/oryth-account/index.ts
           deno check --node-modules-dir=auto supabase/functions/oryth-updates/index.ts
+          deno check --node-modules-dir=auto supabase/functions/oryth-preview/index.ts
