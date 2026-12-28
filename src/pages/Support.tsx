@@ -31,6 +31,7 @@ export default function Support({ onBack }: { onBack: () => void }) {
   const [loadingSession, setLoadingSession] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [category, setCategory] = useState<SupportCategory>('bug');
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
@@ -121,10 +122,22 @@ export default function Support({ onBack }: { onBack: () => void }) {
           <div><strong>{fa ? 'ارسال پیام جدید' : 'Send a message'}</strong><small>{fa ? 'موضوع پیام را انتخاب کن و توضیحت را بنویس.' : 'Choose a topic and describe what happened.'}</small></div>
         </div>
 
-        <label className="field-label" htmlFor="support-category">{fa ? 'نوع پیام' : 'Message type'}</label>
-        <select id="support-category" className="input support-select" value={category} onChange={(event) => setCategory(event.target.value as SupportCategory)}>
-          {CATEGORY_OPTIONS.map((option) => <option key={option.id} value={option.id}>{fa ? option.fa : option.en}</option>)}
-        </select>
+        <span className="field-label" id="support-category-label">{fa ? "نوع پیام" : "Message type"}</span>
+        <div className={categoryOpen ? "support-category-wrap is-open" : "support-category-wrap"}>
+          <button type="button" className="support-category-trigger" aria-labelledby="support-category-label" aria-haspopup="listbox" aria-expanded={categoryOpen} onClick={() => setCategoryOpen((open) => !open)}>
+            <span className="support-category-selected-icon"><Icon name={CATEGORY_OPTIONS.find((option) => option.id === category)?.icon ?? "message-circle"} size={17} /></span>
+            <strong>{categoryName(category)}</strong><Icon name="chevron-down" size={17} />
+          </button>
+          {categoryOpen && (
+            <div className="support-category-menu" role="listbox" aria-label={fa ? "انتخاب نوع پیام" : "Choose message type"}>
+              {CATEGORY_OPTIONS.map((option, index) => (
+                <button key={option.id} type="button" role="option" aria-selected={category === option.id} className={category === option.id ? "support-category-option selected" : "support-category-option"} style={{ animationDelay: (index * 38) + "ms" }} onClick={() => { setCategory(option.id); setCategoryOpen(false); }}>
+                  <span className="support-category-option-icon"><Icon name={option.icon} size={16} /></span><span>{fa ? option.fa : option.en}</span>{category === option.id && <Icon name="check" size={16} /> }
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <label className="field-label" htmlFor="support-message">{fa ? 'متن پیام' : 'Message'}</label>
         <textarea
