@@ -113,27 +113,6 @@ float ridgedFbm(vec3 p) {
   return sum;
 }
 
-float cellularDistance(vec3 p) {
-  vec3 cell = floor(p);
-  vec3 local = fract(p);
-  float nearest = 2.0;
-  for (int x = -1; x <= 1; x++) {
-    for (int y = -1; y <= 1; y++) {
-      for (int z = -1; z <= 1; z++) {
-        vec3 offset = vec3(float(x), float(y), float(z));
-        vec3 neighbor = cell + offset;
-        vec3 feature = vec3(
-          hash(neighbor + vec3(1.7, 3.1, 5.3)),
-          hash(neighbor + vec3(7.2, 2.4, 1.8)),
-          hash(neighbor + vec3(4.6, 8.1, 2.7))
-        );
-        vec3 delta = offset + feature * 0.82 + 0.09 - local;
-        nearest = min(nearest, length(delta));
-      }
-    }
-  }
-  return nearest;
-}
 `;
 
 const PLANET_VERTEX = /* glsl */ `
