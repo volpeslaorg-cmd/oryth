@@ -354,6 +354,7 @@ input, textarea, select {
 /* ---------- ناوبری پایین ---------- */
 
 .bottom-nav {
+  overflow: visible;
   --nav-bar: var(--panel-solid);
   --nav-accent: var(--accent);
   --nav-icon: var(--dim);
@@ -398,7 +399,8 @@ input, textarea, select {
   stroke-width: 2.5;
   opacity: .58;
 }
-.nav-curve-ball {
+.hn-ball {
+  display: block;
   position: absolute;
   z-index: 1;
   left: 0;
@@ -406,16 +408,14 @@ input, textarea, select {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .38), transparent 45%),
-    linear-gradient(145deg, color-mix(in srgb, var(--nav-accent) 88%, white), var(--nav-accent) 58%, color-mix(in srgb, var(--nav-accent) 62%, var(--bg)));
-  border: 1px solid color-mix(in srgb, var(--nav-accent) 72%, white);
+  background: var(--accent, #3fd0e0);
+  border: 1px solid color-mix(in srgb, var(--accent, #3fd0e0) 72%, white);
   box-shadow:
+    0 0 18px var(--accent, #3fd0e0),
     inset 0 -8px 12px rgba(0, 0, 0, .3),
-    inset 0 0 8px rgba(255, 255, 255, .34),
-    0 0 6px color-mix(in srgb, var(--nav-accent) 38%, transparent),
-    0 0 14px color-mix(in srgb, var(--nav-accent) 28%, transparent);
+    inset 0 0 8px rgba(255, 255, 255, .34);
   pointer-events: none;
+  will-change: transform;
 }
 .nav-items {
   position: absolute;
