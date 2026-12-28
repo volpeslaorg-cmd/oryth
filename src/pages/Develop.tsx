@@ -248,6 +248,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             builds={planet.builds}
             seed={planet.seed}
             placementEnabled={!!selected}
+            previewPosition={pendingPosition}
             onPlaceBuild={placeAt}
           />
           <div className="planet-fullscreen-top">
