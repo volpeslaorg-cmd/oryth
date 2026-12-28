@@ -3404,3 +3404,12 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 /* The More screen uses four compact tiles per row on all phone widths. */
 .more-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
 .more-tile { min-width: 0; }
+
+
+/* Native app fills the available viewport edge-to-edge. */
+html, body, #root { width: 100%; min-height: 100%; }
+@supports (height: 100dvh) {
+  body, #root { min-height: 100dvh; }
+}
+.app-shell { width: 100%; max-width: none; min-height: 100dvh; }
+.app-shell.full { min-height: 100dvh; }
