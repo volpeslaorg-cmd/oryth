@@ -1508,7 +1508,7 @@ export default function Planet({
 
           // Repeated tree parts are instanced per grove: draw calls stay constant as tree count grows.
           const treeTrunks = new THREE.InstancedMesh(buildGeometries.trunk, buildMaterials.bark, count);
-          const treeCanopies = new THREE.InstancedMesh(buildGeometries.canopy, buildMaterials.leaf, count);
+          const treeCanopies = new THREE.InstancedMesh(buildGeometries.canopy, buildMaterials.leaf, count * 4);
           const treeLimbs = new THREE.InstancedMesh(buildGeometries.branch, buildMaterials.wood, count * 4);
           treeTrunks.instanceMatrix.setUsage(THREE.StaticDrawUsage);
           treeCanopies.instanceMatrix.setUsage(THREE.StaticDrawUsage);
@@ -1516,10 +1516,11 @@ export default function Planet({
           const treeDummy = new THREE.Object3D();
           const canopyTint = new THREE.Color();
           let limbIndex = 0;
+          let canopyIndex = 0;
 
           for (let i = 0; i < count; i++) {
             const angle = seedAngle + random01(i + 1) * Math.PI * 2;
-            const spread = region.radius * (0.16 + random01(i + 19) * 0.72);
+            const spread = region.radius * (0.12 + random01(i + 19) * 0.62);
             const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             const size = 0.78 + random01(i + 71) * 0.34;
@@ -1531,21 +1532,32 @@ export default function Planet({
             treeDummy.updateMatrix();
             treeTrunks.setMatrixAt(i, treeDummy.matrix);
 
-            treeDummy.position.set(x, 0.043 * size, z);
-            treeDummy.rotation.set(
-              random01(i + 89) * 0.12,
-              rotation,
-              random01(i + 97) * 0.1
-            );
-            treeDummy.scale.set(0.034 * size, 0.041 * size, 0.034 * size);
-            treeDummy.updateMatrix();
-            treeCanopies.setMatrixAt(i, treeDummy.matrix);
-            canopyTint.setHSL(
-              0.255 + random01(i + 103) * 0.055,
-              0.48 + random01(i + 107) * 0.2,
-              0.27 + random01(i + 109) * 0.18
-            );
-            treeCanopies.setColorAt(i, canopyTint);
+            // Four overlapping instanced crown lobes retain a dense, volumetric canopy.
+            for (let lobe = 0; lobe < 4; lobe++) {
+              const lobeAngle = rotation + lobe * Math.PI * 0.5;
+              const lobeRadius = lobe === 0 ? 0 : 0.0058 * size;
+              treeDummy.position.set(
+                x + Math.cos(lobeAngle) * lobeRadius,
+                (0.041 + (lobe === 3 ? 0.008 : (lobe % 2) * 0.002)) * size,
+                z + Math.sin(lobeAngle) * lobeRadius
+              );
+              treeDummy.rotation.set(
+                random01(i * 7 + lobe + 89) * 0.12,
+                rotation + lobe * 0.31,
+                random01(i * 11 + lobe + 97) * 0.1
+              );
+              const crownScale = lobe === 0 ? 0.036 : 0.027 + random01(i * 13 + lobe + 101) * 0.006;
+              treeDummy.scale.set(crownScale * size, (crownScale * 1.18) * size, crownScale * size);
+              treeDummy.updateMatrix();
+              treeCanopies.setMatrixAt(canopyIndex, treeDummy.matrix);
+              canopyTint.setHSL(
+                0.255 + random01(i * 17 + lobe + 103) * 0.055,
+                0.48 + random01(i * 19 + lobe + 107) * 0.2,
+                0.27 + random01(i * 23 + lobe + 109) * 0.18
+              );
+              treeCanopies.setColorAt(canopyIndex, canopyTint);
+              canopyIndex++;
+            }
 
             for (let limb = 0; limb < 4; limb++) {
               const limbAngle = rotation + limb * Math.PI * 0.5;
@@ -1566,6 +1578,7 @@ export default function Planet({
           }
 
           treeTrunks.instanceMatrix.needsUpdate = true;
+          treeCanopies.count = canopyIndex;
           treeCanopies.instanceMatrix.needsUpdate = true;
           treeLimbs.count = limbIndex;
           treeLimbs.instanceMatrix.needsUpdate = true;
