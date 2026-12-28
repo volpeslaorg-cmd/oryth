@@ -111,15 +111,15 @@ if (javaMain) {
       '        super.onWindowFocusChanged(hasFocus);',
       '        if (hasFocus) enableOrythImmersiveMode();',
       '    }',
-    ].join('\\n');
-    source = source.replace(/\\n\\s*}\\s*$/, '\\n' + immersiveMethod + '\\n}');
-    source = source.replace(/super\\.onCreate\\(savedInstanceState\\);/, 'super.onCreate(savedInstanceState);\\n        enableOrythImmersiveMode();');
+    ].join('\n');
+    source = source.replace(/\n\s*}\s*$/, '\n' + immersiveMethod + '\n}');
+    source = source.replace(/super\.onCreate\(savedInstanceState\);/, 'super.onCreate(savedInstanceState);\n        enableOrythImmersiveMode();');
   }
   fs.writeFileSync(javaMain, source);
 } else if (kotlinMain) {
   let source = fs.readFileSync(kotlinMain, 'utf8');
   if (!source.includes('ApkInstallerPlugin::class.java')) {
-    source = source.replace(/class MainActivity : BridgeActivity\\(\\)/, 'class MainActivity : BridgeActivity() {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(ApkInstallerPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n}');
+    source = source.replace(/class MainActivity : BridgeActivity\(\)/, 'class MainActivity : BridgeActivity() {\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(ApkInstallerPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }\n}');
   }
   if (!source.includes('enableOrythImmersiveMode')) {
     const immersiveMethod = [
@@ -147,9 +147,9 @@ if (javaMain) {
       '        super.onWindowFocusChanged(hasFocus)',
       '        if (hasFocus) enableOrythImmersiveMode()',
       '    }',
-    ].join('\\n');
-    source = source.replace(/\\n}\\s*$/, '\\n' + immersiveMethod + '\\n}');
-    source = source.replace(/super\\.onCreate\\(savedInstanceState\\)/, 'super.onCreate(savedInstanceState)\\n        enableOrythImmersiveMode()');
+    ].join('\n');
+    source = source.replace(/\n}\s*$/, '\n' + immersiveMethod + '\n}');
+    source = source.replace(/super\.onCreate\(savedInstanceState\)/, 'super.onCreate(savedInstanceState)\n        enableOrythImmersiveMode()');
   }
   fs.writeFileSync(kotlinMain, source);
 } else {
