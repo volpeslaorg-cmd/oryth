@@ -73,7 +73,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
     iconRefs.current.forEach((icon, index) => {
       if (!icon) return;
       const near = Math.max(0, 1 - Math.abs(x - centerOf(index)) / widthPerItem);
-      icon.style.transform = `translateY(${-31 * near}px)`;
+      icon.style.transform = `translate(-50%, ${-31 * near}px)`;
       icon.style.color = near > 0.5 ? 'var(--nav-on)' : '';
     });
   }, [centerOf, itemWidth]);
