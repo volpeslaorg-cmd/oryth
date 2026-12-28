@@ -3204,7 +3204,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 /* ORYTH navigation — deep moving concave cutout with a single floating bubble. */
 .bottom-nav {
   min-height: 88px;
-  padding: 18px 7px 8px;
+  padding: 18px 0 8px;
   gap: 0;
   align-items: end;
   overflow: visible;
@@ -3309,7 +3309,7 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 @media (max-width: 380px) {
   .bottom-nav {
     min-height: 82px;
-    padding: 17px 5px 7px;
+    padding: 17px 0 7px;
   }
   .nav-item { min-height: 54px; }
   .nav-icon-wrap { width: 36px; height: 36px; }
