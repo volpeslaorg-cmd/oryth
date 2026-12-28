@@ -133,7 +133,7 @@ void main() {
   vec3 seedOffset = uSeed * 0.37;
   float cont = uDetail > 0.5
     ? fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset)
-    : fbm3(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
+    : noise(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
   float detail = uDetail > 0.5
     ? fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9)
     : noise(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
@@ -238,7 +238,7 @@ void main() {
   lit += atmoCol * fres * (1.0 - land) * (0.35 + 0.4 * day) * (0.5 + 0.5 * uProgress);
 
   // چراغ‌های شهر در سمت شب؛ با پیشرفت سیاره کم‌کم روشن می‌شوند
-  float citySeed = noise(p * 15.0) * 0.7 + noise(p * 31.0) * 0.3;
+  float citySeed = 0.0;
   float cityMask = 0.0; // No artificial settlements before the player builds them.
   float cityRamp = smoothstep(0.3, 0.82, uProgress);
   float flicker = 0.82 + 0.18 * sin(uTime * 1.7 + citySeed * 40.0);
