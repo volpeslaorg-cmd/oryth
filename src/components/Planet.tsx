@@ -211,14 +211,14 @@ void main() {
   float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
 
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.64 + detail * 0.14 + micro * 0.075 + fracture * 0.035
-    + microFine * 0.025 + microUltra * 0.008 + microPores * 0.0015
-    + ridges * 0.035 + craterRelief * 0.045;
+  // Smooth base relief: broad rolling forms and shallow geological grooves only.
+  float h = cont * 0.76 + detail * 0.14 + micro * 0.025
+    + ridges * 0.018 + craterRelief * 0.032;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
-  float strataWave = sin((cont * 31.0 + detail * 13.0 + fracture * 5.0) * 6.28318);
-  float strata = smoothstep(0.36, 0.72, cont + detail * 0.12 + strataWave * 0.035);
-  float mineral = smoothstep(0.34, 0.72, micro * 0.42 + detail * 0.22 + fracture * 0.2 + microFine * 0.16);
+  float strataWave = sin((cont * 18.0 + detail * 5.0) * 6.28318);
+  float strata = smoothstep(0.34, 0.74, cont + detail * 0.08 + strataWave * 0.018);
+  float mineral = smoothstep(0.32, 0.76, cont * 0.32 + detail * 0.28 + micro * 0.08);
   float style = floor(uPlanetStyle + 0.5);
 
   // Seed-selected geological palettes: Mars-like rust, Venus-like ochre,
@@ -238,25 +238,18 @@ void main() {
   else if (style > 2.5) landCol = mineralDesert;
 
   float ridgeContrast = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.61, 0.77, h + ridgeContrast * 0.045);
-  float fractureMask = smoothstep(0.58, 0.78, fracture + (grain - 0.5) * 0.22);
-  float sediment = smoothstep(0.42, 0.72, microFine * 0.62 + microUltra * 0.38);
+  float mountain = smoothstep(0.64, 0.79, h + ridgeContrast * 0.028);
+  float fractureMask = smoothstep(0.66, 0.84, detail);
+  float sediment = smoothstep(0.38, 0.72, cont * 0.55 + detail * 0.45);
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
-  landCol = mix(landCol, landCol * vec3(0.62, 0.58, 0.52), fractureMask * 0.22);
-  landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
+  landCol = mix(landCol, landCol * vec3(0.78, 0.74, 0.68), fractureMask * 0.09);
+  landCol = mix(landCol, landCol * 1.06 + vec3(0.012, 0.009, 0.005), sediment * 0.12);
   landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
   landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
   landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridgeContrast * 0.16);
-  landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
+  landCol *= 0.97 + micro * 0.03;
 
   vec3 col = landCol;
-  float surfaceGrain = (grain - 0.5) * 0.012
-    + (fracture - 0.5) * 0.009
-    + (micro - 0.5) * 0.011
-    + (microFine - 0.5) * 0.006
-    + (microUltra - 0.5) * 0.0025
-    + (microPores - 0.5) * 0.001;
-  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
   float ice = 0.0;
 
   // نور خورشید و مرز روشن/تاریک نرم
@@ -270,16 +263,15 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.64 + detail * 0.14 + micro * 0.075 + fracture * 0.035
-    + microFine * 0.025 + microUltra * 0.008 + microPores * 0.0015
-    + ridges * 0.035 + craterRelief * 0.045;
+  float hBump = cont * 0.76 + detail * 0.14 + micro * 0.025
+    + ridges * 0.018 + craterRelief * 0.032;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.012, 0.075, land) * (1.0 - ice * 0.72);
+  float bumpAmt = mix(0.008, 0.036, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -1092,8 +1084,9 @@ export default function Planet({
         bark: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00034, roughness: 0.96 }),
         grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
         grassPatch: new THREE.MeshStandardMaterial({
-          color: 0x76ad4d, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
-          bumpScale: 0.00042, roughness: 0.98, metalness: 0,
+          color: 0x9bd66b, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
+          bumpScale: 0.00072, roughness: 1, metalness: 0,
+          emissive: 0x173b0b, emissiveIntensity: 0.18,
         }),
         flowerPetal: new THREE.MeshStandardMaterial({ color: 0xf0d8ef, roughness: 0.78 }),
         flowerGold: new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.72 }),
@@ -1173,11 +1166,15 @@ export default function Planet({
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
         shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
         grassPatch: (() => {
-          const geometry = new THREE.CircleGeometry(1, lowPower ? 18 : 32);
+          // One softly lobed, continuous carpet per tree; reused by every tree in the grove.
+          const geometry = new THREE.CircleGeometry(1, lowPower ? 28 : 48);
           const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
           for (let i = 1; i < positions.count; i++) {
             const angle = Math.atan2(positions.getY(i), positions.getX(i));
-            const wobble = 0.78 + 0.13 * Math.sin(angle * 3 + 0.8) + 0.08 * Math.cos(angle * 5 + 1.7);
+            const wobble = 0.91
+              + 0.055 * Math.sin(angle * 3 + 0.8)
+              + 0.035 * Math.cos(angle * 5 + 1.7)
+              + 0.018 * Math.sin(angle * 9 + 0.4);
             positions.setXY(i, positions.getX(i) * wobble, positions.getY(i) * wobble);
           }
           geometry.computeVertexNormals();
@@ -1413,30 +1410,23 @@ export default function Planet({
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
 
-            // Each tree gets its own irregular, seeded carpet of grass. Patch count,
-            // spread and outer edge vary independently, so the grove has no shared circle.
-            const patchCount = lowPower ? 3 : 7;
-            for (let patch = 0; patch < patchCount; patch++) {
-              const patchAngle = random01(i * 23 + patch + 211) * Math.PI * 2;
-              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.052;
-              const patchRadius = 0.016 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.039);
-              const patchX = x + Math.cos(patchAngle) * patchDistance;
-              const patchZ = z + Math.sin(patchAngle) * patchDistance;
-              const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-                patchX, 0.0027 + random01(i + patch + 269) * 0.0005, patchZ,
-                patchRadius * (0.82 + random01(i + patch + 277) * 0.55),
-                patchRadius * (0.78 + random01(i + patch + 283) * 0.52), 1, -Math.PI / 2);
-              patchMesh.rotation.y = random01(i + patch + 293) * Math.PI * 2;
-              patchMesh.renderOrder = 1;
-            }
+            // A single irregular green carpet is centered exactly under each tree.
+            // Random radius per tree makes neighboring carpets overlap into a connected grove.
+            const patchRadius = 0.052 + random01(i * 31 + 251) * (lowPower ? 0.018 : 0.036);
+            const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+              x, 0.0019, z,
+              patchRadius * (0.88 + random01(i + 277) * 0.24),
+              patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
+            patchMesh.rotation.y = random01(i + 293) * Math.PI * 2;
+            patchMesh.renderOrder = 1;
 
-            // Small grass tufts fill gaps between patches without making a solid disk.
-            const tufts = lowPower ? 2 : 5;
+            // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
+            const tufts = lowPower ? 2 : 4;
             for (let tuft = 0; tuft < tufts; tuft++) {
               const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * 0.052;
+              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * patchRadius * 0.62;
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
-                x + Math.cos(tuftAngle) * tuftRadius, 0.0035, z + Math.sin(tuftAngle) * tuftRadius,
+                x + Math.cos(tuftAngle) * tuftRadius, 0.0031, z + Math.sin(tuftAngle) * tuftRadius,
                 0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
             }
 
