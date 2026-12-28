@@ -40,6 +40,12 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const selected = selectedItem ? buildItem(selectedItem) : undefined;
   const viewerItems = BUILD_ITEMS.filter((item) => item.category === viewerCategory && (planet.purchasedBuilds[item.id] ?? 0) > 0);
   const viewerInventoryCount = viewerItems.reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
+  const counts = BUILD_CATEGORIES.reduce((result, entry) => {
+    result[entry.id] = BUILD_ITEMS
+      .filter((item) => item.category === entry.id)
+      .reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
+    return result;
+  }, {} as Record<BuildCategoryId, number>);
 
   const nameOf = (item: BuildItemInfo) => fa ? item.name : item.nameEn;
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
