@@ -7,6 +7,7 @@ declare global { interface Window { __ORYTH_PERF__?: DiagnosticsApi } }
 const enabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('orythPerf') === '1';
 const metrics: Metrics = { pages: [], planet: [], storage: [] };
 if (enabled && typeof window !== 'undefined') window.__ORYTH_PERF__ = { enabled: true, metrics, clear: () => { metrics.pages.length=0; metrics.planet.length=0; metrics.storage.length=0; } };
+export function isPerformanceDiagnosticsEnabled(): boolean { return enabled; }
 const navigationStarts = new Map<string, number>();
 export function beginPageNavigation(page: string): void { if (enabled) navigationStarts.set(page, performance.now()); }
 export function completePageNavigation(page: string): void {
