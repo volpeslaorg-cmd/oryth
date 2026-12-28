@@ -85,80 +85,71 @@ if (javaMain) {
     }
   }
   if (!source.includes('enableOrythImmersiveMode')) {
-    source = source.replace(
-      /\\n\\s*}\\s*$/,
-      `
-    
-    private void enableOrythImmersiveMode() {
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            android.view.WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.hide(android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
-                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            );
-        }
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enableOrythImmersiveMode();
-    }
-}`,
-    );
+    const immersiveMethod = [
+      '    private void enableOrythImmersiveMode() {',
+      '        if (android.os.Build.VERSION.SDK_INT >= 30) {',
+      '            getWindow().setDecorFitsSystemWindows(false);',
+      '            android.view.WindowInsetsController controller = getWindow().getInsetsController();',
+      '            if (controller != null) {',
+      '                controller.hide(android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.navigationBars());',
+      '                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);',
+      '            }',
+      '        } else {',
+      '            getWindow().getDecorView().setSystemUiVisibility(',
+      '                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY',
+      '                | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN',
+      '                | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION',
+      '                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN',
+      '                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION',
+      '                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE',
+      '            );',
+      '        }',
+      '    }',
+      '',
+      '    @Override',
+      '    public void onWindowFocusChanged(boolean hasFocus) {',
+      '        super.onWindowFocusChanged(hasFocus);',
+      '        if (hasFocus) enableOrythImmersiveMode();',
+      '    }',
+    ].join('\\n');
+    source = source.replace(/\\n\\s*}\\s*$/, '\\n' + immersiveMethod + '\\n}');
     source = source.replace(/super\\.onCreate\\(savedInstanceState\\);/, 'super.onCreate(savedInstanceState);\\n        enableOrythImmersiveMode();');
   }
   fs.writeFileSync(javaMain, source);
 } else if (kotlinMain) {
   let source = fs.readFileSync(kotlinMain, 'utf8');
   if (!source.includes('ApkInstallerPlugin::class.java')) {
-    source = source.replace(
-      /class MainActivity : BridgeActivity\(\)/,
-      'class MainActivity : BridgeActivity() {\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(ApkInstallerPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }\n}',
-    );
+    source = source.replace(/class MainActivity : BridgeActivity\\(\\)/, 'class MainActivity : BridgeActivity() {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(ApkInstallerPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n}');
   }
   if (!source.includes('enableOrythImmersiveMode')) {
-    source = source.replace(
-      /\\n}\\s*$/,
-      `
-    
-    private fun enableOrythImmersiveMode() {
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { controller ->
-                controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                controller.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
-                or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            )
-        }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enableOrythImmersiveMode()
-    }
-}`,
-    )
-    source = source.replace(/super\\.onCreate\\(savedInstanceState\\)/, 'super.onCreate(savedInstanceState)\\n        enableOrythImmersiveMode()')
+    const immersiveMethod = [
+      '    private fun enableOrythImmersiveMode() {',
+      '        if (android.os.Build.VERSION.SDK_INT >= 30) {',
+      '            window.setDecorFitsSystemWindows(false)',
+      '            window.insetsController?.let { controller ->',
+      '                controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())',
+      '                controller.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE',
+      '            }',
+      '        } else {',
+      '            @Suppress("DEPRECATION")',
+      '            window.decorView.systemUiVisibility = (',
+      '                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY',
+      '                or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN',
+      '                or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION',
+      '                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN',
+      '                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION',
+      '                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE',
+      '            )',
+      '        }',
+      '    }',
+      '',
+      '    override fun onWindowFocusChanged(hasFocus: Boolean) {',
+      '        super.onWindowFocusChanged(hasFocus)',
+      '        if (hasFocus) enableOrythImmersiveMode()',
+      '    }',
+    ].join('\\n');
+    source = source.replace(/\\n}\\s*$/, '\\n' + immersiveMethod + '\\n}');
+    source = source.replace(/super\\.onCreate\\(savedInstanceState\\)/, 'super.onCreate(savedInstanceState)\\n        enableOrythImmersiveMode()');
   }
   fs.writeFileSync(kotlinMain, source);
 } else {
