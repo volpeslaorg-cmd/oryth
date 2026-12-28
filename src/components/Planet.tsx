@@ -121,6 +121,7 @@ uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
 uniform vec3 uSeed;
+uniform float uPlanetStyle;
 uniform float uDetail;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
@@ -154,54 +155,43 @@ void main() {
     microPores = noise(p * 780.0 + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
   }
 
+  // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
   float h = cont * 0.78 + detail * 0.16 + micro * 0.06;
-  // Broad, continuous transition bands avoid the pasted-tile coastline look.
-  float land = smoothstep(0.525, 0.635, h);
-  float coastBand = smoothstep(0.485, 0.565, h) * (1.0 - smoothstep(0.525, 0.635, h));
-  float shelfBand = smoothstep(0.445, 0.555, h) * (1.0 - smoothstep(0.485, 0.565, h));
-  float coast = clamp(coastBand, 0.0, 1.0);
-  float shelf = clamp(shelfBand, 0.0, 1.0);
-
-  // Deep ocean, continental shelves and subtle turquoise shallows.
-  float basin = smoothstep(0.36, 0.66, detail);
-  vec3 ocean = mix(vec3(0.004, 0.025, 0.075), vec3(0.012, 0.105, 0.205), basin);
-  ocean = mix(ocean, vec3(0.018, 0.19, 0.29), shelf * 0.62);
-  ocean = mix(ocean, vec3(0.055, 0.31, 0.39), coast * 0.34);
-
-  // Climate zones: forests, temperate regions, deserts and high terrain.
-  float latitude = abs(p.y);
-  float tropics = 1.0 - smoothstep(0.12, 0.68, latitude);
-  float wetness = uDetail > 0.5 ? fbm3(p * 5.2 + vec3(12.4, 3.1, 8.7)) : noise(p * 5.2 + vec3(12.4, 3.1, 8.7));
-  float aridity = smoothstep(0.48, 0.72, 1.0 - wetness + abs(p.y) * 0.16);
+  float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
+  float strata = smoothstep(0.36, 0.72, cont + detail * 0.12);
+  float mineral = smoothstep(0.34, 0.72, micro * 0.65 + detail * 0.35);
+  float style = floor(uPlanetStyle + 0.5);
 
-  // Barren, lifeless geology: no native forests, grasslands or vegetation.
-  vec3 basalt = mix(vec3(0.105, 0.115, 0.135), vec3(0.24, 0.22, 0.205), detail);
-  vec3 ironOxide = mix(vec3(0.24, 0.105, 0.075), vec3(0.43, 0.22, 0.13), wetness);
-  vec3 mineralDust = mix(vec3(0.32, 0.285, 0.235), vec3(0.52, 0.43, 0.32), micro);
-  vec3 landCol = mix(basalt, ironOxide, smoothstep(0.42, 0.72, cont + detail * 0.12));
-  landCol = mix(landCol, mineralDust, aridity * 0.58);
-  landCol = mix(landCol, vec3(0.39, 0.39, 0.38), elevation * 0.72);
-  landCol *= 0.94 + micro * 0.13;
+  // Seed-selected geological palettes: Mars-like rust, Venus-like ochre,
+  // volcanic basalt and pale mineral desert. All remain lifeless and dry.
+  vec3 mars = mix(vec3(0.19, 0.065, 0.035), vec3(0.57, 0.22, 0.105), strata);
+  mars = mix(mars, vec3(0.72, 0.34, 0.17), mineral * 0.38);
+  vec3 venus = mix(vec3(0.31, 0.19, 0.085), vec3(0.68, 0.48, 0.23), strata);
+  venus = mix(venus, vec3(0.82, 0.63, 0.34), mineral * 0.34);
+  vec3 basalt = mix(vec3(0.13, 0.145, 0.15), vec3(0.34, 0.32, 0.29), strata);
+  basalt = mix(basalt, vec3(0.47, 0.43, 0.37), mineral * 0.28);
+  vec3 mineralDesert = mix(vec3(0.34, 0.27, 0.18), vec3(0.69, 0.57, 0.39), strata);
+  mineralDesert = mix(mineralDesert, vec3(0.78, 0.68, 0.49), mineral * 0.3);
 
-  // Mountain ridges and polar snow.
+  vec3 landCol = mars;
+  if (style > 0.5 && style < 1.5) landCol = venus;
+  else if (style > 1.5 && style < 2.5) landCol = basalt;
+  else if (style > 2.5) landCol = mineralDesert;
+
   float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.62, 0.76, h + ridges * 0.035) * land;
-  landCol = mix(landCol, vec3(0.43, 0.42, 0.38), mountain * 0.58);
-  float polar = smoothstep(0.76, 0.91, latitude + (detail - 0.5) * 0.08);
-  float snow = max(polar, smoothstep(0.72, 0.82, h) * land * 0.72);
-  landCol = mix(landCol, vec3(0.82, 0.88, 0.92), snow * 0.92);
+  float mountain = smoothstep(0.62, 0.76, h + ridges * 0.035);
+  landCol = mix(landCol, landCol * 1.28 + vec3(0.035), mountain * 0.58);
+  landCol *= 0.92 + micro * 0.16;
 
-  vec3 col = mix(ocean, landCol, land);
+  vec3 col = landCol;
   float surfaceGrain = (grain - 0.5) * 0.025
     + (micro - 0.5) * 0.026
     + (microFine - 0.5) * 0.018
     + (microUltra - 0.5) * 0.012
     + (microPores - 0.5) * 0.006;
   col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
-
-  float ice = max(polar, snow * 0.9);
-  col = mix(col, vec3(0.84, 0.9, 0.96), ice * 0.9);
+  float ice = 0.0;
 
   // نور خورشید و مرز روشن/تاریک نرم
   vec3 N0 = normalize(vWorldNormal);
@@ -246,7 +236,7 @@ void main() {
   // چراغ‌های شهر در سمت شب؛ با پیشرفت سیاره کم‌کم روشن می‌شوند
   float citySeed = noise(p * 15.0) * 0.7 + noise(p * 31.0) * 0.3;
   float cityMask = smoothstep(0.6, 0.7, citySeed) * land * (1.0 - ice);
-  float cityRamp = smoothstep(0.3, 0.82, uProgress);
+  float cityRamp = 0.0;
   float flicker = 0.82 + 0.18 * sin(uTime * 1.7 + citySeed * 40.0);
   lit += vec3(1.0, 0.72, 0.36) * cityMask * night * cityRamp * flicker * 1.15;
   lit += vec3(1.0, 0.55, 0.22) * smoothstep(0.72, 0.8, citySeed) * land * night * cityRamp * 0.5;
@@ -754,10 +744,13 @@ export default function Planet({
       ? (lowPower ? (variant === 'explorer' ? 56 : 48) : (variant === 'explorer' ? 144 : 108))
       : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 288 : 216;
 
+    // Each saved planet seed selects one dry, lifeless geological appearance.
+    const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
+
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower || quality !== 'high' ? 0 : 1 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: lowPower || quality !== 'high' ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -775,6 +768,7 @@ export default function Planet({
     });
     const clouds = new THREE.Mesh(cloudGeo, cloudMat);
     clouds.renderOrder = 1;
+    clouds.visible = false; // Dry random planets have no cloud or water layer.
     world.add(clouds);
 
     // شفق قطبی (فقط در پیشرفت‌های بالا دیده می‌شود)
@@ -789,7 +783,7 @@ export default function Planet({
       side: THREE.FrontSide,
     });
     const aurora = new THREE.Mesh(auroraGeo, auroraMat);
-    aurora.visible = !lowPower;
+    aurora.visible = false;
     aurora.renderOrder = 2;
     world.add(aurora);
 
@@ -806,6 +800,7 @@ export default function Planet({
     });
     const atmosphere = new THREE.Mesh(atmoGeo, atmoMat);
     atmosphere.renderOrder = 3;
+    atmosphere.visible = false; // No Earth-like blue atmosphere on barren random planets.
     scene.add(atmosphere);
 
     /* ---------- سازه‌های توسعه روی سطح سیاره ---------- */
@@ -1001,10 +996,11 @@ export default function Planet({
       };
       buildDisposables.push(...Object.values(buildTextures));
       const buildMaterials: Record<string, THREE.Material> = {
-        groundPlants: new THREE.MeshStandardMaterial({ color: 0x285c39, roughness: 1, map: buildTextures.leaf }),
+        // Player-built greenery must stay visibly green even when the planet has no natural life.
+        groundPlants: new THREE.MeshBasicMaterial({ color: 0x78b95d, map: buildTextures.leaf }),
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
-        bark: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00045 }),
-        grass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98, map: buildTextures.leaf }),
+        bark: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.bark }),
+        grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
         roofWarm: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: buildTextures.warmRoof, bumpMap: buildTextures.warmRoof, bumpScale: 0.00012 }),
         metal: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.68, map: buildTextures.metal }),
         mud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0003 }),
@@ -1013,10 +1009,10 @@ export default function Planet({
         fruit: new THREE.MeshStandardMaterial({ color: 0xc94e35, roughness: 0.42 }),
         fruitGold: new THREE.MeshStandardMaterial({ color: 0xe7a83d, roughness: 0.42 }),
         lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
-        leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00008 }),
-        leafLight: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.leaf }),
+        leaf: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.leaf }),
+        leafLight: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.leaf }),
         water: new THREE.MeshStandardMaterial({ color: 0x267fa0, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.86 }),
-        wood: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.0003 }),
+        wood: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.wood }),
         stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.00025 }),
         building: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.0001 }),
         roof: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.08, map: buildTextures.roof, bumpMap: buildTextures.roof, bumpScale: 0.0001 }),
