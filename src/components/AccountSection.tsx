@@ -13,6 +13,7 @@ import {
   type OrythSession,
 } from '../lib/supabase-auth';
 import Icon from '../components/Icon';
+import OwnerPreviewSection from './OwnerPreviewSection';
 
 export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const fa = lang === 'fa';
@@ -246,6 +247,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد؛ آن را در جای امن نگه دار.' : 'Recovery code copied. Keep it somewhere safe.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
         <p className="tiny dim">{fa ? 'این کد را خارج از گوشی و در جای امن نگه دار. اگر هم شناسه و هم کد بازیابی را از دست بدهی، بازیابی حساب ممکن نیست.' : 'Store this outside your phone. If both your ID and recovery code are lost, the account cannot be recovered.'}</p>
       </div>}
+      {!isGuest && <OwnerPreviewSection lang={lang} />}
       <button type="button" className="btn btn-danger account-sign-out" disabled={busy} onClick={() => void signOut()}>{fa ? 'خروج از حساب' : 'Sign out'}</button>
     </>}
     {!session && issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
