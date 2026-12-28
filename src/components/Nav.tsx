@@ -148,7 +148,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
           <use href={`#${id}-shape`} className="nav-curve-edge" />
         </g>
       </svg>
-      <div className="nav-curve-ball" ref={ballRef} aria-hidden="true" />
+      <div className="hn-ball" ref={ballRef} aria-hidden="true" />
       <div className="nav-items">
         {TABS.map((item, index) => (
           <button
