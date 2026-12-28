@@ -44,9 +44,7 @@ export default function OwnerPreviewSection({ lang }: { lang: 'fa' | 'en' }) {
       const parsed = new URL(result.previewUrl || '');
       if (
         parsed.origin !== expectedOrigin ||
-        !parsed.pathname.startsWith('/functions/v1/oryth-preview/') ||
-        !/^[a-f0-9]{64}$/i.test(parsed.pathname.split('/')[4] || '') ||
-        !parsed.pathname.endsWith('/index.html') ||
+        !/^\/functions\/v1\/oryth-preview\/[a-f0-9]{64}\/index\.html$/i.test(parsed.pathname) ||
         !result.expiresAt
       ) {
         throw new Error(fa ? 'پاسخ سرور پیش‌نمایش معتبر نیست.' : 'The preview server returned an invalid session link.');
