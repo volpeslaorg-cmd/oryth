@@ -55,9 +55,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Cache Gradle dependencies
-        uses: gradle/actions/setup-gradle@v4
-
 
       - name: Install Android SDK packages
         run: |
@@ -96,6 +93,9 @@ jobs:
           npx capacitor-assets generate --android
           node scripts/android-prepare.mjs
           npx cap sync android
+
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Verify Android resources and update provider
         run: |
