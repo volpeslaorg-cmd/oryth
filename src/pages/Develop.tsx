@@ -73,10 +73,15 @@ export default function Develop({ onBack }: { onBack: () => void }) {
     <div className="page builds-page">
       <PageHeader title={fa ? 'توسعهٔ سیاره' : 'Planet Development'} onBack={onBack} />
 
-      <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
+      <div className="planet-actions-top">
+        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
-      </button>
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.replaceAll({ ...app.data, planet: { ...planet, seed: [Math.random() * 31, Math.random() * 31, Math.random() * 31] } })}>
+          <Icon name="shuffle" size={15} />{fa ? 'سیارهٔ تصادفی جدید' : 'Randomize planet'}
+        </button>
+      </div>
 
       <section className="development-panel card">
         <div className="development-panel-head">
