@@ -21,7 +21,7 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
 export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const { t } = useT();
   const activeIndex = Math.max(0, TABS.findIndex((item) => item.id === tab));
-  const indicatorRight = `calc(7px + (100% - 14px) * ${activeIndex / TABS.length})`;
+  const indicatorRight = `calc(7px + ${activeIndex * 20}% - ${activeIndex * 2.8}px)`;
   return (
     <nav className={`bottom-nav${placement === "top" ? " nav-top" : ""}`} aria-label={t('nav.aria')}>
       <span className="nav-active-orb" style={{ right: indicatorRight }} aria-hidden="true" />
