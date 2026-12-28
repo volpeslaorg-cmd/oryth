@@ -134,7 +134,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </div>
       </section>
 
-      <section className="builds-category-grid" aria-label={fa ? 'دسته‌بندی ساخت‌وساز' : 'Build categories'}>
+      <section className="builds-category-grid" aria-label={fa ? 'دسته‌بندی سازه' : 'Build categories'}>
         {BUILD_CATEGORIES.map((entry) => (
           <button
             key={entry.id}
@@ -205,7 +205,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
       <section className="build-inventory-section card">
         <div className="section-head">
-          <h2 className="section-title">{fa ? 'بویلدهای خریداری‌شده' : 'Purchased builds'}</h2>
+          <h2 className="section-title">{fa ? 'سازه‌های خریداری‌شده' : 'Purchased builds'}</h2>
           <span className="tiny muted">{num(Object.values(planet.purchasedBuilds).reduce((sum, count) => sum + (count ?? 0), 0), lang)}</span>
         </div>
         <div className="build-inventory-list">
@@ -216,14 +216,14 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               <Icon name={item.icon} size={16} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
             </button>;
           })}
-          {Object.values(planet.purchasedBuilds).every((count) => !count) && <p className="build-placement-idle">{fa ? 'هنوز بویلدی نخریده‌ای. از فهرست بالا خرید کن.' : 'No builds purchased yet. Buy one from the catalog above.'}</p>}
+          {Object.values(planet.purchasedBuilds).every((count) => !count) && <p className="build-placement-idle">{fa ? 'هنوز سازه‌ای نخریده‌ای. از فهرست بالا خرید کن.' : 'No builds purchased yet. Buy one from the catalog above.'}</p>}
         </div>
       </section>
 
       <section className="builds-planet-section">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{fa ? 'اضافه کردن بویلدها به سیاره' : 'Add builds to planet'}</h2>
+            <h2 className="section-title">{fa ? 'اضافه کردن سازه‌ها به سیاره' : 'Add builds to planet'}</h2>
           </div>
           {selected && <button type="button" className="link-btn" onClick={() => setSelectedItem(null)}>{fa ? 'لغو انتخاب' : 'Cancel'}</button>}
         </div>
