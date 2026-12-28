@@ -266,6 +266,7 @@ uniform float uTime;
 uniform float uProgress;
 uniform vec3 uSun;
 uniform vec3 uSeed;
+uniform float uDetail;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -276,8 +277,9 @@ void main() {
   vec3 p = normalize(vObj);
   vec3 seedOffset = uSeed * 0.37;
   vec3 cp = p * 3.1 + seedOffset + vec3(uTime * 0.008, 0.0, uTime * 0.003);
-  float cl = fbm3(cp);
-  float wisps = fbm2(p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1));
+  vec3 wp = p * 10.5 + seedOffset * 2.3 + vec3(4.2, 1.7, 8.1);
+  float cl = uDetail > 0.5 ? fbm3(cp) : noise(cp);
+  float wisps = uDetail > 0.5 ? fbm2(wp) : noise(wp);
   float cover = mix(0.48, 0.58, uProgress);
   float mask = smoothstep(0.515, 0.69, cl + (wisps - 0.5) * 0.12) * cover;
 
@@ -557,8 +559,8 @@ export default function Planet({
     }
     renderer.setClearColor(0x000000, 0);
     const maxPixelRatio = mobileDevice
-      ? (lowPower ? 0.85 : 1.1)
-      : lowPower ? 1 : quality === 'high' ? 1.35 : 1.15;
+      ? (lowPower ? 0.72 : 0.9)
+      : lowPower ? 0.9 : quality === 'high' ? 1.2 : 1.0;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -609,7 +611,7 @@ export default function Planet({
       nebulaMats.push(mat);
     }
 
-    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 240 : 180) : variant === 'explorer' ? 620 : 420;
+    const STAR_COUNT = lowPower ? (variant === 'explorer' ? 150 : 110) : variant === 'explorer' ? 420 : 280;
     const positions = new Float32Array(STAR_COUNT * 3);
     const colors = new Float32Array(STAR_COUNT * 3);
     const sizes = new Float32Array(STAR_COUNT);
@@ -652,7 +654,7 @@ export default function Planet({
     scene.add(stars);
 
     // غبار ریز فضایی که آرام در فضا شنا می‌کند
-    const DUST_COUNT = lowPower ? 48 : 120;
+    const DUST_COUNT = lowPower ? 24 : 72;
     const dustPos = new Float32Array(DUST_COUNT * 3);
     const dustCol = new Float32Array(DUST_COUNT * 3);
     const dustSize = new Float32Array(DUST_COUNT);
@@ -746,11 +748,11 @@ export default function Planet({
     tiltGroup.add(glow);
 
     const segW = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 96 : 80) : (variant === 'explorer' ? 256 : 192))
-      : lowPower ? (variant === 'explorer' ? 112 : 96) : variant === 'explorer' ? 512 : 384;
+      ? (lowPower ? (variant === 'explorer' ? 80 : 64) : (variant === 'explorer' ? 192 : 144))
+      : lowPower ? (variant === 'explorer' ? 96 : 80) : variant === 'explorer' ? 384 : 288;
     const segH = mobileDevice
-      ? (lowPower ? (variant === 'explorer' ? 64 : 56) : (variant === 'explorer' ? 192 : 144))
-      : lowPower ? (variant === 'explorer' ? 80 : 72) : variant === 'explorer' ? 384 : 288;
+      ? (lowPower ? (variant === 'explorer' ? 56 : 48) : (variant === 'explorer' ? 144 : 108))
+      : lowPower ? (variant === 'explorer' ? 64 : 56) : variant === 'explorer' ? 288 : 216;
 
     // سطح سیاره
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
@@ -765,7 +767,7 @@ export default function Planet({
     // لایهٔ ابر جدا و متحرک
     const cloudGeo = new THREE.SphereGeometry(1.014, segW, segH);
     const cloudMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed },
+      uniforms: { uTime, uProgress, uSun, uSeed, uDetail: { value: lowPower ? 0 : 1 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
@@ -787,6 +789,7 @@ export default function Planet({
       side: THREE.FrontSide,
     });
     const aurora = new THREE.Mesh(auroraGeo, auroraMat);
+    aurora.visible = !lowPower;
     aurora.renderOrder = 2;
     world.add(aurora);
 
@@ -1568,8 +1571,8 @@ export default function Planet({
     const glowColor = new THREE.Color();
 
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
-    const idleFrameInterval = variant === 'home' ? (lowPower ? 1000 / 18 : 1000 / 24) : (lowPower ? 1000 / 20 : 1000 / 30);
-    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 45;
+    const idleFrameInterval = lowPower ? 1000 / 18 : 1000 / 24;
+    const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 40;
     let inView = true;
     let lastFrameAt = 0;
     let scrollingUntil = 0;
@@ -1583,7 +1586,7 @@ export default function Planet({
       }
       raf = requestAnimationFrame(animate);
       const scrolling = variant === 'home' && now < scrollingUntil;
-      const frameInterval = scrolling ? 1000 / 12 : interactionActive ? activeFrameInterval : idleFrameInterval;
+      const frameInterval = scrolling ? 1000 / 10 : interactionActive ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const dt = Math.min(clock.getDelta(), 0.05);
