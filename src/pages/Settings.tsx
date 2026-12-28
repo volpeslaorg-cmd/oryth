@@ -112,7 +112,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
 
       
       <details className="settings-accordion" open>
-      <summary><span className="settings-accordion-icon"><Icon name="sliders-horizontal" size={17} /></span><strong>{lang === 'fa' ? 'ظاهر و کیفیت' : 'Appearance & quality'}</strong><Icon name="chevron-down" size={16} /></summary>
+      <summary><span className="settings-accordion-icon"><Icon name="palette" size={17} /></span><strong>{lang === 'fa' ? 'ظاهر و کیفیت' : 'Appearance & quality'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -147,7 +147,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           )}
           <p className="tiny dim">{t('set.qualityHint')}</p>
         </div>
-      </section></details></details></details></details></details></details>
+      </section></details>
 
 
       
@@ -170,7 +170,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           t('set.language'),
         )}
         <p className="tiny dim">{t('set.languageHint')}</p>
-      </section>
+      </section></details>
 
 
       
@@ -213,12 +213,12 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
         <button type="button" className="btn btn-sm btn-ghost" onClick={testReminder}>
           {t('set.notif.test')}
         </button>
-      </section>
+      </section></details>
 
 
       
       <details className="settings-accordion" open>
-      <summary><span className="settings-accordion-icon"><Icon name="tags" size={17} /></span><strong>{lang === 'fa' ? 'دسته‌بندی‌ها' : 'Categories'}</strong><Icon name="chevron-down" size={16} /></summary>
+      <summary><span className="settings-accordion-icon"><Icon name="tag" size={17} /></span><strong>{lang === 'fa' ? 'دسته‌بندی‌ها' : 'Categories'}</strong><Icon name="chevron-down" size={16} /></summary>
       <section className="card settings-card">
         <div className="section-head">
           <h2 className="section-title row" style={{ gap: 7 }}>
@@ -264,7 +264,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           </button>
         </div>
         <p className="tiny dim">{t('set.catHint')}</p>
-      </section>
+      </section></details>
 
 
       
@@ -334,7 +334,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
           <Icon name="brain" size={15} />
           {t('set.ai.manageMemory')}
         </button>
-      </section>
+      </section></details>
 
 
       
@@ -367,7 +367,7 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
             <Icon name="external-link" size={17} />
           </a>
         </div>
-      </section>
+      </section></details>
 
 
       
