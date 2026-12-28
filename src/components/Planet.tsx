@@ -622,6 +622,7 @@ export default function Planet({
 
     const sun = new THREE.Vector3(-0.62, 0.42, 0.85).normalize();
     const uTime = { value: 0 };
+    const grassWindTime = { value: 0 };
     const uProgress = { value: clamp01(evoRef.current) };
     const uSun = { value: sun };
     const uSeed = { value: new THREE.Vector3(...seedRef.current) };
@@ -1110,6 +1111,10 @@ export default function Planet({
           bumpScale: 0.00072, roughness: 1, metalness: 0,
           emissive: 0x173b0b, emissiveIntensity: 0.18,
         }),
+        grassBlade: new THREE.MeshStandardMaterial({
+          color: 0xffffff, vertexColors: true, side: THREE.DoubleSide,
+          roughness: 0.94, metalness: 0, emissive: 0x071708, emissiveIntensity: 0.08,
+        }),
         flowerPetal: new THREE.MeshStandardMaterial({ color: 0xf0d8ef, roughness: 0.78 }),
         flowerGold: new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.72 }),
         flowerWhite: new THREE.MeshStandardMaterial({ color: 0xf1eee0, roughness: 0.8 }),
@@ -1165,6 +1170,22 @@ export default function Planet({
         material.needsUpdate = true;
       };
       Object.values(buildMaterials).forEach(addStructureShader);
+      buildMaterials.grassBlade.onBeforeCompile = (shader) => {
+        shader.uniforms.orythGrassTime = grassWindTime;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float orythGrassTime;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+            float grassPhase = instanceMatrix[3].x * 37.0 + instanceMatrix[3].z * 29.0;
+            float grassWind = sin(orythGrassTime * 1.35 + grassPhase)
+              + 0.32 * sin(orythGrassTime * 2.1 + grassPhase * 1.7);
+            transformed.x += grassWind * position.y * 0.12;`
+        );
+      };
+      buildMaterials.grassBlade.customProgramCacheKey = () => 'oryth-instanced-grass-wind-v1';
+      buildMaterials.grassBlade.needsUpdate = true;
 
       const geometryDetail = quality !== 'low';
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
@@ -1187,6 +1208,30 @@ export default function Planet({
         branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
         shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
+        grassBlade: (() => {
+          // Four curved segments create a tapered, two-sided blade with a fine tip.
+          const positions: number[] = [];
+          const uvs: number[] = [];
+          const indices: number[] = [];
+          const segments = lowPower ? 3 : 4;
+          for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const halfWidth = 0.00062 * Math.pow(1 - t, 0.82) + 0.000025;
+            const curve = 0.0009 * t * t;
+            positions.push(-halfWidth + curve, t, 0, halfWidth + curve, t, 0);
+            uvs.push(0, t, 1, t);
+            if (i < segments) {
+              const a = i * 2;
+              indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+            }
+          }
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geometry.setIndex(indices);
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         grassPatch: (() => {
           // One softly lobed, continuous carpet per tree; reused by every tree in the grove.
           const geometry = new THREE.CircleGeometry(1, lowPower ? 28 : 48);
@@ -1425,6 +1470,14 @@ export default function Planet({
             const n = Math.sin(value * 127.1 + seedValue * 0.013) * 43758.5453;
             return n - Math.floor(n);
           };
+          const maxBlades = count * (lowPower ? 22 : 64);
+          const grassBladeMesh = new THREE.InstancedMesh(
+            buildGeometries.grassBlade, buildMaterials.grassBlade, maxBlades
+          );
+          grassBladeMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          const bladeTransform = new THREE.Object3D();
+          const bladeTint = new THREE.Color();
+          let bladeIndex = 0;
           for (let i = 0; i < count; i++) {
             const angle = seedAngle + random01(i + 1) * Math.PI * 2;
             const spread = region.radius * (0.28 + random01(i + 19) * 1.18);
@@ -1441,6 +1494,26 @@ export default function Planet({
               patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
             patchMesh.rotateZ(random01(i + 293) * Math.PI * 2);
             patchMesh.renderOrder = 1;
+
+            // Curved, individually tinted blades are GPU-instanced into one draw call per grove.
+            const bladesPerTree = lowPower ? 22 : 64;
+            for (let blade = 0; blade < bladesPerTree && bladeIndex < maxBlades; blade++) {
+              const bladeAngle = random01(i * 101 + blade * 7 + 401) * Math.PI * 2;
+              const bladeRadius = Math.sqrt(random01(i * 131 + blade * 11 + 419)) * patchRadius * 0.96;
+              const bladeX = x + Math.cos(bladeAngle) * bladeRadius;
+              const bladeZ = z + Math.sin(bladeAngle) * bladeRadius;
+              const bladeHeight = 0.0055 + random01(i * 151 + blade * 13 + 431) * 0.0085;
+              const bladeWidth = 0.72 + random01(i * 173 + blade * 17 + 443) * 0.72;
+              bladeTransform.position.set(bladeX, 0.0030, bladeZ);
+              bladeTransform.rotation.set(0, random01(i * 191 + blade * 19 + 457) * Math.PI * 2, 0);
+              bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
+              bladeTransform.updateMatrix();
+              grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
+              const shade = random01(i * 211 + blade * 23 + 463);
+              bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
+              grassBladeMesh.setColorAt(bladeIndex, bladeTint);
+              bladeIndex++;
+            }
 
             // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
             const tufts = lowPower ? 2 : 4;
@@ -1480,6 +1553,12 @@ export default function Planet({
                 z + (random01(i + 197) - 0.5) * 0.035, 0.42, 0.36, 0.48);
             }
           }
+          grassBladeMesh.count = bladeIndex;
+          grassBladeMesh.instanceMatrix.needsUpdate = true;
+          if (grassBladeMesh.instanceColor) grassBladeMesh.instanceColor.needsUpdate = true;
+          grassBladeMesh.computeBoundingSphere();
+          grassBladeMesh.frustumCulled = true;
+          cluster.add(grassBladeMesh);
         } else if (region.itemId === 'orchard') {
           const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
           const rows = Math.ceil(count / columns);
@@ -1874,6 +1953,7 @@ export default function Planet({
       const target = clamp01(evoRef.current);
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
+      grassWindTime.value = elapsed;
       uProgress.value = evo;
       // Use richer micro-detail while idle, then lower shader sampling during rotation
       // so the higher-resolution terrain does not make touch interaction feel heavy.
