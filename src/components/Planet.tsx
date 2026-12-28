@@ -113,27 +113,6 @@ float ridgedFbm(vec3 p) {
   return sum;
 }
 
-float cellularDistance(vec3 p) {
-  vec3 cell = floor(p);
-  vec3 local = fract(p);
-  float nearest = 2.0;
-  for (int x = -1; x <= 1; x++) {
-    for (int y = -1; y <= 1; y++) {
-      for (int z = -1; z <= 1; z++) {
-        vec3 offset = vec3(float(x), float(y), float(z));
-        vec3 neighbor = cell + offset;
-        vec3 feature = vec3(
-          hash(neighbor + vec3(1.7, 3.1, 5.3)),
-          hash(neighbor + vec3(7.2, 2.4, 1.8)),
-          hash(neighbor + vec3(4.6, 8.1, 2.7))
-        );
-        vec3 delta = offset + feature * 0.82 + 0.09 - local;
-        nearest = min(nearest, length(delta));
-      }
-    }
-  }
-  return nearest;
-}
 `;
 
 const PLANET_VERTEX = /* glsl */ `
@@ -191,26 +170,35 @@ void main() {
     // Multi-scale strata, fine regolith, crystalline grains and high-frequency pores.
     fracture = fbm2(p * 58.0 + vec3(5.4, 3.2, 8.7) + seedOffset * 5.2);
     microFine = fbm3(p * 168.0 + vec3(8.3, 2.7, 5.1) + seedOffset * 9.3);
-    microUltra = fbm2(p * 420.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
-    microPores = noise(p * (uTextureResolution * 0.38) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
+    microUltra = fbm2(p * 220.0 + vec3(2.4, 7.1, 4.6) + seedOffset * 13.1);
+    microPores = noise(p * min(uTextureResolution * 0.12, 280.0) + vec3(6.2, 1.8, 9.4) + seedOffset * 17.7);
     ridges = ridgedFbm(p * 6.8 + vec3(3.8, 7.4, 1.6) + seedOffset * 2.8);
-    craterDistance = cellularDistance(p * 14.0 + seedOffset * 2.1);
+    // Smooth noise-shaped impact basins avoid the hard cellular blocks that can read as square tiles.
+    craterDistance = fbm2(p * 14.0 + vec3(2.6, 5.1, 8.4) + seedOffset * 2.1);
   }
 
+  // Fade detail below the current screen-space pixel footprint to prevent shader aliasing.
+  float pixelFootprint = max(length(dFdx(p)), length(dFdy(p)));
+  float fineFade = 1.0 - smoothstep(0.62, 1.25, pixelFootprint * 168.0);
+  float ultraFade = 1.0 - smoothstep(0.58, 1.18, pixelFootprint * 280.0);
+  microFine = mix(0.5, microFine, fineFade);
+  microUltra = mix(0.5, microUltra, ultraFade);
+  microPores = mix(0.5, microPores, ultraFade);
+
   // Eroded impact basins and raised rims give the terrain a planetary geology profile.
-  float craterBasin = 1.0 - smoothstep(0.13, 0.43, craterDistance);
-  float craterRim = exp(-pow((craterDistance - 0.43) * 18.0, 2.0));
+  float craterBasin = 1.0 - smoothstep(0.22, 0.39, craterDistance);
+  float craterRim = exp(-pow((craterDistance - 0.39) * 22.0, 2.0));
   float craterRelief = craterBasin * 0.72 - craterRim * 0.3;
 
   // Random planets are barren rocky worlds: no oceans, coastlines, ice or native vegetation.
-  float h = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
-    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
-    + ridges * 0.035 + craterRelief * 0.045;
+  // Smooth base relief: broad rolling forms and shallow geological grooves only.
+  float h = cont * 0.76 + detail * 0.14 + micro * 0.025
+    + ridges * 0.018 + craterRelief * 0.032;
   float land = 1.0;
   float elevation = smoothstep(0.58, 0.72, h + (detail - 0.5) * 0.1);
-  float strataWave = sin((cont * 31.0 + detail * 13.0 + fracture * 5.0) * 6.28318);
-  float strata = smoothstep(0.36, 0.72, cont + detail * 0.12 + strataWave * 0.035);
-  float mineral = smoothstep(0.34, 0.72, micro * 0.42 + detail * 0.22 + fracture * 0.2 + microFine * 0.16);
+  float strataWave = sin((cont * 18.0 + detail * 5.0) * 6.28318);
+  float strata = smoothstep(0.34, 0.74, cont + detail * 0.08 + strataWave * 0.018);
+  float mineral = smoothstep(0.32, 0.76, cont * 0.32 + detail * 0.28 + micro * 0.08);
   float style = floor(uPlanetStyle + 0.5);
 
   // Seed-selected geological palettes: Mars-like rust, Venus-like ochre,
@@ -230,25 +218,20 @@ void main() {
   else if (style > 2.5) landCol = mineralDesert;
 
   float ridgeContrast = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.61, 0.77, h + ridgeContrast * 0.045);
-  float fractureMask = smoothstep(0.58, 0.78, fracture + (grain - 0.5) * 0.22);
-  float sediment = smoothstep(0.42, 0.72, microFine * 0.62 + microUltra * 0.38);
+  float mountain = smoothstep(0.64, 0.79, h + ridgeContrast * 0.028);
+  float fractureMask = smoothstep(0.66, 0.84, detail);
+  float sediment = smoothstep(0.38, 0.72, cont * 0.55 + detail * 0.45);
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
-  landCol = mix(landCol, landCol * vec3(0.62, 0.58, 0.52), fractureMask * 0.22);
-  landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
+  landCol = mix(landCol, landCol * vec3(0.78, 0.74, 0.68), fractureMask * 0.09);
+  landCol = mix(landCol, landCol * 1.06 + vec3(0.012, 0.009, 0.005), sediment * 0.12);
   landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
   landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
   landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridgeContrast * 0.16);
-  landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
+  // Continuous, screen-filtered regolith and mineral-grain variation (kept deliberately subtle).
+  landCol *= 0.97 + micro * 0.03 + (microFine - 0.5) * 0.11
+    + (microUltra - 0.5) * 0.045 + (microPores - 0.5) * 0.018;
 
   vec3 col = landCol;
-  float surfaceGrain = (grain - 0.5) * 0.028
-    + (fracture - 0.5) * 0.022
-    + (micro - 0.5) * 0.026
-    + (microFine - 0.5) * 0.02
-    + (microUltra - 0.5) * 0.014
-    + (microPores - 0.5) * 0.009;
-  col += vec3(surfaceGrain * 1.05, surfaceGrain, surfaceGrain * 0.84);
   float ice = 0.0;
 
   // نور خورشید و مرز روشن/تاریک نرم
@@ -262,16 +245,15 @@ void main() {
   // برجستگی سطح از روی ارتفاع نرم (bump) با مشتق‌های صفحه
   vec3 dpdx = dFdx(vWorldPos);
   vec3 dpdy = dFdy(vWorldPos);
-  float hBump = cont * 0.61 + detail * 0.12 + micro * 0.075 + fracture * 0.055
-    + microFine * 0.045 + microUltra * 0.025 + microPores * 0.005
-    + ridges * 0.035 + craterRelief * 0.045;
+  float hBump = cont * 0.76 + detail * 0.14 + micro * 0.025
+    + ridges * 0.018 + craterRelief * 0.032;
   float dhdx = dFdx(hBump);
   float dhdy = dFdy(hBump);
   vec3 R1 = cross(dpdy, N0);
   vec3 R2 = cross(N0, dpdx);
   float det = dot(dpdx, R1);
   vec3 grad = sign(det) * (dhdx * R1 + dhdy * R2);
-  float bumpAmt = mix(0.018, 0.22, land) * (1.0 - ice * 0.72);
+  float bumpAmt = mix(0.008, 0.036, land) * (1.0 - ice * 0.72);
   vec3 N = normalize(abs(det) * N0 - bumpAmt * grad);
   if (dot(N, V) < 0.05) N = normalize(N + V * 0.4);
 
@@ -606,7 +588,7 @@ export default function Planet({
       Object.assign(rotateHitArea.style, {
         position: 'absolute', left: '50%', top: '50%', width: '58%', aspectRatio: '1',
         transform: 'translate(-50%, -50%)', borderRadius: '50%', zIndex: '2',
-        touchAction: 'pan-y', background: 'transparent', cursor: 'grab',
+        touchAction: 'none', background: 'transparent', cursor: 'grab',
       });
       host.appendChild(rotateHitArea);
     }
@@ -622,6 +604,7 @@ export default function Planet({
 
     const sun = new THREE.Vector3(-0.62, 0.42, 0.85).normalize();
     const uTime = { value: 0 };
+    const grassWindTime = { value: 0 };
     const uProgress = { value: clamp01(evoRef.current) };
     const uSun = { value: sun };
     const uSeed = { value: new THREE.Vector3(...seedRef.current) };
@@ -1015,6 +998,27 @@ export default function Planet({
               ctx.strokeStyle = 'rgba(220,245,170,0.35)'; ctx.lineWidth = 0.7;
               ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
             }
+          } else if (kind === 'grass') {
+            const ground = ctx.createLinearGradient(0, 0, 128, 128);
+            ground.addColorStop(0, '#9acb59'); ground.addColorStop(0.48, base); ground.addColorStop(1, '#285b2b');
+            ctx.fillStyle = ground; ctx.fillRect(0, 0, 128, 128);
+            // Fine crossed blades and tiny soil shadows form a static high-detail grass albedo.
+            for (let i = 0; i < 520; i++) {
+              const x = (i * 47 + (i % 7) * 13) % 128;
+              const y = (i * 83 + (i % 11) * 5) % 128;
+              const length = 2.5 + (i % 6) * 1.35;
+              const lean = ((i * 17) % 13) - 6;
+              ctx.strokeStyle = i % 5 === 0 ? 'rgba(190,224,112,0.78)'
+                : i % 3 === 0 ? 'rgba(27,83,34,0.68)' : 'rgba(72,137,53,0.72)';
+              ctx.lineWidth = i % 4 === 0 ? 1.15 : 0.72;
+              ctx.beginPath(); ctx.moveTo(x, y + length * 0.45);
+              ctx.quadraticCurveTo(x + lean * 0.35, y, x + lean, y - length * 0.55); ctx.stroke();
+            }
+            for (let i = 0; i < 180; i++) {
+              const x = (i * 61 + 9) % 128, y = (i * 37 + 21) % 128;
+              ctx.fillStyle = i % 2 ? 'rgba(27,54,24,0.22)' : 'rgba(205,190,115,0.14)';
+              ctx.beginPath(); ctx.arc(x, y, 0.45 + (i % 3) * 0.35, 0, Math.PI * 2); ctx.fill();
+            }
           } else if (kind === 'glass') {
             const gradient = ctx.createLinearGradient(0, 0, 128, 128);
             gradient.addColorStop(0, accent); gradient.addColorStop(0.45, base); gradient.addColorStop(1, 'rgba(210,240,255,0.35)');
@@ -1071,6 +1075,7 @@ export default function Planet({
         roof: makeBuildTexture('roof', '#354b68', '#66809a'),
         warmRoof: makeBuildTexture('roof', '#965c42', '#c18a65'),
         leaf: makeBuildTexture('leaf', '#28683d', '#8bcf78'),
+        grass: makeBuildTexture('grass', '#4f913d', '#a8cf62'),
         glass: makeBuildTexture('glass', '#397eaa', '#b9e7f5'),
         panel: makeBuildTexture('panel', '#17436f', '#397cb0'),
         metal: makeBuildTexture('metal', '#65798a', '#aab9c2'),
@@ -1082,10 +1087,15 @@ export default function Planet({
         groundPlants: new THREE.MeshBasicMaterial({ color: 0x78b95d, map: buildTextures.leaf }),
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
         bark: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00034, roughness: 0.96 }),
-        grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
+        grass: new THREE.MeshBasicMaterial({ color: 0xa2d86c, map: buildTextures.grass }),
         grassPatch: new THREE.MeshStandardMaterial({
-          color: 0x76ad4d, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
-          bumpScale: 0.00042, roughness: 0.98, metalness: 0,
+          color: 0xb0dc79, map: buildTextures.grass, bumpMap: buildTextures.grass,
+          bumpScale: 0.00072, roughness: 1, metalness: 0,
+          emissive: 0x173b0b, emissiveIntensity: 0.18,
+        }),
+        grassBlade: new THREE.MeshStandardMaterial({
+          color: 0xffffff, vertexColors: true, side: THREE.DoubleSide,
+          roughness: 0.94, metalness: 0, emissive: 0x071708, emissiveIntensity: 0.08,
         }),
         flowerPetal: new THREE.MeshStandardMaterial({ color: 0xf0d8ef, roughness: 0.78 }),
         flowerGold: new THREE.MeshStandardMaterial({ color: 0xf3c64e, roughness: 0.72 }),
@@ -1142,20 +1152,78 @@ export default function Planet({
         material.needsUpdate = true;
       };
       Object.values(buildMaterials).forEach(addStructureShader);
+      buildMaterials.grassBlade.onBeforeCompile = (shader) => {
+        shader.uniforms.orythGrassTime = grassWindTime;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float orythGrassTime;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+            float grassPhase = instanceMatrix[3].x * 37.0 + instanceMatrix[3].z * 29.0;
+            float grassWind = sin(orythGrassTime * 1.35 + grassPhase)
+              + 0.32 * sin(orythGrassTime * 2.1 + grassPhase * 1.7);
+            transformed.x += grassWind * position.y * 0.12;`
+        );
+      };
+      buildMaterials.grassBlade.customProgramCacheKey = () => 'oryth-instanced-grass-wind-v1';
+      buildMaterials.grassBlade.needsUpdate = true;
 
       const geometryDetail = quality !== 'low';
       const buildGeometries: Record<string, THREE.BufferGeometry> = {
         sphere: new THREE.SphereGeometry(0.5, geometryDetail ? 40 : 24, geometryDetail ? 28 : 16),
+        canopy: (() => {
+          const geometry = new THREE.SphereGeometry(0.5, lowPower ? 16 : 24, lowPower ? 12 : 18);
+          const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+            const wobble = 1
+              + Math.sin(x * 13.0 + z * 8.0) * 0.035
+              + Math.sin(y * 17.0 - x * 6.0) * 0.022
+              + Math.cos(z * 19.0 + y * 5.0) * 0.018;
+            positions.setXYZ(i, x * wobble, y * wobble, z * wobble);
+          }
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         trunk: new THREE.CylinderGeometry(0.0025, 0.0038, 0.025, geometryDetail ? 16 : 10),
         branch: new THREE.CylinderGeometry(0.0008, 0.0013, 0.014, geometryDetail ? 12 : 8),
         tree: new THREE.IcosahedronGeometry(0.012, geometryDetail ? 3 : 2),
         shrub: new THREE.IcosahedronGeometry(0.007, geometryDetail ? 2 : 1),
+        grassBlade: (() => {
+          // Four curved segments create a tapered, two-sided blade with a fine tip.
+          const positions: number[] = [];
+          const uvs: number[] = [];
+          const indices: number[] = [];
+          const segments = lowPower ? 3 : 4;
+          for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const halfWidth = 0.00062 * Math.pow(1 - t, 0.82) + 0.000025;
+            const curve = 0.0009 * t * t;
+            positions.push(-halfWidth + curve, t, 0, halfWidth + curve, t, 0);
+            uvs.push(0, t, 1, t);
+            if (i < segments) {
+              const a = i * 2;
+              indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+            }
+          }
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geometry.setIndex(indices);
+          geometry.computeVertexNormals();
+          return geometry;
+        })(),
         grassPatch: (() => {
-          const geometry = new THREE.CircleGeometry(1, lowPower ? 18 : 32);
+          // One softly lobed, continuous carpet per tree; reused by every tree in the grove.
+          const geometry = new THREE.CircleGeometry(1, lowPower ? 28 : 48);
           const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
           for (let i = 1; i < positions.count; i++) {
             const angle = Math.atan2(positions.getY(i), positions.getX(i));
-            const wobble = 0.78 + 0.13 * Math.sin(angle * 3 + 0.8) + 0.08 * Math.cos(angle * 5 + 1.7);
+            const wobble = 0.91
+              + 0.055 * Math.sin(angle * 3 + 0.8)
+              + 0.035 * Math.cos(angle * 5 + 1.7)
+              + 0.018 * Math.sin(angle * 9 + 0.4);
             positions.setXY(i, positions.getX(i) * wobble, positions.getY(i) * wobble);
           }
           geometry.computeVertexNormals();
@@ -1194,7 +1262,7 @@ export default function Planet({
             x + Math.cos(a) * 0.0038 * size, 0.0045 * size, z + Math.sin(a) * 0.0038 * size,
             1.05 * size, 0.42 * size, 0.8 * size, Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18);
         }
-        for (let limb = 0; limb < (lowPower ? 1 : 3); limb++) {
+        for (let limb = 0; limb < (lowPower ? 2 : 4); limb++) {
           const a = limb * Math.PI / 2 + variant * 0.7;
           const branch = addMesh(parent, buildGeometries.branch, buildMaterials.wood,
             x + Math.cos(a) * 0.004 * size, 0.025 * size, z + Math.sin(a) * 0.004 * size,
@@ -1214,7 +1282,7 @@ export default function Planet({
         ];
         canopy.forEach(([ox, oy, oz, sx, sy, sz], leafIndex) => {
           if (lowPower && leafIndex > 2) return;
-          const crown = addMesh(parent, buildGeometries.sphere,
+          const crown = addMesh(parent, buildGeometries.canopy,
             (leafIndex + variant) % 3 === 0 ? buildMaterials.leafLight : buildMaterials.leaf,
             x + ox * size, crownY + oy * size, z + oz * size,
             sx * size, sy * size * 1.28, sz * size);
@@ -1222,14 +1290,14 @@ export default function Planet({
         });
         // A raised central crown and two offset upper lobes give the canopy a rounded,
         // layered silhouette that remains visibly volumetric from a top-down camera.
-        addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+        addMesh(parent, buildGeometries.canopy, buildMaterials.leafLight,
           x - 0.0025 * size, crownY + 0.0085 * size, z + 0.0015 * size,
           0.0068 * size, 0.0085 * size, 0.0068 * size);
         if (!lowPower) {
-          addMesh(parent, buildGeometries.sphere, buildMaterials.leaf,
+          addMesh(parent, buildGeometries.canopy, buildMaterials.leaf,
             x + 0.006 * size, crownY + 0.0035 * size, z - 0.004 * size,
             0.0065 * size, 0.0075 * size, 0.0065 * size);
-          addMesh(parent, buildGeometries.sphere, buildMaterials.leafLight,
+          addMesh(parent, buildGeometries.canopy, buildMaterials.leafLight,
             x - 0.006 * size, crownY + 0.0025 * size, z - 0.003 * size,
             0.006 * size, 0.007 * size, 0.006 * size);
         }
@@ -1384,6 +1452,14 @@ export default function Planet({
             const n = Math.sin(value * 127.1 + seedValue * 0.013) * 43758.5453;
             return n - Math.floor(n);
           };
+          const maxBlades = count * (lowPower ? 22 : 64);
+          const grassBladeMesh = new THREE.InstancedMesh(
+            buildGeometries.grassBlade, buildMaterials.grassBlade, maxBlades
+          );
+          grassBladeMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          const bladeTransform = new THREE.Object3D();
+          const bladeTint = new THREE.Color();
+          let bladeIndex = 0;
           for (let i = 0; i < count; i++) {
             const angle = seedAngle + random01(i + 1) * Math.PI * 2;
             const spread = region.radius * (0.28 + random01(i + 19) * 1.18);
@@ -1391,30 +1467,43 @@ export default function Planet({
             const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
             addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
 
-            // Each tree gets its own irregular, seeded carpet of grass. Patch count,
-            // spread and outer edge vary independently, so the grove has no shared circle.
-            const patchCount = lowPower ? 3 : 7;
-            for (let patch = 0; patch < patchCount; patch++) {
-              const patchAngle = random01(i * 23 + patch + 211) * Math.PI * 2;
-              const patchDistance = patch === 0 ? 0.006 : 0.012 + random01(i * 29 + patch + 229) * 0.052;
-              const patchRadius = 0.016 + random01(i * 31 + patch + 251) * (lowPower ? 0.018 : 0.039);
-              const patchX = x + Math.cos(patchAngle) * patchDistance;
-              const patchZ = z + Math.sin(patchAngle) * patchDistance;
-              const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-                patchX, 0.0027 + random01(i + patch + 269) * 0.0005, patchZ,
-                patchRadius * (0.82 + random01(i + patch + 277) * 0.55),
-                patchRadius * (0.78 + random01(i + patch + 283) * 0.52), 1, -Math.PI / 2);
-              patchMesh.rotation.y = random01(i + patch + 293) * Math.PI * 2;
-              patchMesh.renderOrder = 1;
+            // A single irregular green carpet is centered exactly under each tree.
+            // Random radius per tree makes neighboring carpets overlap into a connected grove.
+            const patchRadius = 0.052 + random01(i * 31 + 251) * (lowPower ? 0.018 : 0.036);
+            const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+              x, 0.0019, z,
+              patchRadius * (0.88 + random01(i + 277) * 0.24),
+              patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
+            patchMesh.rotateZ(random01(i + 293) * Math.PI * 2);
+            patchMesh.renderOrder = 1;
+
+            // Curved, individually tinted blades are GPU-instanced into one draw call per grove.
+            const bladesPerTree = lowPower ? 22 : 64;
+            for (let blade = 0; blade < bladesPerTree && bladeIndex < maxBlades; blade++) {
+              const bladeAngle = random01(i * 101 + blade * 7 + 401) * Math.PI * 2;
+              const bladeRadius = Math.sqrt(random01(i * 131 + blade * 11 + 419)) * patchRadius * 0.96;
+              const bladeX = x + Math.cos(bladeAngle) * bladeRadius;
+              const bladeZ = z + Math.sin(bladeAngle) * bladeRadius;
+              const bladeHeight = 0.0055 + random01(i * 151 + blade * 13 + 431) * 0.0085;
+              const bladeWidth = 0.72 + random01(i * 173 + blade * 17 + 443) * 0.72;
+              bladeTransform.position.set(bladeX, 0.0030, bladeZ);
+              bladeTransform.rotation.set(0, random01(i * 191 + blade * 19 + 457) * Math.PI * 2, 0);
+              bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
+              bladeTransform.updateMatrix();
+              grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
+              const shade = random01(i * 211 + blade * 23 + 463);
+              bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
+              grassBladeMesh.setColorAt(bladeIndex, bladeTint);
+              bladeIndex++;
             }
 
-            // Small grass tufts fill gaps between patches without making a solid disk.
-            const tufts = lowPower ? 2 : 5;
+            // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
+            const tufts = lowPower ? 2 : 4;
             for (let tuft = 0; tuft < tufts; tuft++) {
               const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * 0.052;
+              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * patchRadius * 0.62;
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
-                x + Math.cos(tuftAngle) * tuftRadius, 0.0035, z + Math.sin(tuftAngle) * tuftRadius,
+                x + Math.cos(tuftAngle) * tuftRadius, 0.0031, z + Math.sin(tuftAngle) * tuftRadius,
                 0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
             }
 
@@ -1422,7 +1511,7 @@ export default function Planet({
             const flowerGroups = lowPower ? 1 : 2;
             for (let group = 0; group < flowerGroups; group++) {
               const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
-              const flowerDistance = 0.018 + random01(i + group + 313) * 0.055;
+              const flowerDistance = 0.012 + random01(i + group + 313) * patchRadius * 0.78;
               const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
               const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
               const petalMaterial = random01(i + group + 331) > 0.66
@@ -1446,6 +1535,12 @@ export default function Planet({
                 z + (random01(i + 197) - 0.5) * 0.035, 0.42, 0.36, 0.48);
             }
           }
+          grassBladeMesh.count = bladeIndex;
+          grassBladeMesh.instanceMatrix.needsUpdate = true;
+          if (grassBladeMesh.instanceColor) grassBladeMesh.instanceColor.needsUpdate = true;
+          grassBladeMesh.computeBoundingSphere();
+          grassBladeMesh.frustumCulled = true;
+          cluster.add(grassBladeMesh);
         } else if (region.itemId === 'orchard') {
           const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
           const rows = Math.ceil(count / columns);
@@ -1698,25 +1793,25 @@ export default function Planet({
         if (Math.hypot(dx, dy) < 6) return;
         if (Math.abs(dy) > Math.abs(dx) * 1.12) {
           gestureAxis = 'vertical';
-          pointers.delete(ev.pointerId);
-          dragging = false;
-          return;
+        } else {
+          gestureAxis = 'horizontal';
         }
-        gestureAxis = 'horizontal';
         try { rotateHitArea?.setPointerCapture(ev.pointerId); } catch { /* optional */ }
       }
-      if (gestureAxis === 'vertical') return;
-      if (gestureAxis === 'horizontal' && pointers.size === 1 && dragging) {
+      if ((gestureAxis === 'horizontal' || gestureAxis === 'vertical') && pointers.size === 1 && dragging) {
         ev.preventDefault();
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         lastX = ev.clientX;
         lastY = ev.clientY;
-        yaw += dx * 0.006;
-        // Invert vertical drag so the globe follows the finger naturally.
-        pitch = clamp(pitch - dy * 0.007, -1.32, 1.32);
-        velYaw = dx * 0.006;
-        velPitch = -dy * 0.006;
+        if (gestureAxis === 'horizontal') {
+          yaw += dx * 0.006;
+          velYaw = dx * 0.006;
+        } else {
+          // The globe follows the finger: swipe up moves the surface upward, and vice versa.
+          pitch = clamp(pitch + dy * 0.007, -1.32, 1.32);
+          velPitch = dy * 0.006;
+        }
       } else if (pointers.size === 2) {
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
@@ -1840,6 +1935,7 @@ export default function Planet({
       const target = clamp01(evoRef.current);
       evo += (target - evo) * Math.min(1, dt * 1.4);
       uTime.value = elapsed;
+      grassWindTime.value = elapsed;
       uProgress.value = evo;
       // Use richer micro-detail while idle, then lower shader sampling during rotation
       // so the higher-resolution terrain does not make touch interaction feel heavy.
