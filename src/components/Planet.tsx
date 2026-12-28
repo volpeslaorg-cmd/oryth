@@ -1186,6 +1186,7 @@ export default function Planet({
       for (const region of builds) {
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
+        cluster.visible = false;
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
         world.add(cluster);
@@ -1407,6 +1408,7 @@ export default function Planet({
             model.position.set(-center.x * modelScale, -bounds.min.y * modelScale + 0.0015, -center.z * modelScale);
             cluster.clear();
             cluster.add(model);
+            cluster.visible = true;
           }).catch((error: unknown) => {
             console.warn(`ORYTH 3D asset unavailable: ${modelSlug}`, error);
           });
