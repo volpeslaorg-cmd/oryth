@@ -3,7 +3,7 @@ import type { Activity, Importance, TimeMode } from '../types';
 import { useApp } from '../state';
 import { catName, categoryOf, importanceLabel } from '../lib/game';
 import { effectiveMinutes, scoreActivity } from '../lib/scoring';
-import { clockText, minutesBetween, num, todayKey } from '../lib/date';
+import { clockText, isValidDateKey, minutesBetween, num, todayKey } from '../lib/date';
 import { parseActivityText } from '../lib/ai';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
@@ -178,6 +178,10 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     const cleanTitle = title.trim();
     if (!cleanTitle) {
       app.notify(t('af.needTitle'));
+      return;
+    }
+    if (!isValidDateKey(date) || date > todayKey()) {
+      app.notify(t('af.futureDate'));
       return;
     }
     if (timeMode === 'manual' && (!startTime || !endTime)) {
@@ -422,7 +426,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
           <label className="field-label" htmlFor="act-date">
             {t('af.fieldDate')}
           </label>
-          <input id="act-date" type="date" className="input ltr" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} />
+          <input id="act-date" type="date" className="input ltr" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="field">
           <span className="field-label">{t('af.fieldImportance')}</span>
