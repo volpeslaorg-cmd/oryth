@@ -152,8 +152,9 @@ const PATHS: Record<string, ReactNode> = {
   ),
   planet: (
     <>
+      {/* Only the foreground section of Saturn's ring is visible; the rear arc stays hidden behind the planet. */}
       <circle cx="12" cy="12" r="6.5" />
-      <ellipse cx="12" cy="12" rx="10.5" ry="3.8" transform="rotate(-24 12 12)" />
+      <path d="M2.8 14.7C6.7 18.1 15.8 17.7 21.1 9.4" />
     </>
   ),
   leaf: (

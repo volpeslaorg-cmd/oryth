@@ -229,8 +229,8 @@ void main() {
   else if (style > 1.5 && style < 2.5) landCol = basalt;
   else if (style > 2.5) landCol = mineralDesert;
 
-  float ridges = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
-  float mountain = smoothstep(0.61, 0.77, h + ridges * 0.045);
+  float ridgeContrast = pow(1.0 - abs(detail - 0.5) * 2.0, 3.0);
+  float mountain = smoothstep(0.61, 0.77, h + ridgeContrast * 0.045);
   float fractureMask = smoothstep(0.58, 0.78, fracture + (grain - 0.5) * 0.22);
   float sediment = smoothstep(0.42, 0.72, microFine * 0.62 + microUltra * 0.38);
   landCol = mix(landCol, landCol * 1.32 + vec3(0.045, 0.026, 0.012), mountain * 0.62);
@@ -238,7 +238,7 @@ void main() {
   landCol = mix(landCol, landCol * 1.13 + vec3(0.018, 0.012, 0.006), sediment * 0.2);
   landCol = mix(landCol, landCol * vec3(0.48, 0.43, 0.38), craterBasin * 0.32);
   landCol = mix(landCol, landCol * 1.38 + vec3(0.055, 0.034, 0.018), craterRim * 0.3);
-  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridges * 0.16);
+  landCol = mix(landCol, landCol * 1.12 + vec3(0.025, 0.018, 0.012), ridgeContrast * 0.16);
   landCol *= 0.88 + micro * 0.12 + microFine * 0.045 + microUltra * 0.025;
 
   vec3 col = landCol;
@@ -963,7 +963,7 @@ export default function Planet({
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
         // Adaptive procedural texture resolution: preserve detail without exhausting mobile GPU memory.
-        const textureSize = quality === 'high' ? (mobileDevice ? 1024 : (kind === 'leaf' || kind === 'bark' ? 4096 : 2048)) : lowPower ? 512 : mobileDevice ? 1024 : 1536;
+        const textureSize = quality === 'high' ? (mobileDevice ? ((kind === 'leaf' || kind === 'bark' || kind === 'wood') ? 1536 : 1024) : (kind === 'leaf' || kind === 'bark' ? 4096 : 2048)) : lowPower ? 512 : mobileDevice ? 1024 : 1536;
         canvas.width = textureSize;
         canvas.height = textureSize;
         const ctx = canvas.getContext('2d');
@@ -1021,6 +1021,23 @@ export default function Planet({
             ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
             ctx.strokeStyle = 'rgba(230,250,255,0.45)'; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(75, 128); ctx.stroke();
+          } else if (kind === 'water') {
+            const depth = ctx.createLinearGradient(0, 0, 128, 128);
+            depth.addColorStop(0, '#62b9c5'); depth.addColorStop(0.42, base); depth.addColorStop(1, '#062d49');
+            ctx.fillStyle = depth; ctx.fillRect(0, 0, 128, 128);
+            // Fine, static caustic ribbons: no per-frame water simulation or extra draw loop.
+            for (let i = 0; i < 34; i++) {
+              const y = (i * 37) % 128, x = (i * 53) % 128;
+              ctx.beginPath(); ctx.moveTo(x - 18, y);
+              ctx.bezierCurveTo(x - 7, y - 5, x + 9, y + 5, x + 22, y - 1);
+              ctx.strokeStyle = i % 3 === 0 ? 'rgba(185,245,238,0.34)' : 'rgba(65,170,190,0.24)';
+              ctx.lineWidth = i % 4 === 0 ? 2.2 : 1.1; ctx.stroke();
+            }
+            for (let i = 0; i < 11; i++) {
+              const x = (i * 41 + 13) % 128, y = (i * 67 + 19) % 128;
+              ctx.beginPath(); ctx.ellipse(x, y, 4 + (i % 4) * 2, 1.2 + (i % 3) * 0.6, i * 0.43, 0, Math.PI * 2);
+              ctx.strokeStyle = 'rgba(210,250,245,0.28)'; ctx.lineWidth = 0.8; ctx.stroke();
+            }
           } else {
             for (let i = 0; i < 260; i++) {
               const x = (i * 73) % 128, y = (i * 41) % 128;
@@ -1057,13 +1074,14 @@ export default function Planet({
         glass: makeBuildTexture('glass', '#397eaa', '#b9e7f5'),
         panel: makeBuildTexture('panel', '#17436f', '#397cb0'),
         metal: makeBuildTexture('metal', '#65798a', '#aab9c2'),
+        water: makeBuildTexture('water', '#176b88', '#65c5c4'),
       };
       buildDisposables.push(...Object.values(buildTextures));
       const buildMaterials: Record<string, THREE.Material> = {
         // Player-built greenery must stay visibly green even when the planet has no natural life.
         groundPlants: new THREE.MeshBasicMaterial({ color: 0x78b95d, map: buildTextures.leaf }),
         concrete: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.00022 }),
-        bark: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.bark }),
+        bark: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.bark, bumpMap: buildTextures.bark, bumpScale: 0.00034, roughness: 0.96 }),
         grass: new THREE.MeshBasicMaterial({ color: 0x8bcf78, map: buildTextures.leaf }),
         grassPatch: new THREE.MeshStandardMaterial({
           color: 0x76ad4d, map: buildTextures.leaf, bumpMap: buildTextures.leaf,
@@ -1080,10 +1098,12 @@ export default function Planet({
         fruit: new THREE.MeshStandardMaterial({ color: 0xc94e35, roughness: 0.42 }),
         fruitGold: new THREE.MeshStandardMaterial({ color: 0xe7a83d, roughness: 0.42 }),
         lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
-        leaf: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.leaf }),
-        leafLight: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.leaf }),
-        water: new THREE.MeshStandardMaterial({ color: 0x267fa0, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.86 }),
-        wood: new THREE.MeshBasicMaterial({ color: 0xffffff, map: buildTextures.wood }),
+        leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00024, roughness: 0.88, emissive: 0x102b12, emissiveIntensity: 0.16 }),
+        leafLight: new THREE.MeshStandardMaterial({ color: 0xbce9a0, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.0002, roughness: 0.84, emissive: 0x142f13, emissiveIntensity: 0.2 }),
+        water: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: buildTextures.water, bumpMap: buildTextures.water, bumpScale: 0.00018, roughness: 0.16, metalness: 0.08, clearcoat: 0.92, clearcoatRoughness: 0.12 }),
+        waterBed: new THREE.MeshStandardMaterial({ color: 0x102c32, roughness: 0.96, metalness: 0.02, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0005 }),
+        waterRipple: new THREE.MeshBasicMaterial({ color: 0xb9f4eb, transparent: true, opacity: 0.28, depthWrite: false }),
+        wood: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.00022, roughness: 0.9 }),
         stone: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.00025 }),
         building: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12, map: buildTextures.concrete, bumpMap: buildTextures.concrete, bumpScale: 0.0001 }),
         roof: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.08, map: buildTextures.roof, bumpMap: buildTextures.roof, bumpScale: 0.0001 }),
@@ -1148,6 +1168,7 @@ export default function Planet({
         wheel: new THREE.TorusGeometry(0.0045, 0.0014, geometryDetail ? 12 : 8, geometryDetail ? 32 : 20),
         cone: new THREE.ConeGeometry(0.009, 0.012, geometryDetail ? 20 : 12),
         cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, geometryDetail ? 18 : 12),
+        waterRipple: new THREE.TorusGeometry(1, 0.035, lowPower ? 5 : 7, lowPower ? 28 : 44),
       };
       buildDisposables.push(...Object.values(buildGeometries));
       const up = new THREE.Vector3(0, 1, 0);
@@ -1275,8 +1296,28 @@ export default function Planet({
           return { x: Math.cos(a) * r, z: Math.sin(a) * r };
         };
 
+        // Small planted pockets and natural stones soften the footprint of every
+        // built structure; individual patches avoid a single artificial green disk.
+        if (region.itemId !== 'wetland' && region.itemId !== 'grove' && region.itemId !== 'orchard') {
+          const gardenCount = lowPower ? 4 : 8;
+          for (let garden = 0; garden < gardenCount; garden++) {
+            const angle = seedAngle + garden * 2.399963229728653;
+            const distance = region.radius * (0.48 + ((garden * 17 + seedValue) % 9) / 18);
+            const gx = Math.cos(angle) * distance, gz = Math.sin(angle) * distance * 0.78;
+            const size = region.radius * (0.07 + (garden % 3) * 0.012);
+            const patch = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+              gx, 0.0027, gz, size, size * (0.72 + (garden % 2) * 0.18), 1, -Math.PI / 2);
+            patch.rotation.y = angle * 0.7;
+            patch.renderOrder = 1;
+            if (garden % 2 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+                gx * 1.04, 0.0035, gz * 1.04, 0.65, 0.4, 0.72);
+            }
+          }
+        }
+
         if (region.itemId === 'wetland') {
-          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 24 : 48);
+          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
           const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
           for (let v = 1; v < waterPositions.count; v++) {
             const px = waterPositions.getX(v), py = waterPositions.getY(v);
@@ -1286,9 +1327,29 @@ export default function Planet({
           }
           waterGeo.computeVertexNormals();
           buildDisposables.push(waterGeo);
-          const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0035, 0,
+          // A recessed, irregular dark basin under the water gives the pond visible depth.
+          const basinGeo = waterGeo.clone();
+          const basinPositions = basinGeo.getAttribute('position') as THREE.BufferAttribute;
+          for (let v = 0; v < basinPositions.count; v++) {
+            const radius = Math.min(1, Math.hypot(basinPositions.getX(v), basinPositions.getY(v)));
+            basinPositions.setZ(v, -0.0015 - (1 - radius) * 0.009);
+          }
+          basinGeo.computeVertexNormals();
+          buildDisposables.push(basinGeo);
+          addMesh(cluster, basinGeo, buildMaterials.waterBed, 0, 0.005, 0,
+            region.radius * 0.65, region.radius * 0.46, 1, -Math.PI / 2);
+          const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0055, 0,
             region.radius * 0.62, region.radius * 0.43, 1, -Math.PI / 2);
           pond.renderOrder = 1;
+          // A few static surface rings suggest gentle ripples without continuous animation cost.
+          for (let ripple = 0; ripple < (lowPower ? 1 : 3); ripple++) {
+            const angle = seedAngle + ripple * 2.1;
+            const rippleMesh = addMesh(cluster, buildGeometries.waterRipple, buildMaterials.waterRipple,
+              Math.cos(angle) * region.radius * 0.13, 0.0062 + ripple * 0.00003,
+              Math.sin(angle) * region.radius * 0.09,
+              region.radius * (0.055 + ripple * 0.018), region.radius * (0.038 + ripple * 0.014), 1, -Math.PI / 2);
+            rippleMesh.renderOrder = 2;
+          }
           for (let bank = 0; bank < (lowPower ? 8 : 15); bank++) {
             const a = bank * 2.399963229728653 + seedAngle;
             const r = region.radius * (0.56 + 0.05 * Math.sin(bank * 1.7));
@@ -1394,6 +1455,16 @@ export default function Planet({
             const x = (column - (columns - 1) / 2) * spacing;
             const z = (row - (rows - 1) / 2) * spacing;
             addTree(cluster, x, z, 0.9 + (i % 3) * 0.08, true, i);
+            // Each orchard tree gets a small irregular grass bed, not one continuous lawn.
+            const orchardPatch = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+              x + (i % 2 ? 0.004 : -0.003), 0.0028, z + (i % 3 - 1) * 0.003,
+              0.024 + (i % 3) * 0.004, 0.019 + (i % 2) * 0.004, 1, -Math.PI / 2);
+            orchardPatch.rotation.y = i * 0.83;
+            orchardPatch.renderOrder = 1;
+            if (i % 3 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+                x + 0.026, 0.0034, z - 0.018, 0.48, 0.32, 0.55);
+            }
           }
           // Low orchard boundary posts make the cultivated rows legible without a platform.
           for (let side = -1; side <= 1; side += 2) {

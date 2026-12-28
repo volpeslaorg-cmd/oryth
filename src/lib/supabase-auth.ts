@@ -62,7 +62,9 @@ async function request(path: string, body: Record<string, unknown>) {
   const result = await response.json().catch(() => ({})) as Record<string, any>;
   if (!response.ok) {
     const message = result.msg || result.message || result.error_description || result.error || 'Authentication request failed.';
-    throw new Error(String(message));
+    const error = new Error(String(message)) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
   return result;
 }
@@ -235,7 +237,11 @@ export async function getFreshSession(): Promise<OrythSession | null> {
   try {
     return await refreshSession(current);
   } catch (error) {
-    signOutLocal();
+    const status = error && typeof error === 'object' && 'status' in error ? Number((error as { status?: unknown }).status) : 0;
+    // A temporary network/server failure must never erase a valid locally stored account.
+    // Only definitive authentication rejection means the refresh token is no longer usable.
+    if (status === 400 || status === 401 || status === 403) signOutLocal();
+    if (status === 0 || status >= 500) return current;
     throw error;
   }
 }
