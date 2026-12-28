@@ -67,6 +67,7 @@ export function emptyPlanet(): PlanetState {
     totalXp: 0,
     seed: makePlanetSeed(),
     builds: [],
+    purchasedBuilds: {},
     resources: { ...ZERO_RESOURCES },
     earned: { ...ZERO_RESOURCES },
     dev: { nature: 0, science: 0, infrastructure: 0, exploration: 0 },
@@ -264,6 +265,18 @@ function sanitizeBuildRegions(raw: unknown): BuildRegion[] {
     .slice(0, 300);
 }
 
+function sanitizePurchasedBuilds(raw: unknown): Partial<Record<BuildItemId, number>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const allowed: BuildItemId[] = ['grove','orchard','wetland','settlement','solar-grid','city-district','laboratory','observatory','research-campus','outpost','rover-base','orbital-relay'];
+  const source = raw as Record<string, unknown>;
+  const result: Partial<Record<BuildItemId, number>> = {};
+  for (const id of allowed) {
+    const count = Math.max(0, Math.min(999, toInt(source[id])));
+    if (count > 0) result[id] = count;
+  }
+  return result;
+}
+
 function sanitizePlanet(raw: unknown): PlanetState {
   if (!raw || typeof raw !== 'object') return emptyPlanet();
   const r = raw as Record<string, unknown>;
@@ -329,6 +342,7 @@ function sanitizePlanet(raw: unknown): PlanetState {
     totalXp: Math.max(0, toInt(r.totalXp) - invalidPlanetXp),
     seed: sanitizePlanetSeed(r.seed),
     builds: sanitizeBuildRegions(r.builds),
+    purchasedBuilds: sanitizePurchasedBuilds(r.purchasedBuilds),
     resources,
     earned,
     dev,
