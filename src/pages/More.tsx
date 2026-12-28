@@ -35,7 +35,7 @@ const GROUPS: { title: TKey; tiles: Tile[] }[] = [
     tiles: [
       { id: 'ai', icon: 'sparkles', title: 'ai.title', sub: 'more.ai.sub' },
       { id: 'memory', icon: 'brain', title: 'mem.title', sub: 'more.memory.sub' },
-      { id: 'settings', icon: 'settings', title: 'set.title', sub: 'more.settings.sub' },
+      { id: 'settings', icon: 'sliders', title: 'set.title', sub: 'more.settings.sub' },
     ],
   },
 ];
