@@ -203,7 +203,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <p className="tiny muted">{t('m.planetaryHint')}</p>
           {planetary.map((m) => (
-            <MissionCard key={m.key} m={m} onClaim={() => claim(m.key)} />
+            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
           ))}
           <button type="button" className="btn btn-block" onClick={() => go('develop')}>
             <Icon name="building" size={16} />
