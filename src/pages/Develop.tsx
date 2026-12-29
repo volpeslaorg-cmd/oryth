@@ -31,7 +31,13 @@ export default function Develop({ onBack }: { onBack: () => void }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setViewerOpen(false);
+      if (event.key === 'Escape') {
+          setViewerOpen(false);
+          setSelectedItem(null);
+          setSelectedRegionId(null);
+          setMovingRegionId(null);
+          setPendingPosition(null);
+        }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
