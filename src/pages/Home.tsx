@@ -61,6 +61,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
+        <p className="strong small" style={{ marginBottom: 9 }}>{t('home.planetStatus')}</p>
         <div className="level-card">
           <div className="level-line">
             <span className="level-big">{t('c.level', { n: num(level.level, lang) })}</span>
@@ -88,6 +89,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
           <span>{num(todaySummary.completed.length, lang)}</span>
         </div>
         <div className="grow">
+          <p className="tiny muted">{t('home.todaySummary')}</p>
           <p className="strong" style={{ fontSize: 13.5 }}>
             {t('home.todayCount', { n: num(todaySummary.completed.length, lang) })}
             {streak > 1 ? ` ${t('home.streak', { n: num(streak, lang) })}` : ''}
