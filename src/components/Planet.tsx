@@ -2196,7 +2196,7 @@ export default function Planet({
   useEffect(() => {
     buildsRef.current = builds;
     updateBuildsRef.current?.();
-  }, [buildsKey]);
+  }, [buildsKey, builds]);
 
   return (
     <div
