@@ -7,7 +7,7 @@ if (!versionMatch) throw new Error('Could not read a semantic APP_VERSION from s
 const [, majorText, minorText, patchText] = versionMatch;
 const ownerVersionName = majorText + '.' + minorText + '.' + patchText;
 const publicVersionName = process.env.VITE_STABLE_VERSION || ownerVersionName;
-if (!/^[0-9]+\\.[0-9]+\\.[0-9]+$/.test(publicVersionName)) {
+if (!/^[0-9]+[.][0-9]+[.][0-9]+$/.test(publicVersionName)) {
   throw new Error('VITE_STABLE_VERSION must be a semantic x.y.z version.');
 }
 const versionName = publicVersionName;
