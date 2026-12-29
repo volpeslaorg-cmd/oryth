@@ -240,12 +240,12 @@ export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddA
 
       <div className="scroll-x calendar-filter-row" aria-label={t('cal.filterAria')}>
         <button type="button" className={catFilter === 'all' ? 'chip active' : 'chip'} onClick={() => setCatFilter('all')}>
-          {t('c.all')}
+          <span className="calendar-filter-label">{t('c.all')}</span>
         </button>
         {app.categories.map((c) => (
           <button key={c.id} type="button" className={catFilter === c.id ? 'chip active' : 'chip'} onClick={() => setCatFilter(c.id)}>
             <CategoryIcon categoryId={c.id} color={c.color} size={15} />
-            {catName(c, lang)}
+            <span className="calendar-filter-label">{catName(c, lang)}</span>
           </button>
         ))}
       </div>
