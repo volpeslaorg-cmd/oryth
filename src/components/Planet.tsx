@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
 import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
-import { structureSpots, type Vec3 } from '../lib/planetLand';
+import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
   /** پیشرفت کلی سیاره از ۰ تا ۱ (روی رنگ، درخشش، ابر، شفق و چراغ‌های شب اثر می‌گذارد). */
@@ -27,6 +27,7 @@ interface PlanetProps {
   /** Temporary marker shown before the player confirms a build. */
   previewPosition?: PlanetSeed | null;
   onPlaceBuild?: (position: PlanetSeed) => void;
+  onPickBuild?: (regionId: string) => void;
   /** شاخه‌ای که سیاره باید به سمت سازه‌هایش بچرخد */
   focusBranch?: BranchId | null;
   /** وقتی کاربر روی یک سازه در حالت کاوش بزند */
@@ -505,6 +506,7 @@ export default function Planet({
   placementEnabled = false,
   previewPosition = null,
   onPlaceBuild,
+  onPickBuild,
   focusBranch = null,
   onPickBranch,
 }: PlanetProps) {
@@ -516,6 +518,12 @@ export default function Planet({
   const placeRef = useRef(onPlaceBuild);
   const placementRef = useRef(placementEnabled);
   const previewRef = useRef<PlanetSeed | null>(previewPosition);
+  const previewValidRef = useRef(previewPosition ? isLandPosition(previewPosition) : false);
+  const buildsRef = useRef(builds);
+  const buildsUpdateRef = useRef<(() => void) | null>(null);
+  const pickBuildRef = useRef(onPickBuild);
+  const rendererRetryCount = useRef(0);
+  const [retryTick, setRetryTick] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -531,12 +539,17 @@ export default function Planet({
   }, [onPickBranch]);
 
   useEffect(() => {
+    pickBuildRef.current = onPickBuild;
+  }, [onPickBuild]);
+
+  useEffect(() => {
     placeRef.current = onPlaceBuild;
     placementRef.current = placementEnabled;
   }, [onPlaceBuild, placementEnabled]);
 
   useEffect(() => {
     previewRef.current = previewPosition;
+    previewValidRef.current = previewPosition ? isLandPosition(previewPosition) : false;
   }, [previewPosition]);
 
   useEffect(() => {
@@ -557,6 +570,12 @@ export default function Planet({
     const lowPower = quality === 'low' || (quality === 'auto' && autoLowPower);
 
     setFailed(false);
+    let retryTimer: number | null = null;
+    const scheduleRendererRetry = () => {
+      if (rendererRetryCount.current >= 2) return;
+      const attempt = ++rendererRetryCount.current;
+      retryTimer = window.setTimeout(() => setRetryTick((value) => value + 1), 650 * attempt);
+    };
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -566,16 +585,28 @@ export default function Planet({
       });
     } catch {
       setFailed(true);
-      return;
+      scheduleRendererRetry();
+      return () => {
+        if (retryTimer !== null) window.clearTimeout(retryTimer);
+      };
     }
 
-    renderer.debug.onShaderError = () => setFailed(true);
+    renderer.debug.onShaderError = () => {
+      setFailed(true);
+      scheduleRendererRetry();
+    };
     const canvas = renderer.domElement;
     const onContextLost = (event: Event) => {
       event.preventDefault();
       setFailed(true);
+      scheduleRendererRetry();
+    };
+    const onContextRestored = () => {
+      setFailed(false);
+      setRetryTick((value) => value + 1);
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
     canvas.className = 'planet-canvas';
     canvas.style.touchAction = variant === 'explorer' ? 'none' : 'pan-y';
     canvas.style.pointerEvents = variant === 'home' ? 'none' : 'auto';
@@ -763,7 +794,7 @@ export default function Planet({
     const world = new THREE.Group();
     tiltGroup.add(world);
     const previewMarkerGeometry = new THREE.SphereGeometry(0.018, 18, 12);
-    const previewMarkerMaterial = new THREE.MeshBasicMaterial({ color: 0xffe58a, transparent: true, opacity: 0.96, depthTest: true });
+    const previewMarkerMaterial = new THREE.MeshBasicMaterial({ color: 0x35df8b, transparent: true, opacity: 0.96, depthTest: true });
     const previewMarker = new THREE.Mesh(previewMarkerGeometry, previewMarkerMaterial);
     previewMarker.visible = false;
     previewMarker.renderOrder = 8;
@@ -942,7 +973,10 @@ export default function Planet({
 
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
-    if (builds.length > 0) {
+    const buildMeshes: THREE.Mesh[] = [];
+    const buildsRoot = new THREE.Group();
+    world.add(buildsRoot);
+    {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1124,6 +1158,7 @@ export default function Planet({
         white: new THREE.MeshStandardMaterial({ color: 0xd7e3ef, roughness: 0.48, metalness: 0.22 }),
         purple: new THREE.MeshStandardMaterial({ color: 0x8b77c7, roughness: 0.45, metalness: 0.35, emissive: 0x35205f, emissiveIntensity: 0.6 }),
         panel: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.62, map: buildTextures.panel, emissive: 0x071d32, emissiveIntensity: 0.32 }),
+        pickTarget: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
       // Procedural micro-shading gives placed structures a tactile surface.
@@ -1238,6 +1273,7 @@ export default function Planet({
         cone: new THREE.ConeGeometry(0.009, 0.012, geometryDetail ? 20 : 12),
         cylinder: new THREE.CylinderGeometry(0.002, 0.002, 0.014, geometryDetail ? 18 : 12),
         waterRipple: new THREE.TorusGeometry(1, 0.035, lowPower ? 5 : 7, lowPower ? 28 : 44),
+        pickTarget: new THREE.SphereGeometry(0.075, 12, 8),
       };
       buildDisposables.push(...Object.values(buildGeometries));
       const up = new THREE.Vector3(0, 1, 0);
@@ -1346,12 +1382,15 @@ export default function Planet({
         }
       };
 
-      for (const region of builds) {
+      const renderBuilds = () => {
+        buildsRoot.clear();
+        buildMeshes.length = 0;
+        for (const region of buildsRef.current) {
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
-        world.add(cluster);
+        buildsRoot.add(cluster);
         const count = region.itemId === 'grove'
           ? Math.min(lowPower ? 8 : 28, Math.max(lowPower ? 5 : 20, region.units * (lowPower ? 4 : 12)))
           : region.itemId === 'orchard'
@@ -1685,8 +1724,16 @@ export default function Planet({
           addSolarArray(cluster, 0.022, 0.002, 0.72, -0.15);
           addMesh(cluster, buildGeometries.box, buildMaterials.panel, 0, 0.02, 0.018, 0.018, 0.002, 0.012, 0.2);
         }
+        const pickTarget = new THREE.Mesh(buildGeometries.pickTarget, buildMaterials.pickTarget);
+        pickTarget.position.set(0, 0.03, 0);
+        pickTarget.userData.buildId = region.id;
+        cluster.add(pickTarget);
+        buildMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
-      }
+        }
+      };
+      updateBuildsRef.current = renderBuilds;
+      renderBuilds();
     }
 
     /* ---------- کنترل‌ها ---------- */
@@ -1732,6 +1779,14 @@ export default function Planet({
           placeRef.current([local.x, local.y, local.z]);
         }
         return;
+      }
+      if (buildMeshes.length > 0 && pickBuildRef.current) {
+        const buildHit = raycaster.intersectObjects(buildMeshes, false)[0];
+        const buildId = buildHit?.object.userData.buildId as string | undefined;
+        if (buildId) {
+          pickBuildRef.current(buildId);
+          return;
+        }
       }
       if (!structureMeshes.length || !pickRef.current) return;
       const hits = raycaster.intersectObjects(structureMeshes, false);
@@ -1951,6 +2006,7 @@ export default function Planet({
       const preview = previewRef.current;
       if (preview) {
         previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
+        previewMarkerMaterial.color.setHex(previewValidRef.current ? 0x35df8b : 0xff5268);
         previewMarker.visible = true;
       } else {
         previewMarker.visible = false;
@@ -2052,6 +2108,7 @@ export default function Planet({
       } catch {
         cancelAnimationFrame(raf);
         setFailed(true);
+        scheduleRendererRetry();
       }
     };
     const startAnimation = () => {
@@ -2087,6 +2144,9 @@ export default function Planet({
       document.removeEventListener('visibilitychange', onDocumentVisibility);
       if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      updateBuildsRef.current = null;
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
@@ -2131,7 +2191,12 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, motionPref, devKey, buildsKey, seedKey]);
+  }, [variant, active, quality, motionPref, devKey, seedKey, retryTick]);
+
+  useEffect(() => {
+    buildsRef.current = builds;
+    updateBuildsRef.current?.();
+  }, [buildsKey]);
 
   return (
     <div
