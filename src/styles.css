@@ -1594,14 +1594,19 @@ input, textarea, select {
 .scroll-x::-webkit-scrollbar { display: none; }
 .calendar-filter-row { align-items: stretch; }
 .calendar-filter-row .chip {
-  flex: 0 0 auto;
+  flex: 0 0 124px;
+  width: 124px;
   height: 36px;
   min-height: 36px;
+  padding-inline: 10px;
   white-space: nowrap;
   line-height: 1;
   justify-content: center;
+  gap: 6px;
+  overflow: hidden;
 }
 .calendar-filter-row .chip svg { flex: none; }
+.calendar-filter-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ============================================================
    افزوده‌های نسخهٔ ۲٫۱ — آیکون‌ها، تنظیمات، دو زبان، پوسته‌ها
