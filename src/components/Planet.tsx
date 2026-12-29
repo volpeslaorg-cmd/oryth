@@ -976,7 +976,11 @@ export default function Planet({
     const buildMeshes: THREE.Mesh[] = [];
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
-    {
+    const renderBuilds = () => {
+      buildsRoot.clear();
+      buildMeshes.length = 0;
+      buildDisposables.splice(0).forEach((resource) => resource.dispose());
+      if (!buildsRef.current.length) return;
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1382,10 +1386,7 @@ export default function Planet({
         }
       };
 
-      const renderBuilds = () => {
-        buildsRoot.clear();
-        buildMeshes.length = 0;
-        for (const region of buildsRef.current) {
+      for (const region of buildsRef.current) {
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
         cluster.position.copy(dir).multiplyScalar(1.006);
@@ -1730,11 +1731,10 @@ export default function Planet({
         cluster.add(pickTarget);
         buildMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
-        }
-      };
-      updateBuildsRef.current = renderBuilds;
-      renderBuilds();
-    }
+      }
+    };
+    updateBuildsRef.current = renderBuilds;
+    renderBuilds();
 
     /* ---------- کنترل‌ها ---------- */
 
