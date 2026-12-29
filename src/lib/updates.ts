@@ -5,6 +5,7 @@ export interface OrythUpdateManifest {
   app: 'ORYTH';
   channel: 'owner' | 'stable';
   latestVersion: string;
+  publicVersion?: string;
   minimumSupportedVersion?: string;
   releaseDate?: string;
   store: 'supabase';
@@ -67,6 +68,7 @@ export async function fetchUpdateManifest(): Promise<OrythUpdateManifest> {
     app: 'ORYTH',
     channel: data.channel === 'owner' ? 'owner' : 'stable',
     latestVersion: data.latestVersion,
+    publicVersion: typeof data.publicVersion === 'string' ? data.publicVersion : undefined,
     minimumSupportedVersion: typeof data.minimumSupportedVersion === 'string' ? data.minimumSupportedVersion : undefined,
     releaseDate: typeof data.releaseDate === 'string' ? data.releaseDate : undefined,
     store: 'supabase',
