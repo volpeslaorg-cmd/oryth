@@ -691,6 +691,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       upgradeBranch,
       purchaseBuild,
       placeBuild,
+      moveBuild,
+      removeBuild,
       addPersonalMission,
       deletePersonalMission,
       addEvent,
