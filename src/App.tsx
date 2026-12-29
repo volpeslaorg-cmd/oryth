@@ -142,7 +142,7 @@ function Shell() {
 
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
-      <main className="route-main">
+      <main key={page} className="route-main">
         {page === 'home' && <div className="route-view"><Home go={go} onAddActivity={openActivityForm} active /></div>}
         {page === 'calendar' && <div className="route-view"><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
         {page === 'activities' && <div className="route-view"><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
@@ -150,7 +150,7 @@ function Shell() {
         {page === 'more' && <div className="route-view"><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
-        {page === 'ai' && <AI onBack={back} navTab={lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'} onNavigate={go} />}
+        {page === 'ai' && <AI onBack={back} />}
         {page === 'memory' && <MemoryPage onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
         {page === 'reports' && <Reports onBack={back} />}
@@ -158,10 +158,10 @@ function Shell() {
         {page === 'astronomy' && <Astronomy onBack={back} />}
         {page === 'settings' && <Settings onBack={back} go={go} />}
       </main>
-      {page !== 'ai' && <Nav
+      <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
         onChange={go}
-      />}
+      />
     </div>
   );
 }

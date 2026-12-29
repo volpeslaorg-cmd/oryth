@@ -3207,3 +3207,18 @@ body {
   color: var(--accent-2);
   background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
+
+
+/* Unified route transition: one 200ms fade with a maximum 8px vertical offset. */
+.route-main {
+  min-width: 0;
+  animation: oryth-route-transition 200ms ease-out both;
+}
+@keyframes oryth-route-transition {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-main { animation: none !important; }
+}
+:root[data-motion='reduced'] .route-main { animation: none !important; }

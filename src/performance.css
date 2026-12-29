@@ -330,3 +330,27 @@ html.lang-en .page-title {
 .home-icon-action.ai-action::before {
   border-color: color-mix(in srgb, var(--accent-2) 32%, transparent);
 }
+
+
+/* Final route-transition policy; overrides legacy page and route animations. */
+.route-view:not(.route-view-hidden),
+.page {
+  animation: none !important;
+}
+.route-main {
+  animation: oryth-route-transition 200ms ease-out both !important;
+  will-change: opacity, transform;
+}
+.app-shell:not(.ai-shell) > .route-main {
+  min-height: calc(100dvh - var(--nav-h) - var(--safe-t) - var(--safe-b) - 52px);
+}
+.app-shell.ai-shell > .route-main {
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-main { animation: none !important; will-change: auto; }
+}
+:root[data-motion='reduced'] .route-main {
+  animation: none !important;
+  will-change: auto;
+}

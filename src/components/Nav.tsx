@@ -22,7 +22,7 @@ const TABS: { id: Tab; labelKey: TKey; icon: string }[] = [
 // Keep the app's existing RTL order: the first tab remains on the right.
 const PAD = 30;
 const HEIGHT = 70;
-const DURATION = 320;
+const DURATION = 200;
 const KEYBOARD_THRESHOLD = 120;
 
 export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {

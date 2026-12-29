@@ -4,7 +4,6 @@ import { activeProvider, localReply } from '../lib/ai';
 import { useT } from '../lib/useT';
 import { PageHeader } from '../components/Common';
 import Icon from '../components/Icon';
-import Nav, { type Tab } from '../components/Nav';
 
 interface Message {
   id: string;
@@ -45,12 +44,8 @@ const QUICK_COMMANDS = {
 
 export default function AI({
   onBack,
-  navTab,
-  onNavigate,
 }: {
   onBack: () => void;
-  navTab: Tab;
-  onNavigate: (tab: Tab) => void;
 }) {
   const app = useApp();
   const { t } = useT();
@@ -155,7 +150,6 @@ export default function AI({
           <Icon name="send" size={20} color="#031020" strokeWidth={2.1} />
         </button>
       </div>
-      <Nav tab={navTab} onChange={onNavigate} />
     </div>
   );
 }
