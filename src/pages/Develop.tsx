@@ -8,6 +8,7 @@ import { num } from '../lib/date';
 import { hasResources } from '../lib/scoring';
 import { BRANCHES, branchEffect, branchLevelName, branchName, checkUpgrade, evolutionOf, MAX_BRANCH_LEVEL, stageOf } from '../lib/game';
 import { BUILD_CATEGORIES, BUILD_ITEMS, buildItem, type BuildItemInfo } from '../lib/builds';
+import { isLandPosition } from '../lib/planetLand';
 import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
 
 export default function Develop({ onBack }: { onBack: () => void }) {
@@ -22,6 +23,8 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const [showDetails, setShowDetails] = useState(false);
   const [purchaseSelection, setPurchaseSelection] = useState<BuildItemId[]>([]);
   const [pendingPosition, setPendingPosition] = useState<PlanetSeed | null>(null);
+  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+  const [movingRegionId, setMovingRegionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -38,6 +41,9 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   }, [viewerOpen]);
   const items = BUILD_ITEMS.filter((item) => item.category === category);
   const selected = selectedItem ? buildItem(selectedItem) : undefined;
+  const selectedRegion = selectedRegionId ? planet.builds.find((region) => region.id === selectedRegionId) ?? null : null;
+  const placementActive = !!selected || !!movingRegionId;
+  const pendingIsLand = pendingPosition ? isLandPosition(pendingPosition) : false;
   const viewerItems = BUILD_ITEMS.filter((item) => item.category === viewerCategory && (planet.purchasedBuilds[item.id] ?? 0) > 0);
   const viewerInventoryCount = viewerItems.reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
   const counts = BUILD_CATEGORIES.reduce((result, entry) => {
@@ -51,12 +57,25 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
 
   const placeAt = (position: PlanetSeed) => {
-    if (!selected || (planet.purchasedBuilds[selected.id] ?? 0) < 1) return;
+    if (!placementActive) return;
     setPendingPosition(position);
   };
 
   const confirmPlacement = () => {
-    if (!selected || !pendingPosition || (planet.purchasedBuilds[selected.id] ?? 0) < 1) return;
+    if (!pendingPosition) return;
+    if (!pendingIsLand) {
+      app.notify(fa ? 'این نقطه روی خشکی مجاز نیست؛ محل دیگری انتخاب کن.' : 'This point is outside the allowed land area. Choose another location.');
+      return;
+    }
+    if (movingRegionId) {
+      app.moveBuild(movingRegionId, pendingPosition);
+      app.notify(fa ? 'سازه به محل جدید منتقل شد.' : 'Structure moved to its new location.');
+      setMovingRegionId(null);
+      setSelectedRegionId(null);
+      setPendingPosition(null);
+      return;
+    }
+    if (!selected || (planet.purchasedBuilds[selected.id] ?? 0) < 1) return;
     app.placeBuild(selected.category, selected.id, pendingPosition);
     app.notify(fa ? selected.name + ' روی سیاره قرار گرفت.' : selected.nameEn + ' placed on the planet.');
     setPendingPosition(null);
@@ -206,16 +225,35 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
       {viewerOpen && (
         <div className="planet-fullscreen" role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
-          <Planet evolution={evolutionOf(planet)} variant="explorer" quality={app.data.prefs.quality} motion={app.data.prefs.motion} builds={planet.builds} seed={planet.seed} placementEnabled={!!selected} previewPosition={pendingPosition} onPlaceBuild={placeAt} />
+          <Planet
+            evolution={evolutionOf(planet)}
+            variant="explorer"
+            quality={app.data.prefs.quality}
+            motion={app.data.prefs.motion}
+            builds={planet.builds}
+            seed={planet.seed}
+            placementEnabled={placementActive}
+            previewPosition={pendingPosition}
+            onPlaceBuild={placeAt}
+            onPickBuild={(regionId) => {
+              const region = planet.builds.find((entry) => entry.id === regionId);
+              if (!region) return;
+              setViewerCategory(region.category);
+              setSelectedRegionId(regionId);
+              setSelectedItem(null);
+              setMovingRegionId(null);
+              setPendingPosition(null);
+            }}
+          />
           <div className="planet-fullscreen-top">
-            <button type="button" className="planet-viewer-close" onClick={() => setViewerOpen(false)} aria-label={fa ? 'بستن' : 'Close'}><Icon name="x" size={21} /></button>
+            <button type="button" className="planet-viewer-close" onClick={() => { setViewerOpen(false); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-label={fa ? 'بستن' : 'Close'}><Icon name="x" size={21} /></button>
             <div><strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong></div>
           </div>
           <div className="planet-build-manager">
             <div className="planet-build-categories" aria-label={fa ? 'شاخه‌های سازه' : 'Structure branches'}>
               {BUILD_CATEGORIES.map((entry) => {
                 const owned = BUILD_ITEMS.filter((item) => item.category === entry.id).reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
-                return <button key={entry.id} type="button" className={viewerCategory === entry.id ? 'planet-build-category active' : 'planet-build-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => { setViewerCategory(entry.id); setSelectedItem(null); setPendingPosition(null); }} aria-expanded={viewerCategory === entry.id}>
+                return <button key={entry.id} type="button" className={viewerCategory === entry.id ? 'planet-build-category active' : 'planet-build-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => { setViewerCategory(entry.id); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-expanded={viewerCategory === entry.id}>
                   <Icon name={entry.icon} size={18} /><strong>{fa ? entry.name : entry.nameEn}</strong><small>{num(owned, lang)}</small>
                 </button>;
               })}
@@ -228,11 +266,38 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               {viewerItems.length > 0 ? <div className="planet-build-inventory">
                 {viewerItems.map((item) => {
                   const owned = planet.purchasedBuilds[item.id] ?? 0, active = selectedItem === item.id;
-                  return <button type="button" key={item.id} className={active ? 'planet-build-inventory-item active' : 'planet-build-inventory-item'} style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties} onClick={() => { setSelectedItem(active ? null : item.id); setPendingPosition(null); }} aria-pressed={active}>
+                  return <button type="button" key={item.id} className={active ? 'planet-build-inventory-item active' : 'planet-build-inventory-item'} style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties} onClick={() => { setSelectedItem(active ? null : item.id); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-pressed={active}>
                     <Icon name={item.icon} size={17} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
                   </button>;
                 })}
               </div> : <p className="planet-build-empty">{fa ? 'هنوز سازه‌ای از این شاخه نخریده‌ای. از صفحهٔ توسعهٔ سیاره خرید کن.' : 'No structures from this branch yet. Purchase them in Planet Development.'}</p>}
+              {selectedRegion && !movingRegionId && (
+                <div className="planet-build-placement planet-build-region-actions">
+                  <div className="planet-build-placement-copy">
+                    <strong>{fa ? 'سازهٔ انتخاب‌شده: ' + (buildItem(selectedRegion.itemId)?.name ?? selectedRegion.itemId) : 'Selected: ' + (buildItem(selectedRegion.itemId)?.nameEn ?? selectedRegion.itemId)}</strong>
+                    <small>{fa ? num(selectedRegion.units, lang) + ' واحد؛ جابه‌جایی یا برداشتن سازه' : num(selectedRegion.units, lang) + ' units; move or remove this region'}</small>
+                  </div>
+                  <button type="button" className="planet-build-action" onClick={() => { setMovingRegionId(selectedRegion.id); setPendingPosition(null); }}>{fa ? 'جابه‌جایی' : 'Move'}</button>
+                  <button type="button" className="planet-build-action danger" onClick={() => {
+                    const confirmed = window.confirm(fa ? 'این منطقه برداشته شود و همهٔ واحدهای آن به موجودی برگردند؟' : 'Remove this region and return all of its units to inventory?');
+                    if (!confirmed) return;
+                    app.removeBuild(selectedRegion.id);
+                    setSelectedRegionId(null);
+                    setMovingRegionId(null);
+                    setPendingPosition(null);
+                    app.notify(fa ? 'همهٔ واحدهای سازه به موجودی برگشتند.' : 'All structure units were returned to inventory.');
+                  }}>{fa ? 'برداشتن' : 'Remove'}</button>
+                </div>
+              )}
+              {movingRegionId && selectedRegion && (
+                <div className="planet-build-placement">
+                  <div className="planet-build-placement-copy">
+                    <strong>{fa ? 'جابه‌جایی سازه' : 'Move structure'}</strong>
+                    <small>{fa ? 'روی نقطهٔ خشکی جدید ضربه بزن.' : 'Tap a new land location.'}</small>
+                  </div>
+                  <button type="button" className="planet-build-cancel" onClick={() => { setMovingRegionId(null); setSelectedRegionId(null); setPendingPosition(null); }}>{fa ? 'لغو' : 'Cancel'}</button>
+                </div>
+              )}
               {selected && <div className="planet-build-placement">
                 <div className="planet-build-placement-copy">
                   <strong>{fa ? 'انتخاب‌شده: ' + nameOf(selected) : 'Selected: ' + nameOf(selected)}</strong>
@@ -244,8 +309,10 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           </div>
           <div className="planet-fullscreen-bottom">
             <span>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Drag to rotate · Pinch to zoom'}</span>
-            {selected && <span>{pendingPosition ? (fa ? 'محل انتخاب شد' : 'Location selected') : (fa ? 'روی سیاره محل ساخت را انتخاب کن' : 'Tap the planet to choose a location')}</span>}
-            {selected && pendingPosition && <button type="button" className="btn btn-primary btn-sm" onClick={confirmPlacement}><Icon name="check" size={15} />{fa ? 'قرار دادن سازه' : 'Place structure'}</button>}
+            {placementActive && <span>{pendingPosition
+              ? (pendingIsLand ? (fa ? 'محل مجاز روی خشکی انتخاب شد' : 'Valid land location selected') : (fa ? 'این نقطه مجاز نیست؛ نشانگر قرمز است' : 'Invalid location; the marker is red'))
+              : (movingRegionId ? (fa ? 'برای جابه‌جایی، روی خشکی ضربه بزن' : 'Tap land to move the structure') : (fa ? 'برای ساخت، روی خشکی ضربه بزن' : 'Tap land to place the structure'))}</span>}
+            {placementActive && pendingPosition && <button type="button" className="btn btn-primary btn-sm" disabled={!pendingIsLand} onClick={confirmPlacement}><Icon name="check" size={15} />{movingRegionId ? (fa ? 'تأیید جابه‌جایی' : 'Confirm move') : (fa ? 'قرار دادن سازه' : 'Place structure')}</button>}
           </div>
         </div>
       )}
