@@ -1733,7 +1733,7 @@ export default function Planet({
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
       }
     };
-    updateBuildsRef.current = renderBuilds;
+    buildsUpdateRef.current = renderBuilds;
     renderBuilds();
 
     /* ---------- کنترل‌ها ---------- */
@@ -2147,7 +2147,7 @@ export default function Planet({
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (retryTimer !== null) window.clearTimeout(retryTimer);
-      updateBuildsRef.current = null;
+      buildsUpdateRef.current = null;
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
@@ -2196,7 +2196,7 @@ export default function Planet({
 
   useEffect(() => {
     buildsRef.current = builds;
-    updateBuildsRef.current?.();
+    buildsUpdateRef.current?.();
   }, [buildsKey, builds]);
 
   return (
