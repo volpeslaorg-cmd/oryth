@@ -24,7 +24,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
   const evolution = useMemo(() => evolutionOf(planet), [planet]);
   const todaySummary = useMemo(() => summarizeDay(app.data.activities, today), [app.data.activities, today]);
   const missions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
-  const activeMissions = missions.filter((m) => !m.claimed).slice(0, 2);
+  const activeMissions = missions.filter((m) => !m.claimed).slice(0, 1);
   const streak = useMemo(() => activeStreak(app.data.activities, today), [app.data.activities, today]);
   const recent = useMemo(() => recentActivities(app.data.activities, 4), [app.data.activities]);
   const hasAnyActivity = app.data.activities.length > 0;
