@@ -153,7 +153,7 @@ export default function Reports({ onBack }: { onBack: () => void }) {
 
       <section className="card">
         <div className="section-head">
-          <h2 className="section-title">{t('rep.chartTitle', { range: t(RANGE_KEYS[mode]) })}</h2>
+          <h2 className="section-title">{mode === 'daily' ? t('rep.xpLast7Days') : t('rep.chartTitle', { range: t(RANGE_KEYS[mode]) })}</h2>
           <span className="tiny dim">{t('rep.chartMax', { n: num(maxXp, lang) })}</span>
         </div>
         {current.completed === 0 && buckets.every((b) => b.xp === 0) && (
@@ -205,6 +205,9 @@ export default function Reports({ onBack }: { onBack: () => void }) {
         </div>
         <p className="tiny dim" style={{ marginTop: 6 }}>
           {t('rep.stockTitle', { list: stockText })}
+        </p>
+        <p className="tiny muted" style={{ marginTop: 5, lineHeight: 1.8 }}>
+          {t('rep.balanceNote')}
         </p>
       </section>
 

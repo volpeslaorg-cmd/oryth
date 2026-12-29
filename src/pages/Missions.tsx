@@ -7,6 +7,7 @@ import {
   dailyMissions,
   personalMissions,
   planetaryMissions,
+  missionReward,
   type Mission,
 } from '../lib/game';
 import { num, shortDate, todayKey } from '../lib/date';
@@ -16,14 +17,14 @@ import Icon from '../components/Icon';
 
 type Tab = 'daily' | 'personal' | 'planetary';
 
-function MissionCard({ m, onClaim }: { m: Mission; onClaim: () => void }) {
+function MissionCard({ m, onClaim, reward }: { m: Mission; onClaim: () => void; reward: ReturnType<typeof missionReward> }) {
   const { t, lang } = useT();
   const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
   const res = {
-    knowledge: m.reward.resources.knowledge ?? 0,
-    life: m.reward.resources.life ?? 0,
-    energy: m.reward.resources.energy ?? 0,
-    matter: m.reward.resources.matter ?? 0,
+    knowledge: reward.resources.knowledge ?? 0,
+    life: reward.resources.life ?? 0,
+    energy: reward.resources.energy ?? 0,
+    matter: reward.resources.matter ?? 0,
   };
   return (
     <article className={m.claimed ? 'card card-tight' : m.done ? 'card card-tight card-glow' : 'card card-tight'}>
@@ -47,7 +48,7 @@ function MissionCard({ m, onClaim }: { m: Mission; onClaim: () => void }) {
       </div>
       <div className="row between wrap" style={{ marginTop: 9, gap: 7 }}>
         <div className="act-rewards" style={{ marginTop: 0 }}>
-          <RewardPills xp={m.reward.xp} resources={res} />
+          <RewardPills xp={reward.xp} resources={res} />
         </div>
         {m.deadline && (
           <span className="tiny dim">
@@ -127,7 +128,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <p className="tiny muted">{t('m.dailyHint')}</p>
           {daily.map((m) => (
-            <MissionCard key={m.key} m={m} onClaim={() => claim(m.key)} />
+            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
           ))}
         </>
       )}
@@ -186,7 +187,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
             const raw = app.data.personalMissions.find((x) => `personal|${x.id}` === m.key);
             return (
               <div key={m.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <MissionCard m={m} onClaim={() => claim(m.key)} />
+                <MissionCard m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
                 {raw && !raw.claimed && (
                   <button type="button" className="link-btn" style={{ alignSelf: 'flex-end' }} onClick={() => app.deletePersonalMission(raw.id)}>
                     {t('m.deleteGoal')}
@@ -202,7 +203,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <p className="tiny muted">{t('m.planetaryHint')}</p>
           {planetary.map((m) => (
-            <MissionCard key={m.key} m={m} onClaim={() => claim(m.key)} />
+            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
           ))}
           <button type="button" className="btn btn-block" onClick={() => go('develop')}>
             <Icon name="building" size={16} />

@@ -86,6 +86,16 @@ export function surfaceHeight(x: number, y: number, z: number): number {
   return cont * 0.84 + detail * 0.16;
 }
 
+/** Existing procedural land mask shared by placement validation and the planet's structure layout. */
+export function isLandPosition(position: Vec3): boolean {
+  const len = Math.hypot(position[0], position[1], position[2]);
+  if (!Number.isFinite(len) || len < 0.001) return false;
+  const x = position[0] / len;
+  const y = position[1] / len;
+  const z = position[2] / len;
+  return Math.abs(y) <= 0.72 && surfaceHeight(x, y, z) > 0.6;
+}
+
 function normalize(v: Vec3): Vec3 {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
@@ -106,8 +116,8 @@ export function landPoints(count: number): Vec3[] {
     const theta = i * 2.399963229728653;
     const x = Math.cos(theta) * r;
     const z = Math.sin(theta) * r;
-    if (Math.abs(y) > 0.72) continue;
-    if (surfaceHeight(x, y, z) > 0.6) out.push([x, y, z]);
+    const point: Vec3 = [x, y, z];
+    if (isLandPosition(point)) out.push(point);
   }
   return out;
 }

@@ -1592,6 +1592,21 @@ input, textarea, select {
   scrollbar-width: none;
 }
 .scroll-x::-webkit-scrollbar { display: none; }
+.calendar-filter-row { align-items: stretch; }
+.calendar-filter-row .chip {
+  flex: 0 0 124px;
+  width: 124px;
+  height: 36px;
+  min-height: 36px;
+  padding-inline: 10px;
+  white-space: nowrap;
+  line-height: 1;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.calendar-filter-row .chip svg { flex: none; }
+.calendar-filter-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ============================================================
    افزوده‌های نسخهٔ ۲٫۱ — آیکون‌ها، تنظیمات، دو زبان، پوسته‌ها
@@ -2659,6 +2674,10 @@ body:has(.app-shell.ai-shell) { overflow: hidden !important; }
 .builds-planet-caption i { width: 6px; height: 6px; border-radius: 50%; background: #64dfa7; box-shadow: 0 0 9px #64dfa7; }
 .builds-planet-caption small { color: var(--muted); font-size: 8px; }
 .build-region-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(11,20,38,.58); }
+.planet-build-region-actions { flex-wrap: wrap; }
+.planet-build-region-actions .planet-build-placement-copy { flex: 1 1 100%; }
+.planet-build-action { min-height: 34px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-2); color: var(--text); font-size: 11px; font-weight: 700; }
+.planet-build-action.danger { color: #ff9eaa; border-color: rgba(255,120,140,.32); }
 .build-region-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb,var(--build-color) 13%,transparent); color: var(--build-color); }
 .build-region-row .grow { display: flex; min-width: 0; flex-direction: column; }
 .build-region-row strong { font-size: 11px; }

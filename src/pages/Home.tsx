@@ -24,7 +24,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
   const evolution = useMemo(() => evolutionOf(planet), [planet]);
   const todaySummary = useMemo(() => summarizeDay(app.data.activities, today), [app.data.activities, today]);
   const missions = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
-  const activeMissions = missions.filter((m) => !m.claimed).slice(0, 2);
+  const activeMissions = missions.filter((m) => !m.claimed).slice(0, 1);
   const streak = useMemo(() => activeStreak(app.data.activities, today), [app.data.activities, today]);
   const recent = useMemo(() => recentActivities(app.data.activities, 4), [app.data.activities]);
   const hasAnyActivity = app.data.activities.length > 0;
@@ -61,6 +61,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
       </section>
 
       <section className="card" aria-label={t('home.statusAria')}>
+        <p className="strong small" style={{ marginBottom: 9 }}>{t('home.planetStatus')}</p>
         <div className="level-card">
           <div className="level-line">
             <span className="level-big">{t('c.level', { n: num(level.level, lang) })}</span>
@@ -88,6 +89,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
           <span>{num(todaySummary.completed.length, lang)}</span>
         </div>
         <div className="grow">
+          <p className="tiny muted">{t('home.todaySummary')}</p>
           <p className="strong" style={{ fontSize: 13.5 }}>
             {t('home.todayCount', { n: num(todaySummary.completed.length, lang) })}
             {streak > 1 ? ` ${t('home.streak', { n: num(streak, lang) })}` : ''}
