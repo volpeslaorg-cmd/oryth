@@ -238,7 +238,7 @@ export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddA
         </section>
       )}
 
-      <div className="scroll-x" aria-label={t('cal.filterAria')}>
+      <div className="scroll-x calendar-filter-row" aria-label={t('cal.filterAria')}>
         <button type="button" className={catFilter === 'all' ? 'chip active' : 'chip'} onClick={() => setCatFilter('all')}>
           {t('c.all')}
         </button>
