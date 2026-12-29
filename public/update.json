@@ -1,12 +1,12 @@
 {
   "app": "ORYTH",
   "channel": "stable",
-  "latestVersion": "2.1.16",
+  "latestVersion": "2.1.17",
   "minimumSupportedVersion": "1.0.0",
-  "releaseDate": "2026-12-28",
+  "releaseDate": "2026-12-29",
   "store": "github",
-  "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-2.1.16/ORYTH-2.1.16.apk",
-  "title": "ORYTH 2.1.16 — Owner Preview",
+  "storeUrl": "https://github.com/volpeslaorg-cmd/oryth/releases/download/android-2.1.17/ORYTH-2.1.17.apk",
+  "title": "ORYTH 2.1.17 — Owner Preview",
   "notes": [
     "مدل‌های واقعی سه‌بعدی سازه‌ها با بافت‌های PBR از Poly Haven؛ فایل‌ها به‌صورت محلی داخل برنامه بسته‌بندی می‌شوند.",
     "رفع مشکل لمس محل و تأیید ساخت سازه روی سیاره.",
