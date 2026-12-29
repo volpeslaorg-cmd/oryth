@@ -20,6 +20,7 @@ type Release = {
   notes: string[];
   release_date: string;
   minimum_supported_version: string | null;
+  public_version?: string | null;
 };
 
 function json(status: number, body: Record<string, unknown>) {
@@ -63,6 +64,7 @@ async function signedManifest(release: Release, canApprove: boolean, isOwner: bo
     app: "ORYTH",
     channel: release.channel,
     latestVersion: release.version,
+    publicVersion: release.channel === "owner" ? (release.public_version ?? undefined) : undefined,
     minimumSupportedVersion: release.minimum_supported_version ?? undefined,
     releaseDate: release.release_date,
     store: "supabase",
@@ -89,13 +91,23 @@ Deno.serve(async (request) => {
     if (error || !candidate) return json(404, { error: "There is no owner preview ready to publish." });
     const { data: currentStable, error: currentError } = await admin.from("app_releases").select("version").eq("channel", "stable").maybeSingle();
     if (currentError) return json(500, { error: "Could not verify the current public release." });
-    if (currentStable && compareVersions(candidate.version, currentStable.version) <= 0) {
-      return json(409, { error: "The owner preview is not newer than the public release." });
+    const nextPublicVersion = typeof candidate.public_version === "string" ? candidate.public_version : "";
+    if (!/^\d+\.\d+\.\d+$/.test(nextPublicVersion)) {
+      return json(409, { error: "This owner preview has no valid staged public version. Build a new owner preview first." });
     }
-    const stable = { ...candidate, channel: "stable", updated_at: new Date().toISOString() };
+    if (currentStable && compareVersions(nextPublicVersion, currentStable.version) <= 0) {
+      return json(409, { error: "The staged public version is not newer than the current public release." });
+    }
+    const stable = {
+      ...candidate,
+      channel: "stable",
+      version: nextPublicVersion,
+      public_version: nextPublicVersion,
+      updated_at: new Date().toISOString(),
+    };
     const { error: publishError } = await admin.from("app_releases").upsert(stable, { onConflict: "channel" });
     if (publishError) return json(500, { error: "Could not publish this release." });
-    return json(200, { success: true, version: candidate.version });
+    return json(200, { success: true, version: nextPublicVersion, ownerVersion: candidate.version });
   }
 
   if (body.action !== "manifest") return json(400, { error: "Unknown update action." });
