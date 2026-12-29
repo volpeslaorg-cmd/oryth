@@ -150,7 +150,7 @@ function Shell() {
         {page === 'more' && <div className="route-view"><More go={go} /></div>}
         {page === 'develop' && <Develop onBack={back} />}
         {page === 'missions' && <Missions onBack={back} go={go} />}
-        {page === 'ai' && <AI onBack={back} navTab={lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'} onNavigate={go} />}
+        {page === 'ai' && <AI onBack={back} />}
         {page === 'memory' && <MemoryPage onBack={back} />}
         {page === 'stories' && <Stories onBack={back} />}
         {page === 'reports' && <Reports onBack={back} />}
