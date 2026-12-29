@@ -12,6 +12,7 @@ on:
       - ".github/workflows/deploy-oryth-account.yml"
       - "supabase/functions/oryth-preview/index.ts"
       - "supabase/migrations/202612290001_owner_web_preview.sql"
+      - "supabase/migrations/202612290002_separate_owner_player_versions.sql"
       - ".github/workflows/web-preview.yml"
   workflow_dispatch:
 
@@ -77,6 +78,7 @@ jobs:
           apply_migration "202612270004" "support_inbox" "supabase/migrations/202612270004_support_inbox.sql"
           apply_migration "202612270005" "app_update_channels" "supabase/migrations/202612270005_app_update_channels.sql"
           apply_migration "202612290001" "owner_web_preview" "supabase/migrations/202612290001_owner_web_preview.sql"
+          apply_migration "202612290002" "separate_owner_player_versions" "supabase/migrations/202612290002_separate_owner_player_versions.sql"
 
           test -n "${ORYTH_OWNER_USER_ID:-}" || {
             echo "::error::Add ORYTH_OWNER_USER_ID as a repository Actions secret (the permanent ORYTH Auth user UUID)."

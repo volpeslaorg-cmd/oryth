@@ -5,7 +5,12 @@ const versionSource = fs.readFileSync('src/lib/app-version.ts', 'utf8');
 const versionMatch = versionSource.match(/APP_VERSION\s*=\s*['"]([0-9]+)\.([0-9]+)\.([0-9]+)['"]/);
 if (!versionMatch) throw new Error('Could not read a semantic APP_VERSION from src/lib/app-version.ts.');
 const [, majorText, minorText, patchText] = versionMatch;
-const versionName = majorText + '.' + minorText + '.' + patchText;
+const ownerVersionName = majorText + '.' + minorText + '.' + patchText;
+const publicVersionName = process.env.VITE_STABLE_VERSION || ownerVersionName;
+if (!/^[0-9]+[.][0-9]+[.][0-9]+$/.test(publicVersionName)) {
+  throw new Error('VITE_STABLE_VERSION must be a semantic x.y.z version.');
+}
+const versionName = publicVersionName;
 const versionCode = Number(majorText) * 10000 + Number(minorText) * 100 + Number(patchText);
 if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) {
   throw new Error('APP_VERSION produces an invalid Android versionCode.');
@@ -171,4 +176,4 @@ if (fs.existsSync(bgPath)) {
   fs.writeFileSync(bgPath, fs.readFileSync(bgPath, 'utf8').replace(/#FFFFFF/gi, '#070b18'));
 }
 
-console.log('android project patched (version ' + versionName + ', code ' + versionCode + ')');
+console.log('android project patched (public display version ' + versionName + ', owner build code ' + versionCode + ')');

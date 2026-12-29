@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { APP_VERSION } from '../lib/app-version';
+import { APP_STABLE_VERSION, APP_VERSION } from '../lib/app-version';
 import { approveOwnerRelease, compareVersions, createOwnerPreviewUrl, fetchUpdateManifest, type OrythUpdateManifest } from '../lib/updates';
 import Icon from './Icon';
 import { Browser } from '@capacitor/browser';
@@ -26,6 +26,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
   const [publishMessage, setPublishMessage] = useState('');
   const [openingPreview, setOpeningPreview] = useState(false);
   const [previewMessage, setPreviewMessage] = useState('');
+  const installedVersion = manifest?.isOwner ? APP_VERSION : APP_STABLE_VERSION;
 
   const check = useCallback(async () => {
     setState('checking');
@@ -34,7 +35,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
       const result = await fetchUpdateManifest();
       setManifest(result);
       setCheckedAt(new Date());
-      setState(compareVersions(result.latestVersion, APP_VERSION) > 0 ? 'available' : 'current');
+      setState(compareVersions(result.latestVersion, result.isOwner ? APP_VERSION : APP_STABLE_VERSION) > 0 ? 'available' : 'current');
     } catch {
       setState('error');
     }
@@ -53,7 +54,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
     try {
       // Refresh the signed URL immediately before download; links are short-lived.
       const latest = await fetchUpdateManifest();
-      if (compareVersions(latest.latestVersion, APP_VERSION) <= 0 || !latest.storeUrl) {
+      if (compareVersions(latest.latestVersion, latest.isOwner ? APP_VERSION : APP_STABLE_VERSION) <= 0 || !latest.storeUrl) {
         setManifest(latest);
         setState('current');
         return;
@@ -179,7 +180,7 @@ export default function UpdatesSection({ lang }: { lang: 'fa' | 'en' }) {
       </div>
 
       <div className="update-version-grid">
-        <div><small>{copy.installed}</small><strong>{APP_VERSION}</strong></div>
+        <div><small>{copy.installed}</small><strong>{installedVersion}</strong></div>
         <div><small>{copy.latest}</small><strong>{manifest?.latestVersion || '—'}</strong></div>
       </div>
 
