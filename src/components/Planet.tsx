@@ -1780,10 +1780,11 @@ export default function Planet({
         }
         return;
       }
+      const visibleSurfaceHit = raycaster.intersectObject(surface, false)[0];
       if (buildMeshes.length > 0 && pickBuildRef.current) {
         const buildHit = raycaster.intersectObjects(buildMeshes, false)[0];
         const buildId = buildHit?.object.userData.buildId as string | undefined;
-        if (buildId) {
+        if (buildId && (!visibleSurfaceHit || buildHit.distance <= visibleSurfaceHit.distance + 0.015)) {
           pickBuildRef.current(buildId);
           return;
         }
