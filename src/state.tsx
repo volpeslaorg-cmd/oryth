@@ -52,6 +52,7 @@ import { isValidDateKey, todayKey } from './lib/date';
 import { makeSampleData } from './lib/sample';
 import { LESSONS } from './lib/lessons';
 import { buildItem } from './lib/builds';
+import { isLandPosition } from './lib/planetLand';
 
 export interface ActivityInput {
   title: string;
@@ -79,6 +80,8 @@ interface AppContextValue {
   upgradeBranch(branch: BranchId): void;
   purchaseBuild(itemId: BuildItemId): void;
   placeBuild(category: BuildCategoryId, itemId: BuildItemId, position: PlanetSeed): void;
+  moveBuild(regionId: string, position: PlanetSeed): void;
+  removeBuild(regionId: string): void;
   addPersonalMission(input: { title: string; description?: string; metric: 'count' | 'minutes'; category: string | 'any'; target: number; deadline?: string }): void;
   deletePersonalMission(id: string): void;
   addEvent(input: { date: string; title: string; note?: string }): void;
@@ -371,7 +374,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const item = buildItem(itemId);
     if (!item || item.category !== category) return;
     const length = Math.hypot(position[0], position[1], position[2]);
-    if (length < 0.001) return;
+    if (length < 0.001 || !isLandPosition(position)) return;
     const normalized: PlanetSeed = [position[0] / length, position[1] / length, position[2] / length];
     const now = new Date().toISOString();
     setData((prev) => {
@@ -402,6 +405,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
         log: [...prev.planet.log, makeLog('build', item.name)].slice(-120),
       };
       return { ...prev, planet: nextPlanet };
+    });
+  }, []);
+
+  const moveBuild = useCallback((regionId: string, position: PlanetSeed) => {
+    const length = Math.hypot(position[0], position[1], position[2]);
+    if (length < 0.001 || !isLandPosition(position)) return;
+    const normalized: PlanetSeed = [position[0] / length, position[1] / length, position[2] / length];
+    const now = new Date().toISOString();
+    setData((prev) => {
+      const target = prev.planet.builds.find((region) => region.id === regionId);
+      if (!target) return prev;
+      const item = buildItem(target.itemId);
+      return {
+        ...prev,
+        planet: {
+          ...prev.planet,
+          builds: prev.planet.builds.map((region) => region.id === regionId
+            ? { ...region, position: normalized, updatedAt: now }
+            : region),
+          log: [...prev.planet.log, makeLog('build', `Moved: ${item?.name ?? target.itemId}`)].slice(-120),
+        },
+      };
+    });
+  }, []);
+
+  const removeBuild = useCallback((regionId: string) => {
+    setData((prev) => {
+      const target = prev.planet.builds.find((region) => region.id === regionId);
+      if (!target) return prev;
+      const item = buildItem(target.itemId);
+      const purchasedBuilds = {
+        ...prev.planet.purchasedBuilds,
+        [target.itemId]: (prev.planet.purchasedBuilds[target.itemId] ?? 0) + target.units,
+      };
+      return {
+        ...prev,
+        planet: {
+          ...prev.planet,
+          builds: prev.planet.builds.filter((region) => region.id !== regionId),
+          purchasedBuilds,
+          log: [...prev.planet.log, makeLog('build', `Removed: ${item?.name ?? target.itemId}`)].slice(-120),
+        },
+      };
     });
   }, []);
 
@@ -609,6 +655,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       upgradeBranch,
       purchaseBuild,
       placeBuild,
+      moveBuild,
+      removeBuild,
       addPersonalMission,
       deletePersonalMission,
       addEvent,
