@@ -16,6 +16,7 @@ import { MissionIcon, PageHeader, RewardPills } from '../components/Common';
 import Icon from '../components/Icon';
 
 type Tab = 'daily' | 'personal' | 'planetary';
+type PersonalMenu = 'metric' | 'category' | null;
 
 function MissionCard({ m, onClaim, reward }: { m: Mission; onClaim: () => void; reward: ReturnType<typeof missionReward> }) {
   const { t, lang } = useT();
@@ -65,6 +66,58 @@ function MissionCard({ m, onClaim, reward }: { m: Mission; onClaim: () => void; 
   );
 }
 
+function InlineMissionSelect({
+  id,
+  label,
+  value,
+  options,
+  open,
+  onToggle,
+  onSelect,
+}: {
+  id: Exclude<PersonalMenu, null>;
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <div className={`pm-select-wrap${open ? ' is-open' : ''}`}>
+      <span className="field-label" id={`pm-${id}-label`}>{label}</span>
+      <button
+        type="button"
+        className="pm-select-trigger"
+        aria-labelledby={`pm-${id}-label`}
+        aria-expanded={open}
+        aria-controls={`pm-${id}-options`}
+        onClick={onToggle}
+      >
+        <span>{options.find((option) => option.value === value)?.label ?? value}</span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      {open && (
+        <div className="pm-select-menu" id={`pm-${id}-options`} role="listbox" aria-label={label}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={`pm-select-option${option.value === value ? ' selected' : ''}`}
+              onClick={() => onSelect(option.value)}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <Icon name="check" size={15} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Missions({ onBack, go }: { onBack: () => void; go: (page: Page) => void }) {
   const app = useApp();
   const { t, lang } = useT();
@@ -76,6 +129,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
   const [category, setCategory] = useState<string>('any');
   const [target, setTarget] = useState('5');
   const [deadline, setDeadline] = useState('');
+  const [openPersonalMenu, setOpenPersonalMenu] = useState<PersonalMenu>(null);
 
   const daily = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
   const personal = useMemo(() => personalMissions(app.data), [app.data]);
@@ -103,11 +157,35 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
     setTarget('5');
     setDeadline('');
     setShowForm(false);
+    setOpenPersonalMenu(null);
     app.notify(t('m.goalCreated'));
   };
 
+  const metricOptions = [
+    { value: 'count', label: t('m.metric.count') },
+    { value: 'minutes', label: t('m.metric.minutes') },
+  ];
+  const categoryOptions = [
+    { value: 'any', label: t('m.anyCategory') },
+    ...app.categories.map((c) => ({ value: c.id, label: catName(c, lang) })),
+  ];
+
   return (
     <div className="page">
+      <style>{`
+        .pm-select-wrap{position:relative;display:flex;min-width:0;flex-direction:column;gap:6px}
+        .pm-select-trigger{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid var(--line-strong);border-radius:12px;background:linear-gradient(155deg,var(--panel-2),var(--panel-solid));color:var(--text);text-align:start;font-size:12.5px}
+        .pm-select-trigger svg{flex:none;color:var(--muted);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+        .pm-select-wrap.is-open .pm-select-trigger{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent)}
+        .pm-select-wrap.is-open .pm-select-trigger svg{transform:rotate(180deg)}
+        .pm-select-menu{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline:0;max-height:184px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:6px;border:1px solid var(--line-strong);border-radius:13px;background:var(--panel-solid);box-shadow:0 14px 32px rgba(0,0,0,.42);transform-origin:top center;animation:pm-menu-in .24s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+        .pm-select-option{width:100%;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:var(--text);text-align:start;font-size:12px}
+        .pm-select-option.selected{color:var(--accent-2);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+        .pm-select-option:active{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+        .pm-select-option svg{flex:none;color:var(--accent)}
+        @keyframes pm-menu-in{from{opacity:0;transform:translateY(-5px) scaleY(.97)}to{opacity:1;transform:translateY(0) scaleY(1)}}
+        @media(prefers-reduced-motion:reduce){.pm-select-trigger svg,.pm-select-menu{animation:none;transition:none}}
+      `}</style>
       <PageHeader title={t('m.title')} sub={t('m.sub')} onBack={onBack} />
 
       <div className="segmented" role="tablist" aria-label={t('m.tabAria')}>
@@ -137,7 +215,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <div className="row between">
             <p className="tiny muted">{t('m.personalHint')}</p>
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowForm((v) => !v)}>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => { setShowForm((v) => !v); setOpenPersonalMenu(null); }}>
               {showForm ? t('m.closeForm') : t('m.newGoal')}
             </button>
           </div>
@@ -149,28 +227,30 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
                 <input id="pm-title" className="input" value={title} maxLength={80} placeholder={t('m.goalTitlePlaceholder')} onChange={(e) => setTitle(e.target.value)} />
               </div>
               <div className="two-col">
-                <div className="field">
-                  <label className="field-label" htmlFor="pm-metric">{t('m.metric')}</label>
-                  <select id="pm-metric" className="select" value={metric} onChange={(e) => setMetric(e.target.value as 'count' | 'minutes')}>
-                    <option value="count">{t('m.metric.count')}</option>
-                    <option value="minutes">{t('m.metric.minutes')}</option>
-                  </select>
-                </div>
+                <InlineMissionSelect
+                  id="metric"
+                  label={t('m.metric')}
+                  value={metric}
+                  options={metricOptions}
+                  open={openPersonalMenu === 'metric'}
+                  onToggle={() => setOpenPersonalMenu((current) => current === 'metric' ? null : 'metric')}
+                  onSelect={(value) => { setMetric(value as 'count' | 'minutes'); setOpenPersonalMenu(null); }}
+                />
                 <div className="field">
                   <label className="field-label" htmlFor="pm-target">{t('m.target')}</label>
                   <input id="pm-target" className="input ltr" type="number" min={1} value={target} onChange={(e) => setTarget(e.target.value)} />
                 </div>
               </div>
               <div className="two-col">
-                <div className="field">
-                  <label className="field-label" htmlFor="pm-cat">{t('m.category')}</label>
-                  <select id="pm-cat" className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
-                    <option value="any">{t('m.anyCategory')}</option>
-                    {app.categories.map((c) => (
-                      <option key={c.id} value={c.id}>{catName(c, lang)}</option>
-                    ))}
-                  </select>
-                </div>
+                <InlineMissionSelect
+                  id="category"
+                  label={t('m.category')}
+                  value={category}
+                  options={categoryOptions}
+                  open={openPersonalMenu === 'category'}
+                  onToggle={() => setOpenPersonalMenu((current) => current === 'category' ? null : 'category')}
+                  onSelect={(value) => { setCategory(value); setOpenPersonalMenu(null); }}
+                />
                 <div className="field">
                   <label className="field-label" htmlFor="pm-deadline">{t('m.deadlineLabel')}</label>
                   <input id="pm-deadline" className="input ltr" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
