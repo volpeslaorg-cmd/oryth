@@ -2,6 +2,9 @@ name: Build Android signed release APK
 run-name: Stage ORYTH APK for owner review
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
