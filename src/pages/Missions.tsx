@@ -74,6 +74,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
   const [title, setTitle] = useState('');
   const [metric, setMetric] = useState<'count' | 'minutes'>('count');
   const [category, setCategory] = useState<string>('any');
+  const [openDropdown, setOpenDropdown] = useState<'metric' | 'category' | null>(null);
   const [target, setTarget] = useState('5');
   const [deadline, setDeadline] = useState('');
 
@@ -149,12 +150,23 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
                 <input id="pm-title" className="input" value={title} maxLength={80} placeholder={t('m.goalTitlePlaceholder')} onChange={(e) => setTitle(e.target.value)} />
               </div>
               <div className="two-col">
-                <div className="field">
-                  <label className="field-label" htmlFor="pm-metric">{t('m.metric')}</label>
-                  <select id="pm-metric" className="select" value={metric} onChange={(e) => setMetric(e.target.value as 'count' | 'minutes')}>
-                    <option value="count">{t('m.metric.count')}</option>
-                    <option value="minutes">{t('m.metric.minutes')}</option>
-                  </select>
+                <div className="field mission-select-field">
+                  <span className="field-label" id="pm-metric-label">{t('m.metric')}</span>
+                  <div className="mission-select-wrap">
+                    <button id="pm-metric" type="button" className="select mission-select-trigger" aria-labelledby="pm-metric-label" aria-haspopup="listbox" aria-expanded={openDropdown === 'metric'} onClick={() => setOpenDropdown((v) => v === 'metric' ? null : 'metric')}>
+                      <span>{metric === 'count' ? t('m.metric.count') : t('m.metric.minutes')}</span>
+                      <Icon name="chevron-down" size={16} />
+                    </button>
+                    {openDropdown === 'metric' && (
+                      <div className="mission-select-menu" role="listbox" aria-label={t('m.metric')}>
+                        {([{ value: 'count', label: t('m.metric.count') }, { value: 'minutes', label: t('m.metric.minutes') }] as const).map((option) => (
+                          <button key={option.value} type="button" role="option" aria-selected={metric === option.value} className={metric === option.value ? 'mission-select-option active' : 'mission-select-option'} onClick={() => { setMetric(option.value); setOpenDropdown(null); }}>
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="pm-target">{t('m.target')}</label>
@@ -162,14 +174,26 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
                 </div>
               </div>
               <div className="two-col">
-                <div className="field">
-                  <label className="field-label" htmlFor="pm-cat">{t('m.category')}</label>
-                  <select id="pm-cat" className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
-                    <option value="any">{t('m.anyCategory')}</option>
-                    {app.categories.map((c) => (
-                      <option key={c.id} value={c.id}>{catName(c, lang)}</option>
-                    ))}
-                  </select>
+                <div className="field mission-select-field">
+                  <span className="field-label" id="pm-cat-label">{t('m.category')}</span>
+                  <div className="mission-select-wrap">
+                    <button id="pm-cat" type="button" className="select mission-select-trigger" aria-labelledby="pm-cat-label" aria-haspopup="listbox" aria-expanded={openDropdown === 'category'} onClick={() => setOpenDropdown((v) => v === 'category' ? null : 'category')}>
+                      <span>{category === 'any' ? t('m.anyCategory') : catName(categoryOf(app.data, category), lang)}</span>
+                      <Icon name="chevron-down" size={16} />
+                    </button>
+                    {openDropdown === 'category' && (
+                      <div className="mission-select-menu" role="listbox" aria-label={t('m.category')}>
+                        <button type="button" role="option" aria-selected={category === 'any'} className={category === 'any' ? 'mission-select-option active' : 'mission-select-option'} onClick={() => { setCategory('any'); setOpenDropdown(null); }}>
+                          {t('m.anyCategory')}
+                        </button>
+                        {app.categories.map((c) => (
+                          <button key={c.id} type="button" role="option" aria-selected={category === c.id} className={category === c.id ? 'mission-select-option active' : 'mission-select-option'} onClick={() => { setCategory(c.id); setOpenDropdown(null); }}>
+                            {catName(c, lang)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="pm-deadline">{t('m.deadlineLabel')}</label>
