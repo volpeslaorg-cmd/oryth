@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Activity } from '../types';
 import { useApp } from '../state';
 import { catName, categoryOf } from '../lib/game';
-import { num, relativeDay, shortDate, timeRangeText, todayKey } from '../lib/date';
+import { addDays, num, relativeDay, shortDate, timeRangeText, todayKey } from '../lib/date';
 import { useT } from '../lib/useT';
 import CompanionSearch from '../components/CompanionSearch';
 import ActivityForm from '../components/ActivityForm';
@@ -117,7 +117,7 @@ export default function Activities({ formRequest = 0, formDate, requestedEdit = 
                         <span>{catName(cat, lang)}</span>
                         <span>{a.date === todayKey() ? t('c.today') : shortDate(a.date, lang)}</span>
                         {a.timeMode === 'manual' && a.startTime && a.endTime ? (
-                          <span className="ltr">{timeRangeText(a.startTime, a.endTime, lang)}</span>
+                          <span className="ltr">{timeRangeText(a.startTime, a.endTime, lang)}{a.endTime <= a.startTime ? ` · ${lang === 'fa' ? 'پایان' : 'ends'} ${shortDate(addDays(a.date, 1), lang)}` : ''}</span>
                         ) : a.minutes > 0 ? (
                           <span>{t('c.min', { n: num(a.minutes, lang) })}</span>
                         ) : (
