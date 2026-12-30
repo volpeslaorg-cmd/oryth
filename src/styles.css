@@ -3222,3 +3222,61 @@ body {
   .route-main { animation: none !important; }
 }
 :root[data-motion='reduced'] .route-main { animation: none !important; }
+
+
+/* Personal mission dropdowns: anchored, compact and internally scrollable. */
+.mission-select-field { min-width: 0; }
+.mission-select-wrap { position: relative; width: 100%; }
+.mission-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+.mission-select-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mission-select-menu {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  max-height: 176px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--panel-solid);
+  box-shadow: 0 12px 28px rgba(0,0,0,.38);
+  transform-origin: top center;
+  animation: mission-menu-in 170ms cubic-bezier(.2,.75,.25,1) both;
+  scrollbar-width: thin;
+}
+.mission-select-option {
+  flex: 0 0 40px;
+  min-height: 40px;
+  width: 100%;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font-size: 13px;
+}
+.mission-select-option:active,
+.mission-select-option.active {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+@keyframes mission-menu-in {
+  from { opacity: 0; transform: translateY(-5px) scaleY(.97); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-select-menu { animation: none !important; }
+}
