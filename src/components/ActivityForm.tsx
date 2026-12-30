@@ -3,7 +3,7 @@ import type { Activity, Importance, TimeMode } from '../types';
 import { useApp } from '../state';
 import { catName, categoryOf, importanceLabel } from '../lib/game';
 import { effectiveMinutes, scoreActivity } from '../lib/scoring';
-import { clockText, isValidDateKey, minutesBetween, num, todayKey } from '../lib/date';
+import { addDays, clockText, isValidDateKey, longDate, minutesBetween, num, todayKey } from '../lib/date';
 import { parseActivityText } from '../lib/ai';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
@@ -145,6 +145,8 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     return 0;
   }, [timeMode, startTime, endTime, timerMinutes, timerSeconds]);
 
+  const manualEndDate = timeMode === 'manual' && startTime && endTime && endTime <= startTime ? addDays(date, 1) : date;
+
   const preview = useMemo(() => {
     const cat = categoryOf(app.data, category);
     return scoreActivity({ minutes, importance, completed, weights: cat.weights });
@@ -188,7 +190,16 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       app.notify(t('af.needTimes'));
       return;
     }
-    if (minutes > 17 * 60 && !window.confirm(t('af.longDurationConfirm', { m: num(minutes, lang) }))) {
+    if (timeMode === 'manual') {
+      const startAt = new Date(`${date}T${startTime}:00`);
+      const endAt = new Date(`${manualEndDate}T${endTime}:00`);
+      const now = new Date();
+      if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || startAt.getTime() > now.getTime() || endAt.getTime() > now.getTime()) {
+        app.notify(lang === 'fa' ? 'زمان شروع یا پایان فعالیت نمی‌تواند در آینده باشد.' : 'The activity start or end time cannot be in the future.');
+        return;
+      }
+    }
+    if (minutes > 12 * 60 && !window.confirm(t('af.longDurationConfirm', { m: num(minutes, lang) }))) {
       return;
     }
     const input = {
@@ -391,9 +402,11 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
               <input id="act-end" type="time" className="input ltr" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
             {startTime && endTime && (
-              <p className="small muted" style={{ gridColumn: '1 / -1' }}>
-                {t('af.duration', { m: num(minutes, lang) })}
-              </p>
+              <div className="small muted" style={{ gridColumn: '1 / -1' }}>
+                <p>{lang === 'fa' ? 'شروع' : 'Start'}: {longDate(date, lang)} · <span className="ltr">{startTime}</span></p>
+                <p>{lang === 'fa' ? 'پایان' : 'End'}: {longDate(manualEndDate, lang)} · <span className="ltr">{endTime}</span></p>
+                <p>{t('af.duration', { m: num(minutes, lang) })}</p>
+              </div>
             )}
           </div>
         )}
