@@ -30,6 +30,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
   const activeIndex = Math.max(0, TABS.findIndex((item) => item.id === tab));
   const id = `oryth-nav-${useId().replace(/:/g, '')}`;
   const navRef = useRef<HTMLElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const shapeRef = useRef<SVGPathElement>(null);
   const ballRef = useRef<HTMLDivElement>(null);
   const iconRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -54,6 +55,8 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
     if (!nav || !shape || !ball) return;
 
     const width = nav.clientWidth;
+    if (width <= 0) return;
+    svgRef.current?.setAttribute('viewBox', `0 0 ${width} ${HEIGHT}`);
     xRef.current = x;
     const left = Math.max(8, Math.min(22, x - 52));
     const right = Math.max(8, Math.min(22, width - x - 52));
@@ -175,7 +178,7 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
       className={`bottom-nav${placement === 'top' ? ' nav-top' : ''}`}
       aria-label={t('nav.aria')}
     >
-      <svg className="nav-curve-shape" aria-hidden="true">
+      <svg ref={svgRef} className="nav-curve-shape" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <path id={`${id}-shape`} ref={shapeRef} />
           <clipPath id={`${id}-clip`}><use href={`#${id}-shape`} /></clipPath>
@@ -184,14 +187,11 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
             <stop offset=".5" stopColor="#fff" stopOpacity="0" />
             <stop offset="1" stopColor="#000" stopOpacity=".28" />
           </linearGradient>
-          <filter id={`${id}-blur`} x="-20%" y="-50%" width="140%" height="200%">
-            <feGaussianBlur stdDeviation="5" />
-          </filter>
         </defs>
         <use href={`#${id}-shape`} className="nav-curve-base" />
         <use href={`#${id}-shape`} fill={`url(#${id}-surface)`} />
         <g clipPath={`url(#${id}-clip)`}>
-          <use href={`#${id}-shape`} className="nav-curve-glow" filter={`url(#${id}-blur)`} />
+          <use href={`#${id}-shape`} className="nav-curve-glow" />
           <use href={`#${id}-shape`} className="nav-curve-edge" />
         </g>
       </svg>
