@@ -255,44 +255,68 @@ html.lang-en .page-title {
 }
 
 
-/* Home Bar: translucent glass surface without backdrop blur (mobile-safe). */
+/* Home Bar: visible translucent glass, lightweight on mobile and theme-aware. */
 .bottom-nav {
-  --nav-bar: color-mix(in srgb, var(--panel-solid) 78%, transparent);
+  --nav-bar: color-mix(in srgb, var(--panel-solid) 86%, transparent);
   --nav-icon: var(--muted);
+  z-index: 60;
   contain: layout style;
+  overflow: visible;
   transition: opacity 120ms ease, visibility 120ms ease;
 }
 
+.nav-curve-shape { filter: none; }
+
 .nav-curve-base {
-  fill: color-mix(in srgb, var(--panel-solid) 78%, transparent);
+  fill: color-mix(in srgb, var(--panel-solid) 86%, transparent);
 }
 
 .nav-curve-glow {
-  opacity: .22;
+  opacity: .18;
   stroke: var(--accent);
+  stroke-width: 10;
 }
 
 .nav-curve-edge {
-  stroke: color-mix(in srgb, var(--accent) 72%, var(--muted));
-  opacity: .52;
+  stroke: color-mix(in srgb, var(--accent) 78%, var(--muted));
+  opacity: .66;
+  stroke-width: 2.5;
 }
 
 .hn-ball {
   display: block;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: -24px;
   width: 56px;
   min-width: 56px;
   height: 56px;
   min-height: 56px;
   aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--accent) 64%, var(--muted));
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, white);
+  border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 24%, rgba(255,255,255,.58), transparent 30%),
-    radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--panel-solid) 18%, transparent) 76%);
+    radial-gradient(circle at 30% 22%, rgba(255,255,255,.68), transparent 29%),
+    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--accent) 70%, var(--panel-solid)), color-mix(in srgb, var(--accent) 26%, var(--panel-solid)) 76%);
   box-shadow:
-    inset 0 0 12px color-mix(in srgb, var(--accent) 32%, transparent),
-    inset 0 -5px 10px rgba(255,255,255,.16),
-    0 5px 14px rgba(0,0,0,.34),
-    0 0 10px color-mix(in srgb, var(--accent) 44%, transparent);
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -8px 12px color-mix(in srgb, var(--bg) 36%, transparent),
+    0 5px 14px rgba(0,0,0,.36),
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 0 15px color-mix(in srgb, var(--accent) 38%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hn-ball::before {
+  content: '';
+  position: absolute;
+  inset: 5px 10px auto;
+  height: 13px;
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0));
   pointer-events: none;
 }
 
