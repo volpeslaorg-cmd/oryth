@@ -545,3 +545,73 @@ button:not(:disabled):active {
 :root[data-motion='reduced'] .development-upgrade {
   transition: none !important;
 }
+
+
+/* ORYTH v21 — softly tinted, shader-like 3D active home lens. */
+.hn-ball {
+  background:
+    radial-gradient(ellipse at 31% 19%, rgba(255,255,255,.34) 0%, rgba(255,255,255,.12) 18%, transparent 43%),
+    radial-gradient(ellipse at 72% 83%, color-mix(in srgb, var(--accent) 38%, #07111e) 0%, transparent 57%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--accent) 58%, var(--panel-solid) 42%) 0%,
+      color-mix(in srgb, var(--accent) 72%, var(--panel-solid) 28%) 46%,
+      color-mix(in srgb, var(--accent) 48%, #101722 52%) 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,.24),
+    inset 0 -5px 9px rgba(0,0,0,.24),
+    0 5px 12px rgba(0,0,0,.22),
+    0 0 13px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.hn-ball::before {
+  inset: 5px 10px auto;
+  height: 15px;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 58%, transparent);
+  filter: blur(.35px);
+  opacity: .82;
+}
+.hn-ball::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 28% 22%, rgba(255,255,255,.2), transparent 38%),
+    linear-gradient(155deg, transparent 42%, rgba(0,0,0,.14));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.home-activity-action,
+.activity-save-action,
+.account-3d-action {
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, #fff 28%) !important;
+  background:
+    linear-gradient(155deg,
+      color-mix(in srgb, var(--accent) 94%, #fff 6%),
+      color-mix(in srgb, var(--accent) 72%, #101827 28%)) !important;
+  color: color-mix(in srgb, var(--bg) 84%, #000 16%) !important;
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--accent) 52%, #07111d 48%),
+    0 9px 17px color-mix(in srgb, var(--accent) 26%, transparent),
+    inset 0 2px 0 rgba(255,255,255,.5),
+    inset 0 -2px 4px rgba(0,0,0,.2) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.16);
+  transform: translateY(0);
+  transition: transform 100ms ease, box-shadow 100ms ease, filter 120ms ease;
+}
+.home-activity-action:active,
+.activity-save-action:active,
+.account-3d-action:active {
+  transform: translateY(4px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--accent) 48%, #07111d 52%),
+    0 3px 7px rgba(0,0,0,.2),
+    inset 0 3px 6px rgba(0,0,0,.24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-activity-action,
+  .activity-save-action,
+  .account-3d-action { transition: none !important; }
+}
+:root[data-motion='reduced'] .home-activity-action,
+:root[data-motion='reduced'] .activity-save-action,
+:root[data-motion='reduced'] .account-3d-action { transition: none !important; }
