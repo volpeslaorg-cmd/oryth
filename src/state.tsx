@@ -97,7 +97,7 @@ interface AppContextValue {
   completeLesson(lessonId: string, title: string): void;
   saveQuizScore(lessonId: string, score: number): void;
   setAi(settings: AiSettings): void;
-  setPrefs(patch: Partial<Prefs>): void;
+  setPrefs(patch: Omit<Partial<Prefs>, 'notifications'> & { notifications?: Partial<Prefs['notifications']> }): void;
   addCustomCategory(name: string): string | null;
   removeCustomCategory(id: string): void;
   loadSample(): void;
@@ -608,7 +608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setData((prev) => ({ ...prev, ai: settings }));
   }, []);
 
-  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+  const setPrefs = useCallback((patch: Omit<Partial<Prefs>, 'notifications'> & { notifications?: Partial<Prefs['notifications']> }) => {
     setData((prev) => ({
       ...prev,
       prefs: {
