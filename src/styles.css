@@ -3222,3 +3222,98 @@ body {
   .route-main { animation: none !important; }
 }
 :root[data-motion='reduced'] .route-main { animation: none !important; }
+
+/* Theme-aware, high-contrast button surfaces across all ten palettes. */
+.btn:not(:disabled) {
+  color: var(--text);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent-2) 24%, var(--panel-solid)),
+    color-mix(in srgb, var(--accent) 16%, var(--panel-solid)) 48%,
+    var(--panel-solid)
+  );
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line-strong));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--bg) 76%, #000),
+    0 7px 14px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 18%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 24%, transparent);
+}
+.btn-primary:not(:disabled) {
+  color: color-mix(in srgb, var(--bg) 88%, #000);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-2) 82%, white),
+    color-mix(in srgb, var(--accent) 78%, white) 48%,
+    var(--accent)
+  );
+  border-color: color-mix(in srgb, var(--accent-2) 72%, white);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--accent) 58%, var(--bg)),
+    0 8px 16px color-mix(in srgb, var(--accent) 25%, transparent),
+    inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(0,0,0,.16);
+}
+.btn-ghost:not(:disabled) {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel-solid));
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line-strong));
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--bg) 78%, #000),
+    inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
+}
+.btn-danger:not(:disabled) {
+  color: #ffd6dc;
+  background: linear-gradient(145deg, rgba(190, 54, 78, .34), rgba(92, 24, 40, .48));
+  border-color: rgba(255, 135, 155, .62);
+  box-shadow:
+    0 3px 0 rgba(45, 8, 20, .72),
+    0 6px 13px rgba(255, 90, 120, .12),
+    inset 0 1px 0 rgba(255,255,255,.16);
+}
+.quick-tile,
+.more-tile {
+  color: var(--text);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 15%, var(--panel)),
+    color-mix(in srgb, var(--panel-solid) 94%, var(--bg))
+  );
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--bg) 78%, #000),
+    0 7px 14px rgba(0,0,0,.16),
+    inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
+}
+.quick-tile:active,
+.more-tile:active,
+.btn:not(:disabled):active {
+  transform: translateY(2px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--bg) 78%, #000),
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
+}
+.mini-btn {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-solid));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line-strong));
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--bg) 80%, #000),
+    inset 0 1px 0 color-mix(in srgb, white 13%, transparent);
+}
+.btn:focus-visible,
+.quick-tile:focus-visible,
+.more-tile:focus-visible,
+.mini-btn:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .quick-tile,
+  .more-tile,
+  .mini-btn {
+    transition: none !important;
+  }
+}
+
