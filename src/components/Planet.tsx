@@ -478,7 +478,7 @@ function surfaceFbm(x: number, y: number, z: number, octaves: number, scale: num
  * Mipmaps and capped mobile anisotropy keep the final texture sharp at distance
  * without forcing the full CPU bake on lower-powered devices.
  */
-function makeSurfaceTexture(
+async function makeSurfaceTexture(
   seed: [number, number, number],
   anisotropy: number,
   mobileDevice: boolean,
