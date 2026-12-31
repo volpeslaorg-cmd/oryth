@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData } from '../types';
 import { useApp, emptyData } from '../state';
 import { getFreshSession, type OrythSession } from '../lib/supabase-auth';
@@ -54,6 +54,8 @@ type PendingChoice = { cloud: CloudAppState };
 
 export default function CloudRecoveryPanel({ session, lang }: { session: OrythSession; lang: 'fa' | 'en' }) {
   const app = useApp();
+  const dataRef = useRef(app.data);
+  useEffect(() => { dataRef.current = app.data; }, [app.data]);
   const fa = lang === 'fa';
   const [status, setStatus] = useState(fa ? 'در حال بررسی نسخهٔ ابری…' : 'Checking cloud backup…');
   const [busy, setBusy] = useState(false);
@@ -68,8 +70,8 @@ export default function CloudRecoveryPanel({ session, lang }: { session: OrythSe
     try {
       const freshSession = await getFreshSession();
       const activeSession = freshSession?.user.id === current.user.id ? freshSession : current;
-      const local = app.data;
       const cloud = await fetchCloudAppState(activeSession.user.id, activeSession.access_token);
+      const local = dataRef.current;
       const localHasData = hasUserData(local);
 
       if (!cloud) {
