@@ -53,6 +53,7 @@ function Shell() {
   const [activityFormRequest, setActivityFormRequest] = useState(0);
   const [activityFormDate, setActivityFormDate] = useState<string | undefined>(undefined);
   const [activityToEdit, setActivityToEdit] = useState<Activity | null>(null);
+  const [developVisited, setDevelopVisited] = useState(false);
   const lastMain = useRef<Page>('home');
   const scrollPos = useRef(0);
   const nextScrollPos = useRef(0);
@@ -105,6 +106,7 @@ function Shell() {
 
   const go = useCallback((next: Page) => {
     if (next === page) return;
+    if (next === 'develop') setDevelopVisited(true);
     if (isTab(page)) {
       lastMain.current = page;
       scrollPos.current = window.scrollY;
@@ -142,21 +144,27 @@ function Shell() {
 
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
-      <main key={page} className="route-main">
-        {page === 'home' && <div className="route-view"><Home go={go} onAddActivity={openActivityForm} active /></div>}
-        {page === 'calendar' && <div className="route-view"><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
-        {page === 'activities' && <div className="route-view"><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
-        {page === 'inner' && <div className="route-view"><Inner onBack={back} /></div>}
-        {page === 'more' && <div className="route-view"><More go={go} /></div>}
-        {page === 'develop' && <Develop onBack={back} />}
-        {page === 'missions' && <Missions onBack={back} go={go} />}
-        {page === 'ai' && <AI onBack={back} />}
-        {page === 'memory' && <MemoryPage onBack={back} />}
-        {page === 'stories' && <Stories onBack={back} />}
-        {page === 'reports' && <Reports onBack={back} />}
-        {page === 'support' && <Support onBack={back} />}
-        {page === 'astronomy' && <Astronomy onBack={back} />}
-        {page === 'settings' && <Settings onBack={back} go={go} />}
+      <main className="route-main">
+        <div className={`route-view ${page === 'home' ? 'route-view-active' : 'route-view-hidden'}`} aria-hidden={page !== 'home'}>
+          <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
+        </div>
+        {page === 'calendar' && <div className="route-view route-view-active"><CalendarPage key={lang} onAddActivity={openActivityForm} onEditActivity={openActivityEditor} /></div>}
+        {page === 'activities' && <div className="route-view route-view-active"><Activities formRequest={activityFormRequest} formDate={activityFormDate} requestedEdit={activityToEdit} /></div>}
+        {page === 'inner' && <div className="route-view route-view-active"><Inner onBack={back} /></div>}
+        {page === 'more' && <div className="route-view route-view-active"><More go={go} /></div>}
+        {developVisited && (
+          <div className={`route-view ${page === 'develop' ? 'route-view-active' : 'route-view-hidden'}`} aria-hidden={page !== 'develop'}>
+            <Develop onBack={back} />
+          </div>
+        )}
+        {page === 'missions' && <div className="route-view route-view-active"><Missions onBack={back} go={go} /></div>}
+        {page === 'ai' && <div className="route-view route-view-active"><AI onBack={back} /></div>}
+        {page === 'memory' && <div className="route-view route-view-active"><MemoryPage onBack={back} /></div>}
+        {page === 'stories' && <div className="route-view route-view-active"><Stories onBack={back} /></div>}
+        {page === 'reports' && <div className="route-view route-view-active"><Reports onBack={back} /></div>}
+        {page === 'support' && <div className="route-view route-view-active"><Support onBack={back} /></div>}
+        {page === 'astronomy' && <div className="route-view route-view-active"><Astronomy onBack={back} /></div>}
+        {page === 'settings' && <div className="route-view route-view-active"><Settings onBack={back} go={go} /></div>}
       </main>
       <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}

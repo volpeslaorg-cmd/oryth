@@ -390,3 +390,38 @@ html.lang-en .page-title {
   animation: none !important;
   will-change: auto;
 }
+
+
+/* Stage 3: animate the active view, not the whole application shell.
+   Cached Home/Develop views can be hidden without destroying their WebGL scenes. */
+.route-main {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto;
+}
+.route-view.route-view-active {
+  animation: oryth-route-transition 200ms ease-out both !important;
+}
+.route-view-hidden {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-view.route-view-active { animation: none !important; }
+}
+:root[data-motion='reduced'] .route-view.route-view-active {
+  animation: none !important;
+}
+
+/* Avoid delayed synthetic clicks and give every enabled control immediate press feedback. */
+button {
+  touch-action: manipulation;
+}
+button:not(:disabled):active {
+  filter: brightness(1.08);
+}
+.nav-item {
+  transition:
+    color 90ms ease,
+    background-color 90ms ease,
+    box-shadow 90ms ease;
+}

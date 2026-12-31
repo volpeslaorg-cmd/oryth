@@ -606,7 +606,6 @@ function makeMeteorTexture(): THREE.CanvasTexture {
 export default function Planet({
   evolution,
   variant = 'home',
-  active = true,
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
@@ -683,7 +682,7 @@ export default function Planet({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || (variant === 'home' && !active)) return;
+    if (!host) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -1963,6 +1962,7 @@ export default function Planet({
         pinchStartZoom = zoomTarget;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerMove = (ev: PointerEvent) => {
@@ -1997,6 +1997,7 @@ export default function Planet({
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerUp = (ev: PointerEvent) => {
@@ -2015,6 +2016,7 @@ export default function Planet({
         velPitch = 0;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onWheel = (ev: WheelEvent) => {
@@ -2022,6 +2024,7 @@ export default function Planet({
       ev.preventDefault();
       zoomTarget = clamp(zoomTarget * Math.exp(ev.deltaY * 0.001), 0.64, 1.18);
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     if (variant === 'home' && rotateHitArea) {
@@ -2314,7 +2317,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, devKey, seedKey, retryTick]);
+  }, [variant, quality, devKey, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
