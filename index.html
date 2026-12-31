@@ -79,7 +79,17 @@
         Object.keys(palette).forEach((key) => root.style.setProperty("--oryth-splash-" + key, palette[key]));
         const themeColor = document.querySelector('meta[name="theme-color"]');
         if (themeColor) themeColor.setAttribute("content", palette.bg);
-
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-live="polite">
+      <div class="sys"><div class="orbit"></div><div class="planet"></div></div>
+      <b>ORYTH</b>
+      <small>سیاره‌ات داره آماده می‌شه…</small>
+    </div>
+    <script>
+      (() => {
         const flags = { data: false, fonts: false, home: false, planet: false };
         let done = false;
         const splash = document.getElementById("splash");
@@ -87,7 +97,7 @@
           if (!done && flags.data && flags.fonts && flags.home && flags.planet) window.orythReady();
         };
         window.orythReady = () => {
-          if (done) return;
+          if (done || !splash) return;
           done = true;
           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             splash.remove();
@@ -105,13 +115,6 @@
         window.addEventListener("oryth:planet-frame-ready", () => mark("planet"), { once: true });
       })();
     </script>
-  </head>
-  <body>
-    <div id="splash" role="status" aria-live="polite">
-      <div class="sys"><div class="orbit"></div><div class="planet"></div></div>
-      <b>ORYTH</b>
-      <small>سیاره‌ات داره آماده می‌شه…</small>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
