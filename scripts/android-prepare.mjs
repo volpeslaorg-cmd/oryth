@@ -23,6 +23,20 @@ if (!/versionCode\s*=?\s*\d+/.test(gradle) || !/versionName\s*=?\s*["'][^"']+["'
 }
 gradle = gradle.replace(/versionCode\s*=?\s*\d+/, 'versionCode ' + versionCode);
 gradle = gradle.replace(/versionName\s*=?\s*["'][^"']+["']/, 'versionName "' + versionName + '"');
+const releaseMatch = gradle.match(/release\s*\{([\s\S]*?)\n\s*\}/);
+if (!releaseMatch) throw new Error('Could not locate the generated Android release buildType; refusing to guess.');
+let releaseConfig = releaseMatch[1];
+if (/minifyEnabled\s+(?:false|true)/.test(releaseConfig)) {
+  releaseConfig = releaseConfig.replace(/minifyEnabled\s+(?:false|true)/, 'minifyEnabled true');
+} else {
+  releaseConfig = '\n            minifyEnabled true' + releaseConfig;
+}
+if (/shrinkResources\s+(?:false|true)/.test(releaseConfig)) {
+  releaseConfig = releaseConfig.replace(/shrinkResources\s+(?:false|true)/, 'shrinkResources true');
+} else {
+  releaseConfig = '\n            shrinkResources true' + releaseConfig;
+}
+gradle = gradle.replace(releaseMatch[0], releaseMatch[0].replace(releaseMatch[1], releaseConfig));
 fs.writeFileSync(gradlePath, gradle);
 
 const manifestPath = 'android/app/src/main/AndroidManifest.xml';

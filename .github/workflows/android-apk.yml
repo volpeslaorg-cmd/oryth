@@ -214,6 +214,9 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk out/ORYTH.apk
           ls -la out
 
+      - name: Enforce the strict 8 MB signed APK budget
+        run: node scripts/check-apk-size.mjs out/ORYTH.apk
+
       - name: Upload owner-review artifact
         uses: actions/upload-artifact@v7
         with:
