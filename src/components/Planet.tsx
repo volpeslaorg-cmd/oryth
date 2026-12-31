@@ -620,6 +620,49 @@ function makeMeteorTexture(): THREE.CanvasTexture {
    کامپوننت سیاره
    ============================================================ */
 
+
+function estimateSceneResourceBytes(scene: THREE.Scene): number {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const textures = new Set<THREE.Texture>();
+  const visited = new WeakSet<object>();
+  const collectTextures = (value: unknown, depth = 0): void => {
+    if (value instanceof THREE.Texture) { textures.add(value); return; }
+    if (!value || typeof value !== 'object' || depth > 3) return;
+    const object = value as Record<string, unknown>;
+    if (visited.has(object)) return;
+    visited.add(object);
+    Object.values(object).forEach((nested) => collectTextures(nested, depth + 1));
+  };
+  let bytes = 0;
+  scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh && mesh.geometry && !geometries.has(mesh.geometry)) {
+      geometries.add(mesh.geometry);
+      Object.values(mesh.geometry.attributes).forEach((attribute) => { bytes += attribute.array.byteLength; });
+      if (mesh.geometry.index) bytes += mesh.geometry.index.array.byteLength;
+    }
+    const instanced = object as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh) {
+      bytes += instanced.instanceMatrix.array.byteLength;
+      if (instanced.instanceColor) bytes += instanced.instanceColor.array.byteLength;
+    }
+    if (mesh.isMesh && mesh.material) {
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => collectTextures(material));
+    }
+  });
+  for (const texture of textures) {
+    const image = texture.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number; data?: ArrayBufferView } | undefined;
+    if (image?.data && ArrayBuffer.isView(image.data)) {
+      bytes += image.data.byteLength;
+      continue;
+    }
+    const width = image?.width ?? image?.videoWidth ?? image?.naturalWidth ?? 0;
+    const height = image?.height ?? image?.videoHeight ?? image?.naturalHeight ?? 0;
+    if (width > 0 && height > 0) bytes += Math.ceil(width * height * 4 * (texture.generateMipmaps ? 4 / 3 : 1));
+  }
+  return bytes;
+}
 export default function Planet({
   evolution,
   variant = 'home',
@@ -1156,15 +1199,7 @@ export default function Planet({
     const buildMeshes: THREE.Mesh[] = [];
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
-    const renderBuilds = () => {
-      const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
-      buildsRoot.clear();
-      buildMeshes.length = 0;
-      buildDisposables.splice(0).forEach((resource) => resource.dispose());
-      if (!buildsRef.current.length) {
-        if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, 0);
-        return;
-      }
+    const createBuildResourceBundle = () => {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1569,13 +1604,29 @@ export default function Planet({
           addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.005, z - 0.007, 0.002, 0.005, 0.001);
         }
       };
-
-      for (const region of buildsRef.current) {
+      return { buildTextures, buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse };
+    };
+    type BuildResourceBundle = ReturnType<typeof createBuildResourceBundle>;
+    let buildResourceBundle: BuildResourceBundle | null = null;
+    const getBuildResourceBundle = (): BuildResourceBundle => {
+      if (!buildResourceBundle) buildResourceBundle = createBuildResourceBundle();
+      return buildResourceBundle;
+    };
+    type RegionRenderCache = { signature: string; group: THREE.Group; disposables: { dispose(): void }[]; pickMeshes: THREE.Mesh[] };
+    const regionGroups = new Map<string, RegionRenderCache>();
+    const disposeRegion = (cached: RegionRenderCache) => {
+      cached.group.parent?.remove(cached.group);
+      cached.disposables.forEach((resource) => resource.dispose());
+    };
+    const renderBuildRegion = (region: BuildRegion): RegionRenderCache => {
+      const { buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse } = getBuildResourceBundle();
+      const regionDisposables: { dispose(): void }[] = [];
+      const regionPickMeshes: THREE.Mesh[] = [];
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
-        buildsRoot.add(cluster);
+
         const count = region.itemId === 'grove'
           ? Math.min(lowPower ? 8 : 28, Math.max(lowPower ? 5 : 20, region.units * (lowPower ? 4 : 12)))
           : region.itemId === 'orchard'
@@ -1619,7 +1670,7 @@ export default function Planet({
             waterPositions.setXY(v, px * wobble, py * wobble);
           }
           waterGeo.computeVertexNormals();
-          buildDisposables.push(waterGeo);
+          regionDisposables.push(waterGeo);
           // A recessed, irregular dark basin under the water gives the pond visible depth.
           const basinGeo = waterGeo.clone();
           const basinPositions = basinGeo.getAttribute('position') as THREE.BufferAttribute;
@@ -1628,7 +1679,7 @@ export default function Planet({
             basinPositions.setZ(v, -0.0015 - (1 - radius) * 0.009);
           }
           basinGeo.computeVertexNormals();
-          buildDisposables.push(basinGeo);
+          regionDisposables.push(basinGeo);
           addMesh(cluster, basinGeo, buildMaterials.waterBed, 0, 0.005, 0,
             region.radius * 0.65, region.radius * 0.46, 1, -Math.PI / 2);
           const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0055, 0,
@@ -1913,10 +1964,45 @@ export default function Planet({
         pickTarget.position.set(0, 0.03, 0);
         pickTarget.userData.buildId = region.id;
         cluster.add(pickTarget);
-        buildMeshes.push(pickTarget);
+        regionPickMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
+      return {
+        signature: JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]),
+        group: cluster,
+        disposables: regionDisposables,
+        pickMeshes: regionPickMeshes,
+      };
+    };
+    const renderBuilds = () => {
+      const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
+      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region]));
+      for (const [regionId, cached] of regionGroups) {
+        if (!desiredRegions.has(regionId)) {
+          disposeRegion(cached);
+          regionGroups.delete(regionId);
+        }
       }
-      if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, buildsRef.current.length);
+      if (desiredRegions.size === 0) {
+        buildMeshes.length = 0;
+        if (buildResourceBundle) {
+          buildDisposables.splice(0).forEach((resource) => resource.dispose());
+          buildResourceBundle = null;
+        }
+        if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, 0);
+        return;
+      }
+      for (const region of desiredRegions.values()) {
+        const signature = JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]);
+        const cached = regionGroups.get(region.id);
+        if (cached?.signature === signature) continue;
+        if (cached) disposeRegion(cached);
+        const rendered = renderBuildRegion(region);
+        regionGroups.set(region.id, rendered);
+        buildsRoot.add(rendered.group);
+      }
+      buildMeshes.length = 0;
+      for (const cached of regionGroups.values()) buildMeshes.push(...cached.pickMeshes);
+      if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, desiredRegions.size);
     };
     buildsUpdateRef.current = renderBuilds;
     renderBuilds();
@@ -2299,6 +2385,7 @@ export default function Planet({
             const windowMs = sampleNow - diagnosticWindowStart;
             let sceneObjects = 0;
             scene.traverse(() => { sceneObjects += 1; });
+            const estimatedResourceBytes = estimateSceneResourceBytes(scene);
             recordPlanetFrame(
               variant,
               diagnosticFrameTotal / Math.max(1, diagnosticFrames),
@@ -2308,6 +2395,7 @@ export default function Planet({
               renderer.info.memory.geometries,
               renderer.info.memory.textures,
               sceneObjects,
+              estimatedResourceBytes,
             );
             diagnosticWindowStart = sampleNow;
             diagnosticFrames = 0;
@@ -2374,6 +2462,8 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
+      for (const cached of regionGroups.values()) disposeRegion(cached);
+      regionGroups.clear();
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
