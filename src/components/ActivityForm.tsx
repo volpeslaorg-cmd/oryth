@@ -5,6 +5,7 @@ import { catName, categoryOf, importanceLabel } from '../lib/game';
 import { effectiveMinutes, scoreActivity } from '../lib/scoring';
 import { addDays, clockText, isValidDateKey, longDate, minutesBetween, num, todayKey } from '../lib/date';
 import { parseActivityText } from '../lib/ai';
+import { validateActivityTime } from '../lib/activity-time';
 import { useT } from '../lib/useT';
 import type { TKey } from '../lib/i18n';
 import Sheet from './Sheet';
@@ -72,11 +73,13 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
   const [showNewTopic, setShowNewTopic] = useState(false);
   const [topicPickerOpen, setTopicPickerOpen] = useState(false);
   const tickRef = useRef<number | null>(null);
+  const savingRef = useRef(false);
   const formAnchorRef = useRef<HTMLElement | null>(null);
 
   // مقداردهی اولیه هنگام باز شدن
   useEffect(() => {
-    if (!open) return;
+    if (!open) { savingRef.current = false; return; }
+    savingRef.current = false;
     if (editing) {
       setTitle(editing.title);
       setCategory(editing.category);
@@ -190,18 +193,35 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       app.notify(t('af.needTimes'));
       return;
     }
-    if (timeMode === 'manual') {
-      const startAt = new Date(`${date}T${startTime}:00`);
-      const endAt = new Date(`${manualEndDate}T${endTime}:00`);
-      const now = new Date();
-      if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || startAt.getTime() > now.getTime() || endAt.getTime() > now.getTime()) {
-        app.notify(lang === 'fa' ? 'زمان شروع یا پایان فعالیت نمی‌تواند در آینده باشد.' : 'The activity start or end time cannot be in the future.');
-        return;
-      }
+    const timeValidation = validateActivityTime(app.data.activities, {
+      date,
+      startTime: timeMode === 'manual' ? startTime : undefined,
+      endTime: timeMode === 'manual' ? endTime : undefined,
+      minutes,
+      timeMode,
+    }, editing?.id);
+    if (timeValidation.futureTime) {
+      app.notify(lang === 'fa' ? 'زمان شروع یا پایان فعالیت نمی‌تواند در آینده باشد.' : 'The activity start or end time cannot be in the future.');
+      return;
     }
+    if (timeValidation.zeroManualDuration) {
+      app.notify(lang === 'fa' ? 'زمان شروع و پایان نمی‌توانند یکسان باشند.' : 'Start and end times cannot be identical.');
+      return;
+    }
+    if (timeValidation.overLimitDate) {
+      app.notify(lang === 'fa'
+        ? `مجموع زمان فعالیت‌های ${longDate(timeValidation.overLimitDate, lang)} نمی‌تواند بیشتر از ۲۴ ساعت باشد.`
+        : `Total activity time on ${longDate(timeValidation.overLimitDate, lang)} cannot exceed 24 hours.`);
+      return;
+    }
+    if (timeValidation.overlaps && !window.confirm(lang === 'fa'
+      ? 'این فعالیت با زمان یک فعالیت ثبت‌شده هم‌پوشانی دارد. با این حال ثبت شود؟'
+      : 'This activity overlaps an existing activity. Save it anyway?')) return;
     if (minutes > 12 * 60 && !window.confirm(t('af.longDurationConfirm', { m: num(minutes, lang) }))) {
       return;
     }
+    if (savingRef.current) return;
+    savingRef.current = true;
     const input = {
       title: cleanTitle,
       note,
@@ -223,6 +243,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
     }
     if (inline && !editing) {
+      savingRef.current = false;
       setTitle(''); setCategory('learn'); setDate(todayKey()); setTimeMode('none');
       setStartTime(''); setEndTime(''); setTimerMinutes(0); setTimerSeconds(0); setImportance(3);
       setCompleted(true); setNote(''); setAiText(''); setAiOpen(false); setAiAssisted(false); setTimerRunning(false);

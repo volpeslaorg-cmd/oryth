@@ -472,16 +472,26 @@ function surfaceFbm(x: number, y: number, z: number, octaves: number, scale: num
 }
 
 /**
- * Bake the existing seeded 3D terrain fields once into an equirectangular
- * 2048×1024 data texture. The low-resolution bake is upscaled only after
- * sampling the same spherical noise field, so the coastline/placement seed
- * and the existing 3D land mask remain untouched.
+ * Bake the existing seeded 3D terrain fields into an equirectangular
+ * 2048×1024 data texture with a device-aware source resolution. Phones use
+ * a 1024×512 bake (512×256 on low-power hardware); desktop uses full resolution.
+ * Mipmaps and capped mobile anisotropy keep the final texture sharp at distance
+ * without forcing the full CPU bake on lower-powered devices.
  */
-function makeSurfaceTexture(seed: [number, number, number], anisotropy: number): THREE.CanvasTexture {
-  const bakeWidth = 512;
-  const bakeHeight = 256;
+function makeSurfaceTexture(
+  seed: [number, number, number],
+  anisotropy: number,
+  mobileDevice: boolean,
+  lowPower: boolean,
+): THREE.CanvasTexture {
   const textureWidth = 2048;
   const textureHeight = 1024;
+  // Keep the full 2048×1024 GPU texture and mip chain. Bake at 1024×512 on
+  // phones (512×256 on low-power devices) to avoid a long synchronous startup
+  // stall; desktop devices bake the complete source resolution.
+  const bakeScale = lowPower ? 0.25 : mobileDevice ? 0.5 : 1;
+  const bakeWidth = Math.round(textureWidth * bakeScale);
+  const bakeHeight = Math.round(textureHeight * bakeScale);
   const baked = document.createElement('canvas');
   baked.width = bakeWidth;
   baked.height = bakeHeight;
@@ -530,10 +540,14 @@ function makeSurfaceTexture(seed: [number, number, number], anisotropy: number):
   canvas.width = textureWidth;
   canvas.height = textureHeight;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Unable to upscale the planet surface texture.');
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(baked, 0, 0, textureWidth, textureHeight);
+  if (!context) throw new Error('Unable to prepare the planet surface texture.');
+  if (bakeWidth === textureWidth && bakeHeight === textureHeight) {
+    context.putImageData(image, 0, 0);
+  } else {
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(baked, 0, 0, textureWidth, textureHeight);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.NoColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
@@ -541,7 +555,7 @@ function makeSurfaceTexture(seed: [number, number, number], anisotropy: number):
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = Math.max(1, anisotropy);
+  texture.anisotropy = Math.max(1, Math.min(mobileDevice ? 4 : 8, anisotropy));
   texture.needsUpdate = true;
   return texture;
 }
@@ -606,7 +620,6 @@ function makeMeteorTexture(): THREE.CanvasTexture {
 export default function Planet({
   evolution,
   variant = 'home',
-  active = true,
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
@@ -683,7 +696,7 @@ export default function Planet({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || (variant === 'home' && !active)) return;
+    if (!host) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -949,7 +962,12 @@ export default function Planet({
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
 
     // سطح سیاره — bake once; the same seeded spherical noise keeps the existing land pattern.
-    const surfaceTexture = makeSurfaceTexture(seedRef.current, renderer.capabilities.getMaxAnisotropy());
+    const surfaceTexture = makeSurfaceTexture(
+      seedRef.current,
+      renderer.capabilities.getMaxAnisotropy(),
+      mobileDevice,
+      lowPower,
+    );
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
       uniforms: { uTime, uProgress, uSun, uSeed, uSurfaceTexture: { value: surfaceTexture }, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
@@ -1963,6 +1981,7 @@ export default function Planet({
         pinchStartZoom = zoomTarget;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerMove = (ev: PointerEvent) => {
@@ -1997,6 +2016,7 @@ export default function Planet({
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerUp = (ev: PointerEvent) => {
@@ -2015,6 +2035,7 @@ export default function Planet({
         velPitch = 0;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onWheel = (ev: WheelEvent) => {
@@ -2022,6 +2043,7 @@ export default function Planet({
       ev.preventDefault();
       zoomTarget = clamp(zoomTarget * Math.exp(ev.deltaY * 0.001), 0.64, 1.18);
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     if (variant === 'home' && rotateHitArea) {
@@ -2314,7 +2336,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, devKey, seedKey, retryTick]);
+  }, [variant, quality, devKey, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
