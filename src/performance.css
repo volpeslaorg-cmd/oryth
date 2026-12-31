@@ -469,3 +469,79 @@ button:not(:disabled):active {
 :root[data-motion='reduced'] .planet-build-drawer {
   animation: none !important;
 }
+
+
+/* Stage 5 — tactile controls, equal calendar category filters, and motion safety. */
+.btn,
+.quick-tile,
+.mini-btn,
+.send-btn,
+.development-upgrade {
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--accent) 24%, var(--panel-solid)),
+    0 6px 12px rgba(0, 0, 0, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .16);
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    filter 140ms ease,
+    background-color 140ms ease;
+}
+.btn:active,
+.quick-tile:active,
+.mini-btn:active,
+.send-btn:active,
+.development-upgrade:active {
+  transform: translateY(2px) scale(.99);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--accent) 18%, var(--panel-solid)),
+    inset 0 2px 5px rgba(0, 0, 0, .2);
+}
+.btn-primary {
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--accent) 58%, #12304c),
+    0 9px 18px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .42);
+}
+.btn-primary:active {
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--accent) 45%, #12304c),
+    inset 0 2px 5px rgba(0, 0, 0, .18);
+}
+.calendar-filter-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  overflow: visible !important;
+  width: 100%;
+}
+.calendar-filter-row > .chip {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: center;
+  padding-inline: 5px;
+  overflow: hidden;
+}
+.calendar-filter-row .calendar-filter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .quick-tile,
+  .mini-btn,
+  .send-btn,
+  .development-upgrade {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .btn,
+:root[data-motion='reduced'] .quick-tile,
+:root[data-motion='reduced'] .mini-btn,
+:root[data-motion='reduced'] .send-btn,
+:root[data-motion='reduced'] .development-upgrade {
+  transition: none !important;
+}
