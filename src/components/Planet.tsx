@@ -483,7 +483,7 @@ function makeSurfaceTexture(
   anisotropy: number,
   mobileDevice: boolean,
   lowPower: boolean,
-): THREE.CanvasTexture {
+): Promise<THREE.CanvasTexture> {
   const textureWidth = 2048;
   const textureHeight = 1024;
   // Keep the full 2048×1024 GPU texture and mip chain. Bake at 1024×512 on
@@ -502,6 +502,9 @@ function makeSurfaceTexture(
   const seedY = seed[1] * 0.37;
   const seedZ = seed[2] * 0.37;
   for (let y = 0; y < bakeHeight; y++) {
+    // Yield periodically so the first planet frame and touch input are not blocked
+    // by the CPU terrain bake on mobile devices.
+    if (y > 0 && y % 4 === 0) await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     const latitude = Math.PI * (0.5 - y / (bakeHeight - 1));
     const cosLat = Math.cos(latitude);
     const py = Math.sin(latitude);
@@ -961,18 +964,34 @@ export default function Planet({
     // Each saved planet seed selects one dry, lifeless geological appearance.
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
 
-    // سطح سیاره — bake once; the same seeded spherical noise keeps the existing land pattern.
-    const surfaceTexture = makeSurfaceTexture(
-      seedRef.current,
-      renderer.capabilities.getMaxAnisotropy(),
-      mobileDevice,
-      lowPower,
+    // Start with a neutral 1px texture so the planet can render immediately.
+    // The detailed seeded surface is baked in short tasks and swapped in when ready.
+    let surfaceTexture: THREE.Texture = new THREE.DataTexture(
+      new Uint8Array([128, 128, 128, 128]), 1, 1, THREE.RGBAFormat,
     );
+    surfaceTexture.needsUpdate = true;
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
       uniforms: { uTime, uProgress, uSun, uSeed, uSurfaceTexture: { value: surfaceTexture }, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
+    });
+    let effectDisposed = false;
+    void makeSurfaceTexture(
+      seedRef.current,
+      renderer.capabilities.getMaxAnisotropy(),
+      mobileDevice,
+      lowPower,
+    ).then((bakedTexture) => {
+      if (effectDisposed) {
+        bakedTexture.dispose();
+        return;
+      }
+      surfaceMat.uniforms.uSurfaceTexture.value = bakedTexture;
+      surfaceTexture.dispose();
+      surfaceTexture = bakedTexture;
+    }).catch(() => {
+      // Keep the neutral fallback texture if a device cannot complete the bake.
     });
     const surface = new THREE.Mesh(surfaceGeo, surfaceMat);
     world.add(surface);
@@ -2145,6 +2164,9 @@ export default function Planet({
       surfaceMat.uniforms.uTextureResolution.value = lowPower
         ? (interactionActive ? 1536 : 2048)
         : (interactionActive ? 2048 : 2560);
+      // Skip the costly procedural micro-noise while the user is actively
+      // rotating/zooming; restore full configured detail as soon as input ends.
+      surfaceMat.uniforms.uDetail.value = interactionActive || quality === 'low' ? 0 : 1;
       const preview = previewRef.current;
       if (preview) {
         previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
@@ -2282,6 +2304,7 @@ export default function Planet({
     startAnimation();
 
     return () => {
+      effectDisposed = true;
       stopAnimation();
       cancelAnimationFrame(resizeFrame);
       visibilityObserver?.disconnect();
