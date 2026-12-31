@@ -3,18 +3,115 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#17100a" />
+    <meta name="theme-color" content="#030912" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" /></noscript>
     <meta
       name="description"
       content="Oryth؛ شبیه‌ساز رشد شخصی در قالب یک جهان فضایی. فعالیت‌های واقعی تو سیاره‌ات را می‌سازند."
     />
     <link rel="icon" type="image/svg+xml" href="/oryth-mark.svg" />
     <title>Oryth | سیارهٔ من</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; background: var(--oryth-splash-bg, #030912); }
+      #splash {
+        --a: var(--oryth-splash-accent, #e7a84c);
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 22px;
+        background: radial-gradient(circle at 50% 42%, var(--oryth-splash-center, #18202b), var(--oryth-splash-bg, #030912) 60%);
+        color: var(--oryth-splash-text, #d6fbff);
+        font-family: Vazirmatn, Tahoma, sans-serif;
+        transition: opacity .45s ease;
+        opacity: 1;
+      }
+      #splash.hide { opacity: 0; pointer-events: none; }
+      #splash .sys { position: relative; width: 170px; height: 170px; }
+      #splash .planet {
+        position: absolute; inset: 38px; border-radius: 50%;
+        background: radial-gradient(circle at 32% 28%, var(--oryth-splash-highlight, #f0a070), var(--oryth-splash-planet, #a43d1d) 40%, var(--oryth-splash-shadow, #3a1207) 75%, #080a12);
+        box-shadow: 0 0 34px var(--a);
+      }
+      #splash .orbit {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 1.5px solid #ffffff1c; border-top-color: var(--a);
+        animation: oryth-splash-spin 1.4s linear infinite;
+      }
+      #splash .orbit::after {
+        content: ""; position: absolute; top: 19px; right: 19px;
+        width: 11px; height: 11px; border-radius: 50%;
+        background: #fff; box-shadow: 0 0 12px 3px var(--a);
+      }
+      @keyframes oryth-splash-spin { to { transform: rotate(360deg); } }
+      #splash b { font-size: 34px; letter-spacing: 3px; direction: ltr; text-shadow: 0 0 18px var(--a); }
+      #splash small { color: var(--oryth-splash-muted, #8fb8c4); font-size: 14px; }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .orbit { animation: none; }
+        #splash { transition: none; }
+      }
+    </style>
+    <script>
+      (() => {
+        const palettes = {
+          amber:   { bg:"#100b06", center:"#2c1c0d", accent:"#e7a84c", highlight:"#f0a070", planet:"#a43d1d", shadow:"#3a1207", text:"#fff1dc", muted:"#c0a27a" },
+          ocean:   { bg:"#041018", center:"#0f2c3a", accent:"#43c2d4", highlight:"#a0efff", planet:"#167f91", shadow:"#07303b", text:"#e1faff", muted:"#8bbdca" },
+          forest:  { bg:"#07120d", center:"#163321", accent:"#66c985", highlight:"#b2efbd", planet:"#287348", shadow:"#102719", text:"#e9ffed", muted:"#9bbda2" },
+          violet:  { bg:"#10091a", center:"#2a1940", accent:"#b28ae8", highlight:"#e1c8ff", planet:"#7544a6", shadow:"#241637", text:"#f4eaff", muted:"#b7a0d0" },
+          crimson: { bg:"#17090d", center:"#35141e", accent:"#df7188", highlight:"#ffc0cb", planet:"#a33c56", shadow:"#2a121a", text:"#ffedf0", muted:"#c49aa3" },
+          arctic:  { bg:"#07121a", center:"#183444", accent:"#83cde4", highlight:"#e1f9ff", planet:"#428aa4", shadow:"#102b3a", text:"#effbff", muted:"#a3c5d2" },
+          emerald: { bg:"#06130f", center:"#10402e", accent:"#4ac99a", highlight:"#b8ffe0", planet:"#21815e", shadow:"#0d2b20", text:"#e4fff5", muted:"#8fc9b1" },
+          solar:   { bg:"#171106", center:"#3b2b0d", accent:"#e6c05b", highlight:"#fff0b0", planet:"#a77a24", shadow:"#2a1e0a", text:"#fff7df", muted:"#c9b47d" },
+          midnight:{ bg:"#010309", center:"#111d3a", accent:"#8197d8", highlight:"#c0d1ff", planet:"#42588e", shadow:"#111d3a", text:"#eaf0ff", muted:"#9aa9cf" },
+          cosmic:  { bg:"#080615", center:"#211944", accent:"#9a8bff", highlight:"#ddd6ff", planet:"#6654ad", shadow:"#211944", text:"#f0edff", muted:"#aaa0d7" }
+        };
+        let theme = "amber";
+        try {
+          const saved = localStorage.getItem("oryth:data:v2");
+          const parsed = saved ? JSON.parse(saved) : null;
+          const candidate = parsed && parsed.prefs && parsed.prefs.theme;
+          if (Object.prototype.hasOwnProperty.call(palettes, candidate)) theme = candidate;
+        } catch (_) {}
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        const palette = palettes[theme];
+        Object.keys(palette).forEach((key) => root.style.setProperty("--oryth-splash-" + key, palette[key]));
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute("content", palette.bg);
+
+        const flags = { data: false, fonts: false, home: false, planet: false };
+        let done = false;
+        const splash = document.getElementById("splash");
+        const tryReady = () => {
+          if (!done && flags.data && flags.fonts && flags.home && flags.planet) window.orythReady();
+        };
+        window.orythReady = () => {
+          if (done) return;
+          done = true;
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            splash.remove();
+            return;
+          }
+          splash.addEventListener("transitionend", (event) => {
+            if (event.propertyName === "opacity") splash.remove();
+          }, { once: true });
+          requestAnimationFrame(() => splash.classList.add("hide"));
+        };
+        const mark = (key) => { flags[key] = true; tryReady(); };
+        window.addEventListener("oryth:data-ready", () => mark("data"), { once: true });
+        window.addEventListener("oryth:fonts-ready", () => mark("fonts"), { once: true });
+        window.addEventListener("oryth:home-layout-ready", () => mark("home"), { once: true });
+        window.addEventListener("oryth:planet-frame-ready", () => mark("planet"), { once: true });
+      })();
+    </script>
   </head>
   <body>
+    <div id="splash" role="status" aria-live="polite">
+      <div class="sys"><div class="orbit"></div><div class="planet"></div></div>
+      <b>ORYTH</b>
+      <small>سیاره‌ات داره آماده می‌شه…</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
