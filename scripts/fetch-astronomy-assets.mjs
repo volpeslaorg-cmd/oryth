@@ -6,7 +6,11 @@ import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'public', 'images', 'astronomy');
+const comparisonDir = path.join(root, '.oryth-build', 'astronomy-comparison');
+await fs.rm(out, { recursive: true, force: true });
+await fs.rm(comparisonDir, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
+await fs.mkdir(comparisonDir, { recursive: true });
 
 const assets = {
   'solar-system.webp': 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia01/pia01341/PIA01341.jpg?fit=clip&h=1536&w=1536',
@@ -34,15 +38,41 @@ for (const [filename, url] of Object.entries(assets)) {
       const original = Buffer.from(await response.arrayBuffer());
       if (original.length < 12000) throw new Error(`Image response too small for ${filename}`);
 
+      const originalMeta = await sharp(original, { failOn: 'error' }).metadata();
       const converted = await sharp(original, { failOn: 'error' })
         .rotate()
-        .resize({ width: 1600, withoutEnlargement: true })
-        .webp({ quality: 88, effort: 5, smartSubsample: true })
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 80, effort: 6, smartSubsample: true })
         .toBuffer();
+      const outputMeta = await sharp(converted).metadata();
       await fs.writeFile(path.join(out, filename), converted);
+
+      // Create a review-only side-by-side image. Original bytes remain in memory and
+      // are never copied into public/, dist/, or the Android app.
+      const [before, after] = await Promise.all([
+        sharp(original, { failOn: 'error' }).rotate().resize({ width: 620, height: 590, fit: 'inside' }).jpeg({ quality: 84 }).toBuffer(),
+        sharp(converted).resize({ width: 620, height: 590, fit: 'inside' }).jpeg({ quality: 84 }).toBuffer(),
+      ]);
+      const [beforeMeta, afterMeta] = await Promise.all([sharp(before).metadata(), sharp(after).metadata()]);
+      const label = Buffer.from(`<svg width="1280" height="76" xmlns="http://www.w3.org/2000/svg"><rect width="1280" height="76" fill="#101a2a"/><text x="320" y="48" text-anchor="middle" fill="#ffffff" font-size="30" font-family="Arial">ORIGINAL</text><text x="960" y="48" text-anchor="middle" fill="#ffffff" font-size="30" font-family="Arial">OPTIMIZED WEBP · Q80</text></svg>`);
+      const beforeLeft = Math.floor((640 - (beforeMeta.width || 620)) / 2);
+      const afterLeft = 640 + Math.floor((640 - (afterMeta.width || 620)) / 2);
+      const beforeTop = 82 + Math.floor((600 - (beforeMeta.height || 590)) / 2);
+      const afterTop = 82 + Math.floor((600 - (afterMeta.height || 590)) / 2);
+      await sharp({ create: { width: 1280, height: 682, channels: 3, background: '#07111e' } })
+        .composite([
+          { input: label, left: 0, top: 0 },
+          { input: before, left: beforeLeft, top: beforeTop },
+          { input: after, left: afterLeft, top: afterTop },
+        ])
+        .jpeg({ quality: 86, mozjpeg: true })
+        .toFile(path.join(comparisonDir, filename.replace(/\.webp$/i, '-comparison.jpg')));
+
       const saved = original.length - converted.length;
       const percent = Math.round((saved / original.length) * 100);
-      console.log(`Astronomy image ${filename}: ${formatSize(original.length)} → ${formatSize(converted.length)} (${saved >= 0 ? 'saved' : 'increased'} ${formatSize(Math.abs(saved))}, ${percent}%); output max width 1600px.`);
+      console.log(
+        `Astronomy image ${filename}: ${formatSize(original.length)} ${originalMeta.width}x${originalMeta.height} → ${formatSize(converted.length)} ${outputMeta.width}x${outputMeta.height} (saved ${formatSize(Math.abs(saved))}, ${percent}%; max edge 1600px; WebP Q80).`,
+      );
       lastError = undefined;
       break;
     } catch (error) {
@@ -52,3 +82,5 @@ for (const [filename, url] of Object.entries(assets)) {
   }
   if (lastError) throw new Error(`Could not bundle NASA image ${filename}: ${lastError.message}`);
 }
+
+console.log(`Created ${Object.keys(assets).length} side-by-side astronomy image comparisons in .oryth-build/astronomy-comparison/.`);
