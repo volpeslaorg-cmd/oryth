@@ -12,37 +12,37 @@ type Phase = 'reading' | 'final' | 'passed';
 
 const LESSON_IMAGES: Record<string, { src: string; caption: string; alt: { fa: string; en: string } }> = {
   'solar-system': {
-    src: '/images/astronomy/solar-system.jpg',
+    src: '/images/astronomy/solar-system.webp',
     caption: 'Solar System Montage · NASA/JPL',
     alt: { fa: 'تصویر سیاره‌های منظومهٔ شمسی ثبت‌شده با فضاپیماهای ناسا', en: 'NASA spacecraft images of Solar System planets' },
   },
   stars: {
-    src: '/images/astronomy/westerlund-2.png',
+    src: '/images/astronomy/westerlund-2.webp',
     caption: 'Westerlund 2 · NASA/ESA/Hubble',
     alt: { fa: 'خوشهٔ ستاره‌ای جوان و درخشان و سحابی اطراف آن', en: 'Young star cluster Westerlund 2 and its surrounding nebula' },
   },
   'star-birth': {
-    src: '/images/astronomy/pillars-of-creation.png',
+    src: '/images/astronomy/pillars-of-creation.webp',
     caption: 'Pillars of Creation · NASA/ESA/Hubble',
     alt: { fa: 'ستون‌های آفرینش؛ ابرهای گاز و غبار در ناحیهٔ ستاره‌زایی', en: 'Pillars of Creation, clouds of gas and dust in a star-forming region' },
   },
   'black-holes': {
-    src: '/images/astronomy/black-holes.jpg',
+    src: '/images/astronomy/black-holes.webp',
     caption: 'Tale of Two Black Holes · NASA/NuSTAR/Hubble',
     alt: { fa: 'تصویر چندطول‌موجی از دو سیاه‌چالهٔ کلان‌جرم در کهکشان‌های در حال برخورد', en: 'Multiwavelength view of two supermassive black holes in colliding galaxies' },
   },
   galaxies: {
-    src: '/images/astronomy/m81-galaxy.jpg',
+    src: '/images/astronomy/m81-galaxy.webp',
     caption: 'M81 Galaxy · NASA/JPL-Caltech',
     alt: { fa: 'کهکشان مارپیچی مسیه ۸۱ در نور فروسرخ', en: 'Spiral galaxy Messier 81 in infrared light' },
   },
   universe: {
-    src: '/images/astronomy/hubble-deep-field.png',
+    src: '/images/astronomy/hubble-deep-field.webp',
     caption: 'Hubble Ultra Deep Field · NASA/ESA',
     alt: { fa: 'میدان ژرف هابل؛ هزاران کهکشان دوردست در یک ناحیهٔ کوچک آسمان', en: 'Hubble Ultra Deep Field showing thousands of distant galaxies' },
   },
   'space-physics': {
-    src: '/images/astronomy/solar-system.jpg',
+    src: '/images/astronomy/solar-system.webp',
     caption: 'Solar System Montage · NASA/JPL',
     alt: { fa: 'سیاره‌های منظومهٔ شمسی؛ نمونه‌هایی از حرکت مداری اجرام', en: 'Solar System planets, examples of objects moving in orbit' },
   },

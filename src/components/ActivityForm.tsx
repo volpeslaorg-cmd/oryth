@@ -442,7 +442,10 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
           <label className="field-label" htmlFor="act-date">
             {t('af.fieldDate')}
           </label>
-          <input id="act-date" type="date" className="input ltr" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
+          <div className="activity-date-control">
+            <span className="activity-date-jalali" aria-live="polite">{longDate(date, lang)}</span>
+            <input id="act-date" type="date" lang={lang === 'fa' ? 'fa-IR' : 'en'} className="input ltr" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
+          </div>
         </div>
         <div className="field">
           <span className="field-label">{t('af.fieldImportance')}</span>

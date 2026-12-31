@@ -39,12 +39,10 @@ export default function Settings({ onBack, go }: { onBack: () => void; go: (page
     app.notify(provider === 'openai' ? t('set.ai.savedCloud') : t('set.ai.savedLocal'));
   };
 
-  const updateNotif = (patch: Partial<NotificationPrefs>) => {
-    app.setPrefs({ notifications: { ...prefs.notifications, ...patch } });
-  };
-
   const onToggleNotif = (key: keyof NotificationPrefs, next: boolean) => {
-    updateNotif({ [key]: next });
+    // Pass only the changed key; AppProvider merges against its latest state.
+    // This prevents rapid toggles from overwriting one another with stale props.
+    app.setPrefs({ notifications: { [key]: next } });
     app.notify(next ? t('set.notif.enabledToast') : t('set.notif.notNow'));
   };
 

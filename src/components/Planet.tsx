@@ -36,6 +36,7 @@ interface PlanetProps {
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const EMPTY_BUILDS: BuildRegion[] = [];
 
 function getPlanetSeed(): [number, number, number] {
   const key = 'oryth-planet-seed-v1';
@@ -139,6 +140,7 @@ uniform vec3 uSeed;
 uniform float uPlanetStyle;
 uniform float uDetail;
 uniform float uTextureResolution;
+uniform sampler2D uSurfaceTexture;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -150,18 +152,14 @@ void main() {
 
   // Every account seed reshapes the planet's continents and geological layers.
   vec3 seedOffset = uSeed * 0.37;
-  float cont = uDetail > 0.5
-    ? fbm4(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset)
-    : fbm3(p * 2.35 + vec3(1.7, 4.2, 8.1) + seedOffset);
-  float detail = uDetail > 0.5
-    ? fbm3(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9)
-    : noise(p * 7.4 + vec3(7.0, 2.0, 5.0) + seedOffset * 1.9);
-  float micro = uDetail > 0.5
-    ? fbm3(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7)
-    : noise(p * 27.0 + vec3(3.0, 8.0, 2.0) + seedOffset * 3.7);
-  float grain = uDetail > 0.5
-    ? fbm2(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1)
-    : noise(p * 112.0 + vec3(4.1, 2.8, 6.3) + seedOffset * 7.1);
+  // The seeded terrain fields are baked once into a seam-safe 2048×1024 map.
+  // Remaining fine relief stays procedural and is filtered by screen-space derivatives.
+  vec2 surfaceUv = vec2(atan(p.z, p.x) / 6.28318530718 + 0.5, asin(clamp(p.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
+  vec4 terrainSample = texture2D(uSurfaceTexture, surfaceUv);
+  float cont = terrainSample.r;
+  float detail = terrainSample.g;
+  float micro = terrainSample.b;
+  float grain = terrainSample.a;
   float fracture = 0.5;
   float microFine = 0.5;
   float microUltra = 0.5;
@@ -437,6 +435,117 @@ void main() {
    بافت‌های کمکی
    ============================================================ */
 
+
+function surfaceHash3(x: number, y: number, z: number): number {
+  const fract = (v: number) => v - Math.floor(v);
+  const px = fract(x * 0.3183099 + 0.1) * 17;
+  const py = fract(y * 0.3183099 + 0.2) * 17;
+  const pz = fract(z * 0.3183099 + 0.3) * 17;
+  return fract(px * py * pz * (px + py + pz));
+}
+
+function surfaceNoise3(x: number, y: number, z: number): number {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const smooth = (v: number) => v * v * (3 - 2 * v);
+  const fx = smooth(x - ix), fy = smooth(y - iy), fz = smooth(z - iz);
+  const h = (dx: number, dy: number, dz: number) => surfaceHash3(ix + dx, iy + dy, iz + dz);
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const x00 = mix(h(0,0,0), h(1,0,0), fx);
+  const x10 = mix(h(0,1,0), h(1,1,0), fx);
+  const x01 = mix(h(0,0,1), h(1,0,1), fx);
+  const x11 = mix(h(0,1,1), h(1,1,1), fx);
+  return mix(mix(x00, x10, fy), mix(x01, x11, fy), fz);
+}
+
+function surfaceFbm(x: number, y: number, z: number, octaves: number, scale: number, offset: [number, number, number]): number {
+  let value = 0;
+  let amplitude = 0.5;
+  let px = x, py = y, pz = z;
+  for (let i = 0; i < octaves; i++) {
+    value += amplitude * surfaceNoise3(px, py, pz);
+    px = px * scale + offset[0];
+    py = py * scale + offset[1];
+    pz = pz * scale + offset[2];
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+/**
+ * Bake the existing seeded 3D terrain fields once into an equirectangular
+ * 2048×1024 data texture. The low-resolution bake is upscaled only after
+ * sampling the same spherical noise field, so the coastline/placement seed
+ * and the existing 3D land mask remain untouched.
+ */
+function makeSurfaceTexture(seed: [number, number, number], anisotropy: number): THREE.CanvasTexture {
+  const bakeWidth = 512;
+  const bakeHeight = 256;
+  const textureWidth = 2048;
+  const textureHeight = 1024;
+  const baked = document.createElement('canvas');
+  baked.width = bakeWidth;
+  baked.height = bakeHeight;
+  const bakedContext = baked.getContext('2d', { willReadFrequently: false });
+  if (!bakedContext) throw new Error('Unable to create the planet surface texture.');
+  const image = bakedContext.createImageData(bakeWidth, bakeHeight);
+  const seedX = seed[0] * 0.37;
+  const seedY = seed[1] * 0.37;
+  const seedZ = seed[2] * 0.37;
+  for (let y = 0; y < bakeHeight; y++) {
+    const latitude = Math.PI * (0.5 - y / (bakeHeight - 1));
+    const cosLat = Math.cos(latitude);
+    const py = Math.sin(latitude);
+    for (let x = 0; x < bakeWidth; x++) {
+      const longitude = ((x / (bakeWidth - 1)) - 0.5) * Math.PI * 2;
+      const px = cosLat * Math.cos(longitude);
+      const pz = cosLat * Math.sin(longitude);
+      const cont = surfaceFbm(
+        px * 2.35 + 1.7 + seedX, py * 2.35 + 4.2 + seedY, pz * 2.35 + 8.1 + seedZ,
+        4, 2.03, [1.7, 9.2, 3.3],
+      );
+      const detail = surfaceFbm(
+        px * 7.4 + 7.0 + seedX * 1.9, py * 7.4 + 2.0 + seedY * 1.9, pz * 7.4 + 5.0 + seedZ * 1.9,
+        3, 2.07, [4.1, 1.3, 7.7],
+      );
+      const micro = surfaceFbm(
+        px * 27 + 3 + seedX * 3.7, py * 27 + 8 + seedY * 3.7, pz * 27 + 2 + seedZ * 3.7,
+        3, 2.07, [4.1, 1.3, 7.7],
+      );
+      const grain = 0.6 * surfaceNoise3(
+        px * 112 + 4.1 + seedX * 7.1, py * 112 + 2.8 + seedY * 7.1, pz * 112 + 6.3 + seedZ * 7.1,
+      ) + 0.3 * surfaceNoise3(
+        (px * 112 + 4.1 + seedX * 7.1) * 2.1 + 3.1,
+        (py * 112 + 2.8 + seedY * 7.1) * 2.1 + 1.7,
+        (pz * 112 + 6.3 + seedZ * 7.1) * 2.1 + 5.3,
+      );
+      const index = (y * bakeWidth + x) * 4;
+      image.data[index] = Math.round(Math.max(0, Math.min(1, cont)) * 255);
+      image.data[index + 1] = Math.round(Math.max(0, Math.min(1, detail)) * 255);
+      image.data[index + 2] = Math.round(Math.max(0, Math.min(1, micro)) * 255);
+      image.data[index + 3] = Math.round(Math.max(0, Math.min(1, grain)) * 255);
+    }
+  }
+  bakedContext.putImageData(image, 0, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = textureWidth;
+  canvas.height = textureHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Unable to upscale the planet surface texture.');
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(baked, 0, 0, textureWidth, textureHeight);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.max(1, anisotropy);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function makeRadialTexture(stops: [number, string][]): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -501,7 +610,7 @@ export default function Planet({
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
-  builds = [],
+  builds = EMPTY_BUILDS,
   seed,
   placementEnabled = false,
   previewPosition = null,
@@ -511,6 +620,7 @@ export default function Planet({
   onPickBranch,
 }: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const motionScaleRef = useRef(motionPref === 'reduced' ? 0.3 : 1);
   const seedRef = useRef<[number, number, number]>(seed ?? getPlanetSeed());
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
@@ -529,6 +639,18 @@ export default function Planet({
   useEffect(() => {
     evoRef.current = clamp01(evolution);
   }, [evolution]);
+
+  useEffect(() => {
+    const media = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    const updateMotionScale = () => {
+      motionScaleRef.current = motionPref === 'reduced' || media?.matches ? 0.3 : 1;
+    };
+    updateMotionScale();
+    media?.addEventListener?.('change', updateMotionScale);
+    return () => media?.removeEventListener?.('change', updateMotionScale);
+  }, [motionPref]);
 
   useEffect(() => {
     focusRef.current = focusBranch;
@@ -556,7 +678,6 @@ export default function Planet({
     if (seed) seedRef.current = seed;
   }, [seed]);
 
-  const buildsKey = JSON.stringify(builds);
   const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
@@ -591,6 +712,8 @@ export default function Planet({
       };
     }
 
+    // No real-time shadow maps are used in this mobile scene; keep them explicitly disabled.
+    renderer.shadowMap.enabled = false;
     renderer.debug.onShaderError = () => {
       setFailed(true);
       scheduleRendererRetry();
@@ -626,8 +749,8 @@ export default function Planet({
     }
     renderer.setClearColor(0x000000, 0);
     const maxPixelRatio = mobileDevice
-      ? (lowPower ? 1.0 : quality === 'high' ? 1.5 : 1.3)
-      : lowPower ? 1.0 : quality === 'high' ? 1.6 : 1.25;
+      ? (lowPower ? 1.25 : quality === 'high' ? 1.85 : 1.6)
+      : lowPower ? 1.25 : quality === 'high' ? 2 : 1.75;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 
     const scene = new THREE.Scene();
@@ -825,10 +948,11 @@ export default function Planet({
     // Each saved planet seed selects one dry, lifeless geological appearance.
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
 
-    // سطح سیاره
+    // سطح سیاره — bake once; the same seeded spherical noise keeps the existing land pattern.
+    const surfaceTexture = makeSurfaceTexture(seedRef.current, renderer.capabilities.getMaxAnisotropy());
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
-      uniforms: { uTime, uProgress, uSun, uSeed, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
+      uniforms: { uTime, uProgress, uSun, uSeed, uSurfaceTexture: { value: surfaceTexture }, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
       vertexShader: PLANET_VERTEX,
       fragmentShader: SURFACE_FRAGMENT,
     });
@@ -1743,10 +1867,10 @@ export default function Planet({
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = lowPower ? 0.09 : 0.065;
+      controls.dampingFactor = lowPower ? 0.075 : 0.055;
       controls.enablePan = false;
       controls.rotateSpeed = 1;
-      controls.zoomSpeed = 0.9;
+      controls.zoomSpeed = 0.72;
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
       controls.target.set(0, 0, 0);
@@ -1948,13 +2072,7 @@ export default function Planet({
     const ro = new ResizeObserver(resize);
     ro.observe(host);
     window.addEventListener('resize', resize);
-    requestAnimationFrame(resize);
-
-    const reduceMotion =
-      motionPref === 'reduced' ||
-      (typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const motion = reduceMotion ? 0.3 : 1;
+    const resizeFrame = requestAnimationFrame(resize);
 
     const clock = new THREE.Clock();
     let elapsed = 0;
@@ -1970,7 +2088,7 @@ export default function Planet({
     // Keep interaction responsive at display refresh rates; ease idle rendering to save battery.
     const idleFrameInterval = lowPower ? 1000 / 18 : 1000 / 24;
     const activeFrameInterval = lowPower ? 1000 / 30 : 1000 / 40;
-    let inView = true;
+    let inView = false;
     let lastFrameAt = 0;
     let scrollingUntil = 0;
     const diagnosticsEnabled = isPerformanceDiagnosticsEnabled();
@@ -1992,6 +2110,7 @@ export default function Planet({
       lastFrameAt = now;
       const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
       const dt = Math.min(clock.getDelta(), 0.05);
+      const motion = motionScaleRef.current;
       elapsed += dt * motion;
 
       const target = clamp01(evoRef.current);
@@ -2124,13 +2243,14 @@ export default function Planet({
       raf = 0;
     };
     const visibilityObserver =
-      variant === 'home' && typeof IntersectionObserver !== 'undefined'
+      typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver((entries) => {
-            inView = entries[0]?.isIntersecting ?? true;
+            inView = entries[0]?.isIntersecting ?? false;
             if (inView) startAnimation();
             else stopAnimation();
-          }, { rootMargin: '100px 0px' })
+          }, { rootMargin: variant === 'home' ? '80px 0px' : '0px' })
         : null;
+    if (!visibilityObserver) inView = true;
     visibilityObserver?.observe(host);
     const onDocumentVisibility = () => {
       if (document.hidden) stopAnimation();
@@ -2141,6 +2261,7 @@ export default function Planet({
 
     return () => {
       stopAnimation();
+      cancelAnimationFrame(resizeFrame);
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
       if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
@@ -2170,6 +2291,7 @@ export default function Planet({
       previewMarkerMaterial.dispose();
       surfaceGeo.dispose();
       surfaceMat.dispose();
+      surfaceTexture.dispose();
       cloudGeo.dispose();
       cloudMat.dispose();
       auroraGeo.dispose();
@@ -2192,12 +2314,12 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, motionPref, devKey, seedKey, retryTick]);
+  }, [variant, active, quality, devKey, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
     buildsUpdateRef.current?.();
-  }, [buildsKey, builds]);
+  }, [builds]);
 
   return (
     <div
