@@ -355,6 +355,13 @@ export function localReply(message: string, data: AppData, today = todayKey(), h
   if (/کمک|چیکار|چه کار|help|what can you/.test(lower)) {
     return t('reply.help');
   }
+  const supportedTopic = /(فعالیت|ثبت|انجام دادم|درس|مطالعه|کتاب|ورزش|کمک|مهربانی|هنر|محیط|مسئولیت|منبع|منابع|دانش|انرژی|ماده|زندگی|تقویم|تاریخ|روز|هفته|ماه|امتیاز|xp|سازه|ساخت|تنظیمات|سیاره|تمدن|توسعه|سطح|ماموریت|مأموریت|هدف|خلاصه|گزارش|امروز|انگیزه|خسته|یادت باشه|به خاطر بسپار|یادداشت کن|کمک|چیکار|چه کار|activity|log|record|study|read|book|exercise|helped|kindness|art|environment|responsibility|resource|knowledge|energy|matter|calendar|date|day|week|month|score|structure|build|settings|planet|civilization|develop|level|mission|goal|summary|report|today|motivation|tired|remember|memorize|help|what can you)/i.test(lower);
+  if (!supportedTopic) {
+    return lang === 'en'
+      ? "I didn’t understand that clearly. I can help with your activities, calendar, missions, resources, planet progress, and daily summary. Could you rephrase it or choose one of those topics?"
+      : "منظورت رو دقیق متوجه نشدم. می‌تونم دربارهٔ فعالیت‌ها، تقویم، مأموریت‌ها، منابع، پیشرفت سیاره و خلاصهٔ روز راهنمایی‌ات کنم. می‌تونی واضح‌تر بگی یا یکی از این موضوع‌ها رو انتخاب کنی؟";
+  }
+
   const insights = buildInsights(data, today);
   const picked = insights[0];
   if (picked) {
