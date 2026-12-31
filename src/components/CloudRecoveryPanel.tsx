@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppData } from '../types';
 import { useApp, emptyData } from '../state';
-import type { OrythSession } from '../lib/supabase-auth';
+import { getFreshSession, type OrythSession } from '../lib/supabase-auth';
 import {
   createCloudAppState,
   fetchCloudAppState,
@@ -26,7 +26,6 @@ function hasUserData(data: AppData): boolean {
     data.innerNotes.length > 0 ||
     data.stories.length > 0 ||
     data.memories.length > 0 ||
-    data.sampleActive ||
     planet.totalXp > 0 || resources || earned || development || purchased ||
     planet.builds.length > 0 || planet.missionsDone.length > 0 ||
     planet.lessonsRead.length > 0 || Object.keys(planet.quizScores).length > 0 ||
@@ -67,8 +66,10 @@ export default function CloudRecoveryPanel({ session, lang }: { session: OrythSe
     setPending(null);
     setStatus(fa ? 'در حال بررسی نسخهٔ ابری…' : 'Checking cloud backup…');
     try {
+      const freshSession = await getFreshSession();
+      const activeSession = freshSession?.user.id === current.user.id ? freshSession : current;
       const local = app.data;
-      let cloud = await fetchCloudAppState(current.user.id, current.access_token);
+      const cloud = await fetchCloudAppState(activeSession.user.id, activeSession.access_token);
       const localHasData = hasUserData(local);
 
       if (!cloud) {
@@ -77,7 +78,7 @@ export default function CloudRecoveryPanel({ session, lang }: { session: OrythSe
           return;
         }
         backupBeforeChange(local, null);
-        await createCloudAppState(current.user.id, current.access_token, local);
+        await createCloudAppState(activeSession.user.id, activeSession.access_token, local);
         setStatus(fa ? 'پیشرفت این دستگاه با موفقیت در ابر پشتیبان‌گیری شد.' : 'This device’s progress was backed up to the cloud.');
         return;
       }
@@ -98,7 +99,7 @@ export default function CloudRecoveryPanel({ session, lang }: { session: OrythSe
 
       if (!cloudHasData && localHasData) {
         backupBeforeChange(local, cloud.app_data);
-        await replaceCloudAppState(current.user.id, current.access_token, local, cloud.updated_at);
+        await replaceCloudAppState(activeSession.user.id, activeSession.access_token, local, cloud.updated_at);
         setStatus(fa ? 'نسخهٔ ابری خالی بود؛ پیشرفت دستگاه در ابر ذخیره شد.' : 'The cloud copy was empty; device progress was saved to the cloud.');
         return;
       }
