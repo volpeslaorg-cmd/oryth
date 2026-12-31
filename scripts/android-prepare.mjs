@@ -167,13 +167,13 @@ const stylesPath = 'android/app/src/main/res/values/styles.xml';
 let styles = fs.readFileSync(stylesPath, 'utf8');
 styles = styles.replace(
   '<item name="android:background">@null</item>',
-  '<item name="android:background">#070b18</item>\n        <item name="android:windowBackground">#070b18</item>',
+  '<item name="android:background">#030912</item>\n        <item name="android:windowBackground">#030912</item>',
 );
 fs.writeFileSync(stylesPath, styles);
 
 const bgPath = 'android/app/src/main/res/values/ic_launcher_background.xml';
 if (fs.existsSync(bgPath)) {
-  fs.writeFileSync(bgPath, fs.readFileSync(bgPath, 'utf8').replace(/#FFFFFF/gi, '#070b18'));
+  fs.writeFileSync(bgPath, fs.readFileSync(bgPath, 'utf8').replace(/#FFFFFF/gi, '#030912'));
 }
 
 console.log('android project patched (public display version ' + versionName + ', owner build code ' + versionCode + ')');

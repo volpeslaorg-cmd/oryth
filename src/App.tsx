@@ -1,20 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './state';
 import Nav from './components/Nav';
 import Home from './pages/Home';
-import CalendarPage from './pages/CalendarPage';
-import Activities from './pages/Activities';
-import More from './pages/More';
-import Develop from './pages/Develop';
-import Missions from './pages/Missions';
-import AI from './pages/AI';
-import MemoryPage from './pages/Memory';
-import Inner from './pages/Inner';
-import Stories from './pages/Stories';
-import Reports from './pages/Reports';
-import Support from './pages/Support';
-import Astronomy from './pages/Astronomy';
-import Settings from './pages/Settings';
 import { MAIN_TABS, type Page } from './routes';
 import { translate, type TKey } from './lib/i18n';
 import { dirOf } from './lib/i18n';
@@ -24,6 +11,20 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { APP_VERSION } from './lib/app-version';
 import { compareVersions, fetchUpdateManifest } from './lib/updates';
 import { beginPageNavigation, completePageNavigation } from './lib/performanceDiagnostics';
+
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const Activities = lazy(() => import('./pages/Activities'));
+const More = lazy(() => import('./pages/More'));
+const Develop = lazy(() => import('./pages/Develop'));
+const Missions = lazy(() => import('./pages/Missions'));
+const AI = lazy(() => import('./pages/AI'));
+const MemoryPage = lazy(() => import('./pages/Memory'));
+const Inner = lazy(() => import('./pages/Inner'));
+const Stories = lazy(() => import('./pages/Stories'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Support = lazy(() => import('./pages/Support'));
+const Astronomy = lazy(() => import('./pages/Astronomy'));
+const Settings = lazy(() => import('./pages/Settings'));
 
 const TITLE_KEYS: Record<Page, TKey> = {
   home: 'title.home',
@@ -145,6 +146,7 @@ function Shell() {
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
       <main className="route-main">
+        <Suspense fallback={null}>
         <div className={`route-view ${page === 'home' ? 'route-view-active' : 'route-view-hidden'}`} aria-hidden={page !== 'home'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
         </div>
@@ -165,6 +167,7 @@ function Shell() {
         {page === 'support' && <div className="route-view route-view-active"><Support onBack={back} /></div>}
         {page === 'astronomy' && <div className="route-view route-view-active"><Astronomy onBack={back} /></div>}
         {page === 'settings' && <div className="route-view route-view-active"><Settings onBack={back} go={go} /></div>}
+        </Suspense>
       </main>
       <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}

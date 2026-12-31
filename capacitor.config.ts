@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'com.volpesla.oryth',
   appName: 'Oryth',
   webDir: 'dist',
-  backgroundColor: '#070b18',
+  backgroundColor: '#030912',
   android: {
-    backgroundColor: '#070b18',
+    backgroundColor: '#030912',
     allowMixedContent: false,
   },
 };

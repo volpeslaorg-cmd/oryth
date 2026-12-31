@@ -2119,6 +2119,7 @@ export default function Planet({
     let elapsed = 0;
     let evo = clamp01(evoRef.current);
     let raf = 0;
+    let firstHomeFrameSent = false;
 
     // Barren worlds use a muted mineral/rust halo, not an Earth-like blue glow.
     const glowLow = new THREE.Color(0.34, 0.16, 0.09);
@@ -2255,6 +2256,10 @@ export default function Planet({
 
       try {
         renderer.render(scene, camera);
+        if (variant === 'home' && !firstHomeFrameSent) {
+          firstHomeFrameSent = true;
+          window.dispatchEvent(new Event('oryth:planet-frame-ready'));
+        }
         if (diagnosticsEnabled) {
           const frameMs = performance.now() - frameStartedAt;
           diagnosticFrames += 1;
