@@ -97,7 +97,7 @@
           if (!done && flags.data && flags.fonts && flags.home && flags.planet) window.orythReady();
         };
         window.orythReady = () => {
-          if (done || !splash) return;
+          if (done || !splash || !flags.data || !flags.fonts || !flags.home || !flags.planet) return;
           done = true;
           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             splash.remove();
