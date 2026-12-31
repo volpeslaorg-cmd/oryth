@@ -8,6 +8,7 @@ type PlanetMetric = {
   geometries: number;
   textures: number;
   sceneObjects: number;
+  estimatedResourceBytes: number;
   recordedAt: number;
 };
 type PlanetSceneMetric = { variant: string; sceneBuildMs: number; recordedAt: number };
@@ -73,6 +74,7 @@ export function recordPlanetFrame(
   geometries: number,
   textures: number,
   sceneObjects: number,
+  estimatedResourceBytes: number,
 ): void {
   if (!enabled) return;
   const metric = {
@@ -84,6 +86,7 @@ export function recordPlanetFrame(
     geometries,
     textures,
     sceneObjects,
+    estimatedResourceBytes,
     recordedAt: Date.now(),
   };
   metrics.planet.push(metric);
