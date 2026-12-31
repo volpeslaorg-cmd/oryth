@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
-import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
+import { isPerformanceDiagnosticsEnabled, recordPlanetBuildUpdate, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -620,6 +620,53 @@ function makeMeteorTexture(): THREE.CanvasTexture {
    کامپوننت سیاره
    ============================================================ */
 
+
+function estimateSceneResourceBytes(scene: THREE.Scene): number {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const textures = new Set<THREE.Texture>();
+  const visited = new WeakSet<object>();
+  const collectTextures = (value: unknown, depth = 0): void => {
+    if (value instanceof THREE.Texture) { textures.add(value); return; }
+    if (!value || typeof value !== 'object' || depth > 3) return;
+    const object = value as Record<string, unknown>;
+    if (visited.has(object)) return;
+    visited.add(object);
+    Object.values(object).forEach((nested) => collectTextures(nested, depth + 1));
+  };
+  let bytes = 0;
+  scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh && mesh.geometry && !geometries.has(mesh.geometry)) {
+      geometries.add(mesh.geometry);
+      Object.values(mesh.geometry.attributes).forEach((attribute) => {
+        bytes += attribute instanceof THREE.InterleavedBufferAttribute
+          ? attribute.data.array.byteLength
+          : attribute.array.byteLength;
+      });
+      if (mesh.geometry.index) bytes += mesh.geometry.index.array.byteLength;
+    }
+    const instanced = object as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh) {
+      bytes += instanced.instanceMatrix.array.byteLength;
+      if (instanced.instanceColor) bytes += instanced.instanceColor.array.byteLength;
+    }
+    if (mesh.isMesh && mesh.material) {
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => collectTextures(material));
+    }
+  });
+  for (const texture of textures) {
+    const image = texture.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number; naturalWidth?: number; naturalHeight?: number; data?: ArrayBufferView } | undefined;
+    if (image?.data && ArrayBuffer.isView(image.data)) {
+      bytes += image.data.byteLength;
+      continue;
+    }
+    const width = image?.width ?? image?.videoWidth ?? image?.naturalWidth ?? 0;
+    const height = image?.height ?? image?.videoHeight ?? image?.naturalHeight ?? 0;
+    if (width > 0 && height > 0) bytes += Math.ceil(width * height * 4 * (texture.generateMipmaps ? 4 / 3 : 1));
+  }
+  return bytes;
+}
 export default function Planet({
   evolution,
   variant = 'home',
@@ -647,6 +694,8 @@ export default function Planet({
   const previewValidRef = useRef(previewPosition ? isLandPosition(previewPosition) : false);
   const buildsRef = useRef(builds);
   const buildsUpdateRef = useRef<(() => void) | null>(null);
+  const devRef = useRef(dev);
+  const structureUpdateRef = useRef<(() => void) | null>(null);
   const pickBuildRef = useRef(onPickBuild);
   const rendererRetryCount = useRef(0);
   const [retryTick, setRetryTick] = useState(0);
@@ -698,8 +747,14 @@ export default function Planet({
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
   useEffect(() => {
+    devRef.current = dev;
+    structureUpdateRef.current?.();
+  }, [devKey]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const sceneBuildStartedAt = performance.now();
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -1052,9 +1107,17 @@ export default function Planet({
 
     const structureMeshes: THREE.Mesh[] = [];
     const structureDisposables: { dispose(): void }[] = [];
-    const branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
-    if (dev) {
-      const { spots, anchorDirs } = structureSpots(dev);
+    let branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
+    const structureRoot = new THREE.Group();
+    world.add(structureRoot);
+    const renderStructures = () => {
+      structureRoot.clear();
+      structureMeshes.length = 0;
+      structureDisposables.splice(0).forEach((resource) => resource.dispose());
+      branchDirs = {};
+      const currentDev = devRef.current;
+      if (currentDev) {
+      const { spots, anchorDirs } = structureSpots(currentDev);
       for (const [bid, dir] of Object.entries(anchorDirs) as [BranchId, Vec3][]) {
         branchDirs[bid] = new THREE.Vector3(dir[0], dir[1], dir[2]);
       }
@@ -1128,20 +1191,19 @@ export default function Planet({
             structureMeshes.push(mesh);
           }
         });
-        world.add(group);
+        structureRoot.add(group);
       }
-    }
+      }
+    };
+    structureUpdateRef.current = renderStructures;
+    renderStructures();
 
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
     const buildMeshes: THREE.Mesh[] = [];
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
-    const renderBuilds = () => {
-      buildsRoot.clear();
-      buildMeshes.length = 0;
-      buildDisposables.splice(0).forEach((resource) => resource.dispose());
-      if (!buildsRef.current.length) return;
+    const createBuildResourceBundle = () => {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1546,13 +1608,29 @@ export default function Planet({
           addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.005, z - 0.007, 0.002, 0.005, 0.001);
         }
       };
-
-      for (const region of buildsRef.current) {
+      return { buildTextures, buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse };
+    };
+    type BuildResourceBundle = ReturnType<typeof createBuildResourceBundle>;
+    let buildResourceBundle: BuildResourceBundle | null = null;
+    const getBuildResourceBundle = (): BuildResourceBundle => {
+      if (!buildResourceBundle) buildResourceBundle = createBuildResourceBundle();
+      return buildResourceBundle;
+    };
+    type RegionRenderCache = { signature: string; group: THREE.Group; disposables: { dispose(): void }[]; pickMeshes: THREE.Mesh[] };
+    const regionGroups = new Map<string, RegionRenderCache>();
+    const disposeRegion = (cached: RegionRenderCache) => {
+      cached.group.parent?.remove(cached.group);
+      cached.disposables.forEach((resource) => resource.dispose());
+    };
+    const renderBuildRegion = (region: BuildRegion): RegionRenderCache => {
+      const { buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse } = getBuildResourceBundle();
+      const regionDisposables: { dispose(): void }[] = [];
+      const regionPickMeshes: THREE.Mesh[] = [];
         const dir = new THREE.Vector3(...region.position).normalize();
         const cluster = new THREE.Group();
         cluster.position.copy(dir).multiplyScalar(1.006);
         cluster.quaternion.setFromUnitVectors(up, dir);
-        buildsRoot.add(cluster);
+
         const count = region.itemId === 'grove'
           ? Math.min(lowPower ? 8 : 28, Math.max(lowPower ? 5 : 20, region.units * (lowPower ? 4 : 12)))
           : region.itemId === 'orchard'
@@ -1596,7 +1674,7 @@ export default function Planet({
             waterPositions.setXY(v, px * wobble, py * wobble);
           }
           waterGeo.computeVertexNormals();
-          buildDisposables.push(waterGeo);
+          regionDisposables.push(waterGeo);
           // A recessed, irregular dark basin under the water gives the pond visible depth.
           const basinGeo = waterGeo.clone();
           const basinPositions = basinGeo.getAttribute('position') as THREE.BufferAttribute;
@@ -1605,7 +1683,7 @@ export default function Planet({
             basinPositions.setZ(v, -0.0015 - (1 - radius) * 0.009);
           }
           basinGeo.computeVertexNormals();
-          buildDisposables.push(basinGeo);
+          regionDisposables.push(basinGeo);
           addMesh(cluster, basinGeo, buildMaterials.waterBed, 0, 0.005, 0,
             region.radius * 0.65, region.radius * 0.46, 1, -Math.PI / 2);
           const pond = addMesh(cluster, waterGeo, buildMaterials.water, 0, 0.0055, 0,
@@ -1890,9 +1968,45 @@ export default function Planet({
         pickTarget.position.set(0, 0.03, 0);
         pickTarget.userData.buildId = region.id;
         cluster.add(pickTarget);
-        buildMeshes.push(pickTarget);
+        regionPickMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
+      return {
+        signature: JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]),
+        group: cluster,
+        disposables: regionDisposables,
+        pickMeshes: regionPickMeshes,
+      };
+    };
+    const renderBuilds = () => {
+      const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
+      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
+      for (const [regionId, cached] of regionGroups) {
+        if (!desiredRegions.has(regionId)) {
+          disposeRegion(cached);
+          regionGroups.delete(regionId);
+        }
       }
+      if (desiredRegions.size === 0) {
+        buildMeshes.length = 0;
+        if (buildResourceBundle) {
+          buildDisposables.splice(0).forEach((resource) => resource.dispose());
+          buildResourceBundle = null;
+        }
+        if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, 0);
+        return;
+      }
+      for (const region of desiredRegions.values()) {
+        const signature = JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]);
+        const cached = regionGroups.get(region.id);
+        if (cached?.signature === signature) continue;
+        if (cached) disposeRegion(cached);
+        const rendered = renderBuildRegion(region);
+        regionGroups.set(region.id, rendered);
+        buildsRoot.add(rendered.group);
+      }
+      buildMeshes.length = 0;
+      for (const cached of regionGroups.values()) buildMeshes.push(...cached.pickMeshes);
+      if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, desiredRegions.size);
     };
     buildsUpdateRef.current = renderBuilds;
     renderBuilds();
@@ -2120,6 +2234,7 @@ export default function Planet({
     let evo = clamp01(evoRef.current);
     let raf = 0;
     let firstHomeFrameSent = false;
+    let firstSceneMetricSent = false;
 
     // Barren worlds use a muted mineral/rust halo, not an Earth-like blue glow.
     const glowLow = new THREE.Color(0.34, 0.16, 0.09);
@@ -2261,6 +2376,10 @@ export default function Planet({
           window.dispatchEvent(new Event('oryth:planet-frame-ready'));
         }
         if (diagnosticsEnabled) {
+          if (!firstSceneMetricSent) {
+            firstSceneMetricSent = true;
+            recordPlanetScene(variant, performance.now() - sceneBuildStartedAt);
+          }
           const frameMs = performance.now() - frameStartedAt;
           diagnosticFrames += 1;
           diagnosticFrameTotal += frameMs;
@@ -2268,7 +2387,20 @@ export default function Planet({
           if (!diagnosticWindowStart) diagnosticWindowStart = sampleNow;
           if (sampleNow - diagnosticWindowStart >= 2000) {
             const windowMs = sampleNow - diagnosticWindowStart;
-            recordPlanetFrame(variant, diagnosticFrameTotal / Math.max(1, diagnosticFrames), diagnosticFrames * 1000 / windowMs, renderer.info.render.calls, renderer.info.render.triangles);
+            let sceneObjects = 0;
+            scene.traverse(() => { sceneObjects += 1; });
+            const estimatedResourceBytes = estimateSceneResourceBytes(scene);
+            recordPlanetFrame(
+              variant,
+              diagnosticFrameTotal / Math.max(1, diagnosticFrames),
+              diagnosticFrames * 1000 / windowMs,
+              renderer.info.render.calls,
+              renderer.info.render.triangles,
+              renderer.info.memory.geometries,
+              renderer.info.memory.textures,
+              sceneObjects,
+              estimatedResourceBytes,
+            );
             diagnosticWindowStart = sampleNow;
             diagnosticFrames = 0;
             diagnosticFrameTotal = 0;
@@ -2319,6 +2451,7 @@ export default function Planet({
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       buildsUpdateRef.current = null;
+      structureUpdateRef.current = null;
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
@@ -2333,6 +2466,8 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
+      for (const cached of regionGroups.values()) disposeRegion(cached);
+      regionGroups.clear();
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
@@ -2364,7 +2499,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, devKey, seedKey, retryTick]);
+  }, [variant, quality, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
