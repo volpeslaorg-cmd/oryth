@@ -49,6 +49,7 @@ import {
 } from './lib/game';
 import { addResources, hasResources, scoreActivity, subResources, ZERO_RESOURCES } from './lib/scoring';
 import { isValidDateKey, todayKey } from './lib/date';
+import { validateActivityTime } from './lib/activity-time';
 import { makeSampleData } from './lib/sample';
 import { LESSONS } from './lib/lessons';
 import { buildItem } from './lib/builds';
@@ -225,6 +226,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     let created: Activity | null = null;
     setData((prev) => {
+      if (prev.activities.some((activity) => activity.id === id)) return prev;
+      const validation = validateActivityTime(prev.activities, input);
+      if (validation.futureTime || validation.zeroManualDuration || validation.overLimitDate) return prev;
       const activity = buildActivity(prev, id, input, new Date().toISOString());
       created = activity;
       const logs: PlanetLog[] = [];
@@ -266,6 +270,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setData((prev) => {
       const old = prev.activities.find((a) => a.id === id);
       if (!old) return prev;
+      const validation = validateActivityTime(prev.activities, input, id);
+      if (validation.futureTime || validation.zeroManualDuration || validation.overLimitDate) return prev;
       const updated = buildActivity(prev, id, input, old.createdAt);
       const basePlanet: PlanetState = {
         ...prev.planet,
