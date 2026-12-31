@@ -1,12 +1,40 @@
 type PageMetric = { page: string; navigationMs: number; recordedAt: number };
-type PlanetMetric = { variant: string; averageFrameMs: number; fps: number; drawCalls: number; triangles: number; recordedAt: number };
+type PlanetMetric = {
+  variant: string;
+  averageFrameMs: number;
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  sceneObjects: number;
+  recordedAt: number;
+};
+type PlanetSceneMetric = { variant: string; sceneBuildMs: number; recordedAt: number };
+type PlanetBuildMetric = { variant: string; updateMs: number; regionCount: number; recordedAt: number };
 type StorageMetric = { saveMs: number; recordedAt: number };
-type Metrics = { pages: PageMetric[]; planet: PlanetMetric[]; storage: StorageMetric[] };
+type Metrics = {
+  pages: PageMetric[];
+  planet: PlanetMetric[];
+  planetScenes: PlanetSceneMetric[];
+  planetBuilds: PlanetBuildMetric[];
+  storage: StorageMetric[];
+};
 type DiagnosticsApi = { enabled: boolean; metrics: Metrics; clear: () => void };
 declare global { interface Window { __ORYTH_PERF__?: DiagnosticsApi } }
 const enabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('orythPerf') === '1';
-const metrics: Metrics = { pages: [], planet: [], storage: [] };
-if (enabled && typeof window !== 'undefined') window.__ORYTH_PERF__ = { enabled: true, metrics, clear: () => { metrics.pages.length = 0; metrics.planet.length = 0; metrics.storage.length = 0; } };
+const metrics: Metrics = { pages: [], planet: [], planetScenes: [], planetBuilds: [], storage: [] };
+if (enabled && typeof window !== 'undefined') window.__ORYTH_PERF__ = {
+  enabled: true,
+  metrics,
+  clear: () => {
+    metrics.pages.length = 0;
+    metrics.planet.length = 0;
+    metrics.planetScenes.length = 0;
+    metrics.planetBuilds.length = 0;
+    metrics.storage.length = 0;
+  },
+};
 export function isPerformanceDiagnosticsEnabled(): boolean { return enabled; }
 const navigationStarts = new Map<string, number>();
 export function beginPageNavigation(page: string): void { if (enabled) navigationStarts.set(page, performance.now()); }
@@ -22,9 +50,42 @@ export function completePageNavigation(page: string): void {
     console.info('[ORYTH PERF] page', metric);
   });
 }
-export function recordPlanetFrame(variant: string, averageFrameMs: number, fps: number, drawCalls: number, triangles: number): void {
+export function recordPlanetScene(variant: string, sceneBuildMs: number): void {
   if (!enabled) return;
-  const metric = { variant, averageFrameMs: Math.round(averageFrameMs * 10) / 10, fps: Math.round(fps * 10) / 10, drawCalls, triangles, recordedAt: Date.now() };
+  const metric = { variant, sceneBuildMs: Math.round(sceneBuildMs * 10) / 10, recordedAt: Date.now() };
+  metrics.planetScenes.push(metric);
+  if (metrics.planetScenes.length > 40) metrics.planetScenes.shift();
+  console.info('[ORYTH PERF] planet-scene', metric);
+}
+export function recordPlanetBuildUpdate(variant: string, updateMs: number, regionCount: number): void {
+  if (!enabled) return;
+  const metric = { variant, updateMs: Math.round(updateMs * 10) / 10, regionCount, recordedAt: Date.now() };
+  metrics.planetBuilds.push(metric);
+  if (metrics.planetBuilds.length > 80) metrics.planetBuilds.shift();
+  console.info('[ORYTH PERF] planet-builds', metric);
+}
+export function recordPlanetFrame(
+  variant: string,
+  averageFrameMs: number,
+  fps: number,
+  drawCalls: number,
+  triangles: number,
+  geometries: number,
+  textures: number,
+  sceneObjects: number,
+): void {
+  if (!enabled) return;
+  const metric = {
+    variant,
+    averageFrameMs: Math.round(averageFrameMs * 10) / 10,
+    fps: Math.round(fps * 10) / 10,
+    drawCalls,
+    triangles,
+    geometries,
+    textures,
+    sceneObjects,
+    recordedAt: Date.now(),
+  };
   metrics.planet.push(metric);
   if (metrics.planet.length > 120) metrics.planet.shift();
   console.info('[ORYTH PERF] planet', metric);
