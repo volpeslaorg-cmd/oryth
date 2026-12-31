@@ -15,7 +15,7 @@ interface Interval {
 }
 
 function clockMinutes(value?: string): number | null {
-  if (!value || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value)) return null;
+  if (!value || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
   const [hours, minutes] = value.split(':').map(Number);
   return hours * 60 + minutes;
 }
