@@ -399,16 +399,16 @@ html.lang-en .page-title {
   transform: none !important;
   will-change: auto;
 }
-.route-view-active {
+.route-view.route-view-active {
   animation: oryth-route-transition 200ms ease-out both !important;
 }
 .route-view-hidden {
   display: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .route-view-active { animation: none !important; }
+  .route-view.route-view-active { animation: none !important; }
 }
-:root[data-motion='reduced'] .route-view-active {
+:root[data-motion='reduced'] .route-view.route-view-active {
   animation: none !important;
 }
 
