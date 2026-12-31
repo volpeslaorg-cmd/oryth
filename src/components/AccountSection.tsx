@@ -14,6 +14,7 @@ import {
 } from '../lib/supabase-auth';
 import Icon from '../components/Icon';
 import OwnerPreviewSection from './OwnerPreviewSection';
+import CloudRecoveryPanel from './CloudRecoveryPanel';
 
 export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
   const fa = lang === 'fa';
@@ -216,6 +217,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     </>}
 
     {session && <>
+      <CloudRecoveryPanel session={session} lang={lang} />
       <p className="tiny muted">{fa ? 'وضعیت حساب:' : 'Account status:'} <b>{isGuest ? (fa ? 'نشست موقت' : 'Temporary session') : isOrythId ? 'ORYTH ID' : (fa ? 'حساب متصل' : 'Connected account')}</b></p>
       {isOrythId && <div className="field">
         <span className="field-label">{fa ? 'شناسهٔ اختصاصی تو' : 'Your ORYTH ID'}</span>
