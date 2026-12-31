@@ -36,6 +36,7 @@ interface PlanetProps {
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const EMPTY_BUILDS: BuildRegion[] = [];
 
 function getPlanetSeed(): [number, number, number] {
   const key = 'oryth-planet-seed-v1';
@@ -501,7 +502,7 @@ export default function Planet({
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
-  builds = [],
+  builds = EMPTY_BUILDS,
   seed,
   placementEnabled = false,
   previewPosition = null,
@@ -511,6 +512,7 @@ export default function Planet({
   onPickBranch,
 }: PlanetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const motionScaleRef = useRef(motionPref === 'reduced' ? 0.3 : 1);
   const seedRef = useRef<[number, number, number]>(seed ?? getPlanetSeed());
   const evoRef = useRef(clamp01(evolution));
   const focusRef = useRef<BranchId | null>(focusBranch);
@@ -529,6 +531,18 @@ export default function Planet({
   useEffect(() => {
     evoRef.current = clamp01(evolution);
   }, [evolution]);
+
+  useEffect(() => {
+    const media = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    const updateMotionScale = () => {
+      motionScaleRef.current = motionPref === 'reduced' || media?.matches ? 0.3 : 1;
+    };
+    updateMotionScale();
+    media?.addEventListener?.('change', updateMotionScale);
+    return () => media?.removeEventListener?.('change', updateMotionScale);
+  }, [motionPref]);
 
   useEffect(() => {
     focusRef.current = focusBranch;
@@ -556,7 +570,6 @@ export default function Planet({
     if (seed) seedRef.current = seed;
   }, [seed]);
 
-  const buildsKey = JSON.stringify(builds);
   const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
@@ -591,6 +604,8 @@ export default function Planet({
       };
     }
 
+    // No real-time shadow maps are used in this mobile scene; keep them explicitly disabled.
+    renderer.shadowMap.enabled = false;
     renderer.debug.onShaderError = () => {
       setFailed(true);
       scheduleRendererRetry();
@@ -1948,13 +1963,7 @@ export default function Planet({
     const ro = new ResizeObserver(resize);
     ro.observe(host);
     window.addEventListener('resize', resize);
-    requestAnimationFrame(resize);
-
-    const reduceMotion =
-      motionPref === 'reduced' ||
-      (typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const motion = reduceMotion ? 0.3 : 1;
+    const resizeFrame = requestAnimationFrame(resize);
 
     const clock = new THREE.Clock();
     let elapsed = 0;
@@ -1992,6 +2001,7 @@ export default function Planet({
       lastFrameAt = now;
       const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
       const dt = Math.min(clock.getDelta(), 0.05);
+      const motion = motionScaleRef.current;
       elapsed += dt * motion;
 
       const target = clamp01(evoRef.current);
@@ -2141,6 +2151,7 @@ export default function Planet({
 
     return () => {
       stopAnimation();
+      cancelAnimationFrame(resizeFrame);
       visibilityObserver?.disconnect();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
       if (variant === 'home') window.removeEventListener('scroll', onPageScroll);
@@ -2192,12 +2203,12 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, motionPref, devKey, seedKey, retryTick]);
+  }, [variant, active, quality, devKey, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
     buildsUpdateRef.current?.();
-  }, [buildsKey, builds]);
+  }, [builds]);
 
   return (
     <div
