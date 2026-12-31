@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { BranchId, BuildRegion, PlanetSeed } from '../types';
-import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
+import { isPerformanceDiagnosticsEnabled, recordPlanetBuildUpdate, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -647,6 +647,8 @@ export default function Planet({
   const previewValidRef = useRef(previewPosition ? isLandPosition(previewPosition) : false);
   const buildsRef = useRef(builds);
   const buildsUpdateRef = useRef<(() => void) | null>(null);
+  const devRef = useRef(dev);
+  const structureUpdateRef = useRef<(() => void) | null>(null);
   const pickBuildRef = useRef(onPickBuild);
   const rendererRetryCount = useRef(0);
   const [retryTick, setRetryTick] = useState(0);
@@ -698,8 +700,14 @@ export default function Planet({
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
 
   useEffect(() => {
+    devRef.current = dev;
+    structureUpdateRef.current?.();
+  }, [devKey]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const sceneBuildStartedAt = performance.now();
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -1052,9 +1060,17 @@ export default function Planet({
 
     const structureMeshes: THREE.Mesh[] = [];
     const structureDisposables: { dispose(): void }[] = [];
-    const branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
-    if (dev) {
-      const { spots, anchorDirs } = structureSpots(dev);
+    let branchDirs: Partial<Record<BranchId, THREE.Vector3>> = {};
+    const structureRoot = new THREE.Group();
+    world.add(structureRoot);
+    const renderStructures = () => {
+      structureRoot.clear();
+      structureMeshes.length = 0;
+      structureDisposables.splice(0).forEach((resource) => resource.dispose());
+      branchDirs = {};
+      const currentDev = devRef.current;
+      if (currentDev) {
+      const { spots, anchorDirs } = structureSpots(currentDev);
       for (const [bid, dir] of Object.entries(anchorDirs) as [BranchId, Vec3][]) {
         branchDirs[bid] = new THREE.Vector3(dir[0], dir[1], dir[2]);
       }
@@ -1128,9 +1144,12 @@ export default function Planet({
             structureMeshes.push(mesh);
           }
         });
-        world.add(group);
+        structureRoot.add(group);
       }
-    }
+      }
+    };
+    structureUpdateRef.current = renderStructures;
+    renderStructures();
 
     /* ---------- user-placed build regions ---------- */
     const buildDisposables: { dispose(): void }[] = [];
@@ -1138,10 +1157,14 @@ export default function Planet({
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
     const renderBuilds = () => {
+      const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
       buildsRoot.clear();
       buildMeshes.length = 0;
       buildDisposables.splice(0).forEach((resource) => resource.dispose());
-      if (!buildsRef.current.length) return;
+      if (!buildsRef.current.length) {
+        if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, 0);
+        return;
+      }
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1893,6 +1916,7 @@ export default function Planet({
         buildMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
       }
+      if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, buildsRef.current.length);
     };
     buildsUpdateRef.current = renderBuilds;
     renderBuilds();
@@ -2120,6 +2144,7 @@ export default function Planet({
     let evo = clamp01(evoRef.current);
     let raf = 0;
     let firstHomeFrameSent = false;
+    let firstSceneMetricSent = false;
 
     // Barren worlds use a muted mineral/rust halo, not an Earth-like blue glow.
     const glowLow = new THREE.Color(0.34, 0.16, 0.09);
@@ -2261,6 +2286,10 @@ export default function Planet({
           window.dispatchEvent(new Event('oryth:planet-frame-ready'));
         }
         if (diagnosticsEnabled) {
+          if (!firstSceneMetricSent) {
+            firstSceneMetricSent = true;
+            recordPlanetScene(variant, performance.now() - sceneBuildStartedAt);
+          }
           const frameMs = performance.now() - frameStartedAt;
           diagnosticFrames += 1;
           diagnosticFrameTotal += frameMs;
@@ -2268,7 +2297,18 @@ export default function Planet({
           if (!diagnosticWindowStart) diagnosticWindowStart = sampleNow;
           if (sampleNow - diagnosticWindowStart >= 2000) {
             const windowMs = sampleNow - diagnosticWindowStart;
-            recordPlanetFrame(variant, diagnosticFrameTotal / Math.max(1, diagnosticFrames), diagnosticFrames * 1000 / windowMs, renderer.info.render.calls, renderer.info.render.triangles);
+            let sceneObjects = 0;
+            scene.traverse(() => { sceneObjects += 1; });
+            recordPlanetFrame(
+              variant,
+              diagnosticFrameTotal / Math.max(1, diagnosticFrames),
+              diagnosticFrames * 1000 / windowMs,
+              renderer.info.render.calls,
+              renderer.info.render.triangles,
+              renderer.info.memory.geometries,
+              renderer.info.memory.textures,
+              sceneObjects,
+            );
             diagnosticWindowStart = sampleNow;
             diagnosticFrames = 0;
             diagnosticFrameTotal = 0;
@@ -2319,6 +2359,7 @@ export default function Planet({
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       buildsUpdateRef.current = null;
+      structureUpdateRef.current = null;
       ro.disconnect();
       window.removeEventListener('resize', resize);
       if (variant === 'home') {
@@ -2364,7 +2405,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, quality, devKey, seedKey, retryTick]);
+  }, [variant, quality, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
