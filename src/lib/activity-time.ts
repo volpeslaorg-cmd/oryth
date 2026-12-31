@@ -39,7 +39,7 @@ function manualInterval(value: Pick<ActivityTimeInput, 'date' | 'startTime' | 'e
 function dailySegments(value: ActivityTimeInput): Array<{ day: string; minutes: number }> {
   const interval = manualInterval(value);
   if (!interval) {
-    return [{ day: value.date, minutes: Math.max(0, Math.round(value.minutes)) }];
+    return [{ day: value.date, minutes: value.timeMode === 'none' || !Number.isFinite(value.minutes) ? 0 : Math.max(0, Math.round(value.minutes)) }];
   }
   const startDay = new Date(interval.start);
   const endDay = new Date(interval.end - 1);
