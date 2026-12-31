@@ -3222,3 +3222,78 @@ body {
   .route-main { animation: none !important; }
 }
 :root[data-motion='reduced'] .route-main { animation: none !important; }
+
+/* Accessible, theme-aware button surfaces: keep actions distinct from cards
+   while preserving the existing button classes and interaction behavior. */
+.btn {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 58%, white 12%);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 38%, var(--panel-solid)),
+    color-mix(in srgb, var(--accent) 18%, var(--panel-solid))
+  );
+  color: var(--text);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .22);
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--accent) 32%, #05070d),
+    0 7px 16px color-mix(in srgb, var(--accent) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    inset 0 -1px 0 rgba(0, 0, 0, .2);
+}
+
+.btn-primary {
+  border-color: color-mix(in srgb, var(--accent-2) 70%, white);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent-2) 76%, white),
+    var(--accent) 62%,
+    color-mix(in srgb, var(--accent) 78%, var(--panel-solid))
+  );
+  color: color-mix(in srgb, var(--bg) 88%, #000);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .18);
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--accent) 58%, var(--bg)),
+    0 8px 18px color-mix(in srgb, var(--accent) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .48),
+    inset 0 -1px 0 rgba(0, 0, 0, .16);
+}
+
+.btn-ghost {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--line-strong));
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel-solid));
+  color: var(--accent-2);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--bg) 78%, #000),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+.btn-danger {
+  border-color: color-mix(in srgb, var(--bad) 62%, white 8%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--bad) 28%, var(--panel-solid)), color-mix(in srgb, var(--bad) 14%, var(--panel-solid)));
+  color: color-mix(in srgb, var(--bad) 72%, white);
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--bad) 30%, var(--bg)),
+    0 7px 14px color-mix(in srgb, var(--bad) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px) scale(.985);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--accent) 32%, #05070d),
+    0 3px 8px color-mix(in srgb, var(--accent) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+
+.btn:disabled {
+  opacity: .48;
+  filter: saturate(.72);
+}
+
