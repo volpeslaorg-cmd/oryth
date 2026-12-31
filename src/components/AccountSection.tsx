@@ -180,7 +180,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
           <label className="field-label" htmlFor="oryth-create-password-confirm">{fa ? 'تکرار رمز عبور' : 'Confirm password'}</label>
           <input id="oryth-create-password-confirm" className="input ltr" type="password" autoComplete="new-password" value={createPasswordConfirm} onChange={(event) => setCreatePasswordConfirm(event.target.value)} />
         </div>
-        <button type="button" className="btn btn-primary account-submit" disabled={busy} onClick={() => void createId()}>{busy ? (fa ? 'در حال اتصال…' : 'Connecting…') : (fa ? 'ساخت حساب و ورود' : 'Create account & continue')}</button>
+        <button type="button" className="btn btn-primary account-submit account-3d-action" disabled={busy} onClick={() => void createId()}>{busy ? (fa ? 'در حال اتصال…' : 'Connecting…') : (fa ? 'ساخت حساب و ورود' : 'Create account & continue')}</button>
         <button type="button" className="account-switch" disabled={busy} onClick={() => setMode('login')}>{fa ? 'از قبل حساب دارم' : 'I already have an account'} <span>←</span></button>
       </> : mode === 'login' ? <>
         <div className="field">
@@ -222,7 +222,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {isOrythId && <div className="field">
         <span className="field-label">{fa ? 'شناسهٔ اختصاصی تو' : 'Your ORYTH ID'}</span>
         <strong className="ltr" style={{ fontSize: 18, letterSpacing: 1 }}>{session.user.oryth_id}</strong>
-        <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(session.user.oryth_id || ''); setMessage(fa ? 'شناسه کپی شد.' : 'ORYTH ID copied.'); }}>{fa ? 'کپی شناسه' : 'Copy ID'}</button>
+        <button type="button" className="btn btn-ghost account-3d-action" onClick={() => { void navigator.clipboard?.writeText(session.user.oryth_id || ''); setMessage(fa ? 'شناسه کپی شد.' : 'ORYTH ID copied.'); }}>{fa ? 'کپی شناسه' : 'Copy ID'}</button>
       </div>}
       {isGuest && <>
         <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'این نشست موقت است. برای استفاده از حساب اختصاصی، ORYTH ID بساز.' : 'This is a temporary session. Create an ORYTH ID to use your own account.'}</p>
@@ -234,13 +234,13 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
           <label className="field-label" htmlFor="oryth-create-password-confirm">{fa ? 'تکرار رمز عبور' : 'Confirm password'}</label>
           <input id="oryth-create-password-confirm" className="input ltr" type="password" autoComplete="new-password" value={createPasswordConfirm} onChange={(event) => setCreatePasswordConfirm(event.target.value)} />
         </div>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void createId()}>{fa ? 'ساخت ORYTH ID' : 'Create ORYTH ID'}</button>
+        <button type="button" className="btn btn-primary account-3d-action" disabled={busy} onClick={() => void createId()}>{fa ? 'ساخت ORYTH ID' : 'Create ORYTH ID'}</button>
       </>}
       {isOrythId && <>
         <div className="field">
           <label className="field-label" htmlFor="oryth-change-password">{fa ? 'تغییر رمز عبور' : 'Change password'}</label>
           <input id="oryth-change-password" className="input ltr" type="password" autoComplete="new-password" value={changePassword} onChange={(event) => setChangePassword(event.target.value)} placeholder={fa ? 'حداقل ۱۰ نویسه' : 'At least 10 characters'} />
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void updatePassword()}>{fa ? 'ذخیرهٔ رمز جدید' : 'Save new password'}</button>
+          <button type="button" className="btn btn-ghost account-3d-action" disabled={busy} onClick={() => void updatePassword()}>{fa ? 'ذخیرهٔ رمز جدید' : 'Save new password'}</button>
         </div>
       </>}
       {issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
