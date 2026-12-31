@@ -606,7 +606,6 @@ function makeMeteorTexture(): THREE.CanvasTexture {
 export default function Planet({
   evolution,
   variant = 'home',
-  active = true,
   quality = 'auto',
   motion: motionPref = 'full',
   dev,
@@ -683,7 +682,7 @@ export default function Planet({
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || (variant === 'home' && !active)) return;
+    if (!host) return;
 
     const nav = typeof navigator !== 'undefined' ? navigator as Navigator & { deviceMemory?: number } : undefined;
     const mobileDevice = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
@@ -2314,7 +2313,7 @@ export default function Planet({
       canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, active, quality, devKey, seedKey, retryTick]);
+  }, [variant, quality, devKey, seedKey, retryTick]);
 
   useEffect(() => {
     buildsRef.current = builds;
