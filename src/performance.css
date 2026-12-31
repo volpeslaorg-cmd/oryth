@@ -425,3 +425,47 @@ button:not(:disabled):active {
     background-color 90ms ease,
     box-shadow 90ms ease;
 }
+
+
+/* Stage 4: keep the planet prominent while the structure controls remain
+   reachable above the reserved bottom navigation/safe-area region. */
+.planet-stage-home {
+  height: clamp(250px, 68vw, 350px);
+  opacity: 1;
+}
+.planet-fullscreen > .planet-stage-explorer {
+  inset: 0;
+}
+.planet-build-manager {
+  top: auto;
+  bottom: calc(76px + var(--safe-b));
+  max-height: min(43dvh, 360px);
+  overflow: visible;
+}
+.planet-build-drawer {
+  max-height: min(25dvh, 196px);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border-color: rgba(160,190,235,.12);
+  background: rgba(4,10,22,.68);
+  box-shadow: 0 10px 24px rgba(0,0,0,.18);
+}
+.planet-fullscreen-bottom {
+  bottom: calc(10px + var(--safe-b));
+  max-height: 54px;
+  overflow: hidden;
+}
+@media (max-height: 680px) {
+  .planet-build-manager {
+    bottom: calc(66px + var(--safe-b));
+    max-height: 38dvh;
+  }
+  .planet-build-category { min-height: 48px; }
+  .planet-build-drawer { max-height: 20dvh; padding: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planet-build-drawer { animation: none !important; }
+}
+:root[data-motion='reduced'] .planet-build-drawer {
+  animation: none !important;
+}
