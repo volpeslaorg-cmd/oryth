@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state';
 import type { Page } from '../routes';
 import {
@@ -18,7 +18,7 @@ import Icon from '../components/Icon';
 type Tab = 'daily' | 'personal' | 'planetary';
 type PersonalMenu = 'metric' | 'category' | null;
 
-function MissionCard({ m, onClaim, reward }: { m: Mission; onClaim: () => void; reward: ReturnType<typeof missionReward> }) {
+function MissionCard({ m, onClaim, reward, claiming = false }: { m: Mission; onClaim: () => void; reward: ReturnType<typeof missionReward>; claiming?: boolean }) {
   const { t, lang } = useT();
   const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
   const res = {
@@ -58,7 +58,7 @@ function MissionCard({ m, onClaim, reward }: { m: Mission; onClaim: () => void; 
         )}
       </div>
       {m.done && !m.claimed && (
-        <button type="button" className="btn btn-sm btn-primary btn-block" style={{ marginTop: 10 }} onClick={onClaim}>
+        <button type="button" className="btn btn-sm btn-primary btn-block" style={{ marginTop: 10 }} onClick={onClaim} disabled={claiming} aria-busy={claiming}>
           {t('m.claim')}
         </button>
       )}
@@ -130,14 +130,40 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
   const [target, setTarget] = useState('5');
   const [deadline, setDeadline] = useState('');
   const [openPersonalMenu, setOpenPersonalMenu] = useState<PersonalMenu>(null);
+  const [claimingKeys, setClaimingKeys] = useState<Set<string>>(() => new Set());
+  const claimingRef = useRef(new Set<string>());
 
   const daily = useMemo(() => dailyMissions(app.data, today), [app.data, today]);
   const personal = useMemo(() => personalMissions(app.data), [app.data]);
   const planetary = useMemo(() => planetaryMissions(app.data.planet, lang), [app.data.planet, lang]);
 
+  useEffect(() => {
+    const completed = new Set(app.data.planet.missionsDone);
+    const settled = [...claimingRef.current].filter((key) => completed.has(key));
+    if (settled.length === 0) return;
+    for (const key of settled) claimingRef.current.delete(key);
+    setClaimingKeys((current) => {
+      const next = new Set(current);
+      for (const key of settled) next.delete(key);
+      return next;
+    });
+  }, [app.data.planet.missionsDone]);
+
   const claim = (key: string) => {
+    if (claimingRef.current.has(key) || app.data.planet.missionsDone.includes(key)) return;
+    claimingRef.current.add(key);
+    setClaimingKeys((current) => new Set(current).add(key));
     app.claimMission(key);
     app.notify(t('m.claimedToast'));
+    window.setTimeout(() => {
+      if (!claimingRef.current.has(key)) return;
+      claimingRef.current.delete(key);
+      setClaimingKeys((current) => {
+        const next = new Set(current);
+        next.delete(key);
+        return next;
+      });
+    }, 1200);
   };
 
   const addPersonal = () => {
@@ -206,7 +232,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <p className="tiny muted">{t('m.dailyHint')}</p>
           {daily.map((m) => (
-            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
+            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} claiming={claimingKeys.has(m.key)} />
           ))}
         </>
       )}
@@ -267,7 +293,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
             const raw = app.data.personalMissions.find((x) => `personal|${x.id}` === m.key);
             return (
               <div key={m.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <MissionCard m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
+                <MissionCard m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} claiming={claimingKeys.has(m.key)} />
                 {raw && !raw.claimed && (
                   <button type="button" className="link-btn" style={{ alignSelf: 'flex-end' }} onClick={() => app.deletePersonalMission(raw.id)}>
                     {t('m.deleteGoal')}
@@ -283,7 +309,7 @@ export default function Missions({ onBack, go }: { onBack: () => void; go: (page
         <>
           <p className="tiny muted">{t('m.planetaryHint')}</p>
           {planetary.map((m) => (
-            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} />
+            <MissionCard key={m.key} m={m} reward={missionReward(m.key, app.data)} onClaim={() => claim(m.key)} claiming={claimingKeys.has(m.key)} />
           ))}
           <button type="button" className="btn btn-block" onClick={() => go('develop')}>
             <Icon name="building" size={16} />
