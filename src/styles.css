@@ -1592,21 +1592,48 @@ input, textarea, select {
   scrollbar-width: none;
 }
 .scroll-x::-webkit-scrollbar { display: none; }
-.calendar-filter-row { align-items: stretch; }
+.calendar-filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px;
+  overflow: visible;
+}
 .calendar-filter-row .chip {
-  flex: 0 0 124px;
-  width: 124px;
-  height: 36px;
-  min-height: 36px;
-  padding-inline: 10px;
-  white-space: nowrap;
-  line-height: 1;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  height: auto;
+  padding: 6px 5px;
   justify-content: center;
-  gap: 6px;
-  overflow: hidden;
+  gap: 5px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+  overflow: visible;
 }
 .calendar-filter-row .chip svg { flex: none; }
-.calendar-filter-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-filter-label {
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.activity-date-control { display: flex; flex-direction: column; gap: 6px; }
+.activity-date-jalali {
+  display: block;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
 
 /* ============================================================
    افزوده‌های نسخهٔ ۲٫۱ — آیکون‌ها، تنظیمات، دو زبان، پوسته‌ها
