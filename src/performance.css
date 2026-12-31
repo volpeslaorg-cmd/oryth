@@ -452,8 +452,8 @@ button:not(:disabled):active {
 }
 .planet-fullscreen-bottom {
   bottom: calc(10px + var(--safe-b));
-  max-height: 54px;
-  overflow: hidden;
+  max-height: none;
+  overflow: visible;
 }
 @media (max-height: 680px) {
   .planet-build-manager {
