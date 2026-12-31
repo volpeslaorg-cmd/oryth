@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useApp } from '../state';
 import Planet from '../components/Planet';
 import CategoryIcon from '../components/CategoryIcon';
@@ -17,6 +17,13 @@ interface HomeProps {
 
 export default function Home({ go, onAddActivity, active }: HomeProps) {
   const app = useApp();
+  const homeRootRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!active || !homeRootRef.current) return;
+    // Force layout calculation before reporting the home screen as ready.
+    homeRootRef.current.getBoundingClientRect();
+    window.dispatchEvent(new Event('oryth:home-layout-ready'));
+  }, [active]);
   const { t, lang } = useT();
   const today = todayKey();
   const planet = app.data.planet;
@@ -30,7 +37,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
   const hasAnyActivity = app.data.activities.length > 0;
 
   return (
-    <div className="page">
+    <div ref={homeRootRef} className="page">
       <header className="home-top">
         <div className="brand">
           <div>
