@@ -477,11 +477,20 @@ function surfaceFbm(x: number, y: number, z: number, octaves: number, scale: num
  * sampling the same spherical noise field, so the coastline/placement seed
  * and the existing 3D land mask remain untouched.
  */
-function makeSurfaceTexture(seed: [number, number, number], anisotropy: number): THREE.CanvasTexture {
-  const bakeWidth = 512;
-  const bakeHeight = 256;
+function makeSurfaceTexture(
+  seed: [number, number, number],
+  anisotropy: number,
+  mobileDevice: boolean,
+  lowPower: boolean,
+): THREE.CanvasTexture {
   const textureWidth = 2048;
   const textureHeight = 1024;
+  // Keep the full 2048×1024 GPU texture and mip chain. Bake at 1024×512 on
+  // phones (512×256 on low-power devices) to avoid a long synchronous startup
+  // stall; desktop devices bake the complete source resolution.
+  const bakeScale = lowPower ? 0.25 : mobileDevice ? 0.5 : 1;
+  const bakeWidth = Math.round(textureWidth * bakeScale);
+  const bakeHeight = Math.round(textureHeight * bakeScale);
   const baked = document.createElement('canvas');
   baked.width = bakeWidth;
   baked.height = bakeHeight;
@@ -530,10 +539,14 @@ function makeSurfaceTexture(seed: [number, number, number], anisotropy: number):
   canvas.width = textureWidth;
   canvas.height = textureHeight;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Unable to upscale the planet surface texture.');
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = 'high';
-  context.drawImage(baked, 0, 0, textureWidth, textureHeight);
+  if (!context) throw new Error('Unable to prepare the planet surface texture.');
+  if (bakeWidth === textureWidth && bakeHeight === textureHeight) {
+    context.putImageData(image, 0, 0);
+  } else {
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(baked, 0, 0, textureWidth, textureHeight);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.NoColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
@@ -541,7 +554,7 @@ function makeSurfaceTexture(seed: [number, number, number], anisotropy: number):
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = Math.max(1, anisotropy);
+  texture.anisotropy = Math.max(1, Math.min(mobileDevice ? 4 : 8, anisotropy));
   texture.needsUpdate = true;
   return texture;
 }
@@ -948,7 +961,12 @@ export default function Planet({
     const planetStyle = Math.abs(Math.floor(seedRef.current[0] * 13 + seedRef.current[1] * 7 + seedRef.current[2] * 3)) % 4;
 
     // سطح سیاره — bake once; the same seeded spherical noise keeps the existing land pattern.
-    const surfaceTexture = makeSurfaceTexture(seedRef.current, renderer.capabilities.getMaxAnisotropy());
+    const surfaceTexture = makeSurfaceTexture(
+      seedRef.current,
+      renderer.capabilities.getMaxAnisotropy(),
+      mobileDevice,
+      lowPower,
+    );
     const surfaceGeo = new THREE.SphereGeometry(1, segW, segH);
     const surfaceMat = new THREE.ShaderMaterial({
       uniforms: { uTime, uProgress, uSun, uSeed, uSurfaceTexture: { value: surfaceTexture }, uPlanetStyle: { value: planetStyle }, uDetail: { value: quality === 'low' ? 0 : 1 }, uTextureResolution: { value: lowPower ? 2048 : 2560 } },
