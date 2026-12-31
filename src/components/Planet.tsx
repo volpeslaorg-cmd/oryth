@@ -638,7 +638,11 @@ function estimateSceneResourceBytes(scene: THREE.Scene): number {
     const mesh = object as THREE.Mesh;
     if (mesh.isMesh && mesh.geometry && !geometries.has(mesh.geometry)) {
       geometries.add(mesh.geometry);
-      Object.values(mesh.geometry.attributes).forEach((attribute) => { bytes += attribute.array.byteLength; });
+      Object.values(mesh.geometry.attributes).forEach((attribute) => {
+        bytes += attribute instanceof THREE.InterleavedBufferAttribute
+          ? attribute.data.array.byteLength
+          : attribute.array.byteLength;
+      });
       if (mesh.geometry.index) bytes += mesh.geometry.index.array.byteLength;
     }
     const instanced = object as THREE.InstancedMesh;
@@ -1975,7 +1979,7 @@ export default function Planet({
     };
     const renderBuilds = () => {
       const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
-      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region]));
+      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
       for (const [regionId, cached] of regionGroups) {
         if (!desiredRegions.has(regionId)) {
           disposeRegion(cached);
