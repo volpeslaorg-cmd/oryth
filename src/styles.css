@@ -103,7 +103,7 @@ input, textarea, select {
   width: 100%;
   max-width: 600px;
   margin: 0 auto;
-  padding: calc(14px + var(--safe-t)) 16px calc(var(--nav-h) + 38px + var(--safe-b));
+  padding: calc(14px + var(--safe-t)) 16px calc(128px + var(--safe-b));
 }
 
 .app-shell.full {
