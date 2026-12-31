@@ -60,7 +60,8 @@ body {
 }
 
 .nav-item.active svg {
-  transform: translate3d(0, -2px, 0) scale(1.06);
+  /* Scale around the tracked center; do not add a second vertical offset. */
+  transform: translate3d(0, 0, 0) scale(1.04);
 }
 
 .nav-item span {
@@ -255,32 +256,35 @@ html.lang-en .page-title {
 }
 
 
-/* Home Bar: visible translucent glass, lightweight on mobile and theme-aware. */
+/* Home Bar: centered active lens, translucent theme-aware glass, mobile-lightweight. */
 .bottom-nav {
-  --nav-bar: color-mix(in srgb, var(--panel-solid) 86%, transparent);
+  --nav-bar: color-mix(in srgb, var(--panel) 58%, transparent);
   --nav-icon: var(--muted);
+  --nav-on: color-mix(in srgb, var(--bg) 90%, #000);
   z-index: 60;
   contain: layout style;
   overflow: visible;
   transition: opacity 120ms ease, visibility 120ms ease;
 }
 
-.nav-curve-shape { filter: none; }
+.nav-curve-shape {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 18%, transparent));
+}
 
 .nav-curve-base {
-  fill: color-mix(in srgb, var(--panel-solid) 86%, transparent);
+  fill: var(--nav-bar);
 }
 
 .nav-curve-glow {
-  opacity: .18;
+  opacity: .16;
   stroke: var(--accent);
-  stroke-width: 10;
+  stroke-width: 8;
 }
 
 .nav-curve-edge {
-  stroke: color-mix(in srgb, var(--accent) 78%, var(--muted));
-  opacity: .66;
-  stroke-width: 2.5;
+  stroke: color-mix(in srgb, var(--accent) 76%, var(--muted));
+  opacity: .16;
+  stroke-width: 1.2;
 }
 
 .hn-ball {
@@ -294,17 +298,14 @@ html.lang-en .page-title {
   height: 56px;
   min-height: 56px;
   aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--accent) 72%, white);
+  border: 0;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 22%, rgba(255,255,255,.68), transparent 29%),
-    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--accent) 70%, var(--panel-solid)), color-mix(in srgb, var(--accent) 26%, var(--panel-solid)) 76%);
+  background: var(--accent);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.38),
-    inset 0 -8px 12px color-mix(in srgb, var(--bg) 36%, transparent),
-    0 5px 14px rgba(0,0,0,.36),
-    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
-    0 0 15px color-mix(in srgb, var(--accent) 38%, transparent);
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 5px 14px rgba(0,0,0,.2),
+    0 0 16px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 0 26px color-mix(in srgb, var(--accent) 18%, transparent);
   pointer-events: none;
   will-change: transform;
 }
@@ -312,38 +313,33 @@ html.lang-en .page-title {
 .hn-ball::before {
   content: '';
   position: absolute;
-  inset: 5px 10px auto;
-  height: 13px;
-  border: 1px solid rgba(255,255,255,.26);
+  inset: 6px 11px auto;
+  height: 12px;
+  border: 0;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0));
+  background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,0));
+  opacity: .72;
   pointer-events: none;
 }
 
-/* The lens uses a lightweight glass treatment only; no displacement filter. */
+/* Icons share a consistent vertical baseline; the active icon rises to the
+   exact center of the 56px lens. Labels remain centered in each tab column. */
+.nav-icon-wrap {
+  top: 43%;
+}
+
+.nav-label {
+  bottom: 7px;
+  text-align: center;
+}
+
+/* Hide the complete bar while the Android keyboard is open. */
 .bottom-nav.keyboard-open {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: none;
 }
-
-.ai-chat-page {
-  min-height: calc(100dvh - 92px);
-  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-}
-
-.ai-chat-composer {
-  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bottom-nav,
-  .bottom-nav.keyboard-open {
-    transition: none !important;
-  }
-}
-
 
 /* Keep home action accents synchronized with the active theme. */
 .home-icon-action.settings-action {
