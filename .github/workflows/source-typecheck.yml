@@ -93,6 +93,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace
 
+      - name: Build optimized release APK and enforce the 8 MB budget
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon --max-workers=2
+          cd ..
+          node scripts/check-apk-size.mjs android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload astronomy image comparisons
+        uses: actions/upload-artifact@v7
+        with:
+          name: ORYTH-astronomy-before-after
+          path: .oryth-build/astronomy-comparison/*.jpg
+          retention-days: 14
+
       - name: Upload debug APK for device testing
         uses: actions/upload-artifact@v7
         with:
