@@ -472,10 +472,11 @@ function surfaceFbm(x: number, y: number, z: number, octaves: number, scale: num
 }
 
 /**
- * Bake the existing seeded 3D terrain fields once into an equirectangular
- * 2048×1024 data texture. The low-resolution bake is upscaled only after
- * sampling the same spherical noise field, so the coastline/placement seed
- * and the existing 3D land mask remain untouched.
+ * Bake the existing seeded 3D terrain fields into an equirectangular
+ * 2048×1024 data texture with a device-aware source resolution. Phones use
+ * a 1024×512 bake (512×256 on low-power hardware); desktop uses full resolution.
+ * Mipmaps and capped mobile anisotropy keep the final texture sharp at distance
+ * without forcing the full CPU bake on lower-powered devices.
  */
 function makeSurfaceTexture(
   seed: [number, number, number],
