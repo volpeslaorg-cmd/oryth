@@ -341,6 +341,22 @@ html.lang-en .page-title {
   transition: none;
 }
 
+.ai-chat-page {
+  min-height: calc(100dvh - 92px);
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+
+.ai-chat-composer {
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav,
+  .bottom-nav.keyboard-open {
+    transition: none !important;
+  }
+}
+
 /* Keep home action accents synchronized with the active theme. */
 .home-icon-action.settings-action {
   border-color: color-mix(in srgb, var(--accent) 24%, transparent);
