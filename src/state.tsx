@@ -130,16 +130,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const saveWarned = useRef(false);
+  const lastSavedData = useRef(data);
 
+  // Coalesce rapid state changes and write after the optimistic UI commit.
+  // If local persistence fails, restore the last successfully saved snapshot.
   useEffect(() => {
-    const diagnosticsEnabled = isPerformanceDiagnosticsEnabled();
-    const saveStartedAt = diagnosticsEnabled ? performance.now() : 0;
-    const ok = saveData(data);
-    if (diagnosticsEnabled) recordStorageSave(performance.now() - saveStartedAt);
-    if (!ok && !saveWarned.current) {
-      saveWarned.current = true;
-      setToast('Storage is full or blocked; this change may not survive a restart.');
-    }
+    const persist = () => {
+      const diagnosticsEnabled = isPerformanceDiagnosticsEnabled();
+      const saveStartedAt = diagnosticsEnabled ? performance.now() : 0;
+      const ok = saveData(data);
+      if (diagnosticsEnabled) recordStorageSave(performance.now() - saveStartedAt);
+      if (ok) {
+        lastSavedData.current = data;
+        saveWarned.current = false;
+        return;
+      }
+      setData((current) => current === data ? lastSavedData.current : current);
+      if (!saveWarned.current) {
+        saveWarned.current = true;
+        setToast('Storage is full or blocked; the last change was reverted.');
+      }
+    };
+    const timeout = window.setTimeout(persist, 0);
+    const flush = () => {
+      if (saveData(data)) lastSavedData.current = data;
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('pagehide', flush);
+    };
   }, [data]);
 
   useEffect(
