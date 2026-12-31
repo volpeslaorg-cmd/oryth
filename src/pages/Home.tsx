@@ -99,7 +99,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
             {todaySummary.pending.length > 0 ? ` ${t('home.pending', { n: num(todaySummary.pending.length, lang) })}` : ''}
           </p>
         </div>
-        <button type="button" className="btn btn-primary btn-sm home-activity-action" onClick={onAddActivity">
+        <button type="button" className="btn btn-primary btn-sm home-activity-action" onClick={onAddActivity}>
           {t('home.add')}
         </button>
       </section>
