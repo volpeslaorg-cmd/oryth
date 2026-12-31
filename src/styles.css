@@ -3346,7 +3346,7 @@ body {
 }
 @media (max-height: 650px) {
   .planet-fullscreen > .planet-stage-explorer {
-    inset-bottom: calc(96px + 34dvh + var(--safe-b)) !important;
+    inset: calc(66px + var(--safe-t)) 0 calc(96px + 34dvh + var(--safe-b)) !important;
   }
   .planet-build-manager { max-height: 34dvh; }
   .planet-build-drawer { max-height: calc(34dvh - 68px); }
