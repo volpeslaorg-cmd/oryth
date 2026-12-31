@@ -1962,6 +1962,7 @@ export default function Planet({
         pinchStartZoom = zoomTarget;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerMove = (ev: PointerEvent) => {
@@ -1996,6 +1997,7 @@ export default function Planet({
         zoomTarget = clamp((pinchStartZoom * pinchStartDist) / pointerDist(), 0.64, 1.18);
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onPointerUp = (ev: PointerEvent) => {
@@ -2014,6 +2016,7 @@ export default function Planet({
         velPitch = 0;
       }
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     const onWheel = (ev: WheelEvent) => {
@@ -2021,6 +2024,7 @@ export default function Planet({
       ev.preventDefault();
       zoomTarget = clamp(zoomTarget * Math.exp(ev.deltaY * 0.001), 0.64, 1.18);
       lastInteraction = clock.elapsedTime;
+      lastFrameAt = 0;
     };
 
     if (variant === 'home' && rotateHitArea) {
