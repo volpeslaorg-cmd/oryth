@@ -122,11 +122,9 @@ const PLANET_VERTEX = /* glsl */ `
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
-varying vec2 vSurfaceUv;
 
 void main() {
   vObj = normalize(position);
-  vSurfaceUv = vec2(atan(vObj.z, vObj.x) / 6.28318530718 + 0.5, asin(clamp(vObj.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
   vWorldNormal = normalize(mat3(modelMatrix) * normal);
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vWorldPos = wp.xyz;
@@ -143,7 +141,6 @@ uniform float uPlanetStyle;
 uniform float uDetail;
 uniform float uTextureResolution;
 uniform sampler2D uSurfaceTexture;
-varying vec2 vSurfaceUv;
 varying vec3 vObj;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -157,7 +154,8 @@ void main() {
   vec3 seedOffset = uSeed * 0.37;
   // The seeded terrain fields are baked once into a seam-safe 2048×1024 map.
   // Remaining fine relief stays procedural and is filtered by screen-space derivatives.
-  vec4 terrainSample = texture2D(uSurfaceTexture, vSurfaceUv);
+  vec2 surfaceUv = vec2(atan(p.z, p.x) / 6.28318530718 + 0.5, asin(clamp(p.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
+  vec4 terrainSample = texture2D(uSurfaceTexture, surfaceUv);
   float cont = terrainSample.r;
   float detail = terrainSample.g;
   float micro = terrainSample.b;
