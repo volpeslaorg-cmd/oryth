@@ -78,11 +78,23 @@ jobs:
 
       - name: Build web assets
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing repository variable VITE_SUPABASE_URL."; exit 1; }
-          test -n "$VITE_SUPABASE_ANON_KEY" || { echo "::error::Missing repository variable VITE_SUPABASE_ANON_KEY."; exit 1; }
+          set -euo pipefail
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing VITE_SUPABASE_URL GitHub Secret/Variable."; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing public Supabase anon/publishable GitHub Secret/Variable."; exit 1; }
+          node <<'NODE'
+          const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
+          if (key.startsWith('sb_secret_') || key.startsWith('service_role')) throw new Error('A server-only Supabase key cannot be bundled into the app.');
+          if (!key.startsWith('sb_publishable_')) {
+            const parts = key.split('.');
+            if (parts.length !== 3) throw new Error('Supabase key must be an anon JWT or sb_publishable key.');
+            const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+            if (payload.role !== 'anon') throw new Error('Only a Supabase anon key may be bundled into the app.');
+          }
+          NODE
           npm run build
 
       - name: Generate Capacitor Android project

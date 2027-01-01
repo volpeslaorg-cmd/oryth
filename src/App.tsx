@@ -95,8 +95,8 @@ function Shell() {
     };
   }, [app.notify, lang]);
 
-  // زبان، جهت و پوسته را روی ریشهٔ سند اعمال کن
-  useEffect(() => {
+  // Apply language, direction and theme before the browser paints the committed page.
+  useLayoutEffect(() => {
     const html = document.documentElement;
     html.lang = lang;
     html.dir = dirOf(lang);
@@ -107,7 +107,7 @@ function Shell() {
 
   const go = useCallback((next: Page) => {
     if (next === page) return;
-    if (next === 'develop') setDevelopVisited(true);
+    if (next === 'develop') { void import('./pages/Develop'); setDevelopVisited(true); }
     if (isTab(page)) {
       lastMain.current = page;
       scrollPos.current = window.scrollY;

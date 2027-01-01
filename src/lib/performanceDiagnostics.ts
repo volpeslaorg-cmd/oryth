@@ -12,19 +12,21 @@ type PlanetMetric = {
   recordedAt: number;
 };
 type PlanetSceneMetric = { variant: string; sceneBuildMs: number; recordedAt: number };
+type PlanetInteractionMetric = { variant: string; inputToFrameMs: number; recordedAt: number };
 type PlanetBuildMetric = { variant: string; updateMs: number; regionCount: number; recordedAt: number };
 type StorageMetric = { saveMs: number; recordedAt: number };
 type Metrics = {
   pages: PageMetric[];
   planet: PlanetMetric[];
   planetScenes: PlanetSceneMetric[];
+  planetInteractions: PlanetInteractionMetric[];
   planetBuilds: PlanetBuildMetric[];
   storage: StorageMetric[];
 };
 type DiagnosticsApi = { enabled: boolean; metrics: Metrics; clear: () => void };
 declare global { interface Window { __ORYTH_PERF__?: DiagnosticsApi } }
 const enabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('orythPerf') === '1';
-const metrics: Metrics = { pages: [], planet: [], planetScenes: [], planetBuilds: [], storage: [] };
+const metrics: Metrics = { pages: [], planet: [], planetScenes: [], planetInteractions: [], planetBuilds: [], storage: [] };
 if (enabled && typeof window !== 'undefined') window.__ORYTH_PERF__ = {
   enabled: true,
   metrics,
@@ -32,6 +34,7 @@ if (enabled && typeof window !== 'undefined') window.__ORYTH_PERF__ = {
     metrics.pages.length = 0;
     metrics.planet.length = 0;
     metrics.planetScenes.length = 0;
+    metrics.planetInteractions.length = 0;
     metrics.planetBuilds.length = 0;
     metrics.storage.length = 0;
   },
@@ -57,6 +60,13 @@ export function recordPlanetScene(variant: string, sceneBuildMs: number): void {
   metrics.planetScenes.push(metric);
   if (metrics.planetScenes.length > 40) metrics.planetScenes.shift();
   console.info('[ORYTH PERF] planet-scene', metric);
+}
+export function recordPlanetInteraction(variant: string, inputToFrameMs: number): void {
+  if (!enabled) return;
+  const metric = { variant, inputToFrameMs: Math.round(inputToFrameMs * 10) / 10, recordedAt: Date.now() };
+  metrics.planetInteractions.push(metric);
+  if (metrics.planetInteractions.length > 120) metrics.planetInteractions.shift();
+  console.info('[ORYTH PERF] planet-interaction', metric);
 }
 export function recordPlanetBuildUpdate(variant: string, updateMs: number, regionCount: number): void {
   if (!enabled) return;

@@ -29,6 +29,7 @@ function hasUserData(data: AppData): boolean {
     planet.totalXp > 0 || resources || earned || development || purchased ||
     planet.builds.length > 0 || planet.missionsDone.length > 0 ||
     planet.lessonsRead.length > 0 || Object.keys(planet.quizScores).length > 0 ||
+    (planet.discoveries?.length ?? 0) > 0 || Object.keys(planet.settlers ?? {}).length > 0 || !!planet.starTree ||
     planet.log.length > 0 ||
     JSON.stringify(data.prefs) !== JSON.stringify(defaults.prefs) ||
     JSON.stringify(data.ai) !== JSON.stringify(defaults.ai);

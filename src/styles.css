@@ -3408,3 +3408,53 @@ body {
 .discovery-journal-entry small, .discovery-journal-empty { color: var(--muted); font-size: 11px; line-height: 1.8; }
 .discovery-journal-entry > .icon, .discovery-journal-entry > svg:last-child { color: var(--accent); flex: 0 0 auto; }
 .discovery-journal-empty { margin: 0; }
+
+
+/* ORYTH 2.1.25 — centered full-planet viewer and compact bottom dock. */
+.development-panel-caption { display:block; margin-top:2px; color:var(--muted); font-size:10px; line-height:1.5; }
+.development-upgrade { min-width:88px; padding-inline:7px; white-space:nowrap; }
+.planet-fullscreen { z-index:40; background:var(--bg); border:0!important; outline:0!important; border-radius:0!important; box-shadow:none!important; }
+.planet-fullscreen > .planet-stage-explorer {
+ position:absolute; top:calc(62px + var(--safe-t)); bottom:calc(158px + var(--safe-b)); inset-inline:0;
+ width:100%!important; height:auto!important; min-height:0!important; background:transparent!important;
+ border:0!important; border-radius:0!important; outline:0!important; box-shadow:none!important; overflow:visible!important;
+}
+.planet-fullscreen.inventory-open > .planet-stage-explorer { bottom:calc(166px + min(35dvh,260px) + var(--safe-b)); }
+.planet-fullscreen.is-placement-active:not(.inventory-open) > .planet-stage-explorer { bottom:calc(204px + var(--safe-b)); }
+.planet-fullscreen.is-placement-active.inventory-open > .planet-stage-explorer { bottom:calc(212px + min(35dvh,260px) + var(--safe-b)); }
+.planet-fullscreen .planet-canvas { display:block; width:100%!important; height:100%!important; background:transparent!important; }
+.planet-fullscreen-top { top:calc(8px + var(--safe-t)); }
+.planet-fullscreen-top strong { color:var(--text); }
+.planet-viewer-close { border-color:var(--line-strong); color:var(--text); background:color-mix(in srgb,var(--panel-solid) 82%,transparent); }
+.planet-build-manager {
+ top:auto!important; bottom:calc(92px + var(--safe-b))!important; inset-inline:10px; width:min(620px,calc(100% - 20px));
+ max-height:calc(35dvh + 102px); overflow:hidden; display:flex; flex-direction:column-reverse; gap:7px;
+}
+.planet-build-categories { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.planet-build-category {
+ display:flex; min-width:0; min-height:50px; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+ padding:5px 3px; overflow:hidden; border:1px solid var(--line-strong); border-radius:11px; color:var(--text);
+ background:color-mix(in srgb,var(--panel-solid) 90%,transparent); -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.planet-build-category strong { max-width:100%; overflow:hidden; font-size:10px; line-height:1.3; white-space:nowrap; text-overflow:ellipsis; }
+.planet-build-category small { font-size:9px; line-height:1.2; color:var(--muted); }
+.planet-build-category.active { color:var(--text); border-color:color-mix(in srgb,var(--build-color) 70%,transparent); background:color-mix(in srgb,var(--build-color) 14%,var(--panel-solid)); }
+.planet-build-drawer {
+ max-height:min(35dvh,260px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+ border:1px solid var(--line-strong); border-radius:15px; color:var(--text);
+ background:color-mix(in srgb,var(--panel-solid) 96%,transparent); box-shadow:0 12px 30px rgba(0,0,0,.2);
+ -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.planet-build-drawer-head span { color:var(--muted); }
+.planet-build-inventory-item { border-color:var(--line); color:var(--text); background:color-mix(in srgb,var(--panel-2) 80%,transparent); }
+.planet-build-empty { color:var(--muted); }
+.planet-fullscreen-bottom { display:none; position:relative; inset:auto; min-height:34px; align-items:center; gap:8px; margin:0; padding:6px 8px; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--panel-solid) 96%,transparent); }
+.planet-fullscreen.is-placement-active .planet-fullscreen-bottom { display:flex; }
+.planet-fullscreen-bottom span { min-width:0; border:0; color:var(--muted); background:transparent; font-size:10px; line-height:1.5; }
+@media (max-height:600px) {
+ .planet-fullscreen > .planet-stage-explorer { top:calc(54px + var(--safe-t)); bottom:calc(142px + var(--safe-b)); }
+ .planet-fullscreen.inventory-open > .planet-stage-explorer { bottom:calc(150px + min(35dvh,220px) + var(--safe-b)); }
+ .planet-build-manager { bottom:calc(82px + var(--safe-b))!important; max-height:calc(35dvh + 96px); }
+ .planet-build-category { min-height:44px; } .planet-build-drawer { max-height:35dvh; }
+}
+@media (prefers-reduced-motion:reduce) { .planet-build-drawer { animation:none!important; } }
