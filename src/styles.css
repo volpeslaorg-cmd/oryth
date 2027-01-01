@@ -3641,3 +3641,49 @@ body {
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 48%, var(--panel-solid)), var(--accent-2), color-mix(in srgb, var(--accent) 48%, var(--panel-solid)));
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 62%, transparent);
 }
+
+
+/* Final theme cleanup: the old global amber pass must never leak into other themes. */
+:root {
+  --action-ink: color-mix(in srgb, var(--bg) 94%, #000);
+}
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1000px 680px at 84% -14%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 64%),
+    radial-gradient(760px 540px at 5% 8%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 62%),
+    radial-gradient(900px 650px at 50% 115%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 64%);
+}
+:root[data-theme='midnight'] body {
+  background-color: #000 !important;
+  background-image: none !important;
+}
+:root[data-theme='midnight'] {
+  --bg: #000;
+  --bg-2: #000;
+  --panel: #050505;
+  --panel-solid: #050505;
+  --panel-2: #090909;
+  --line: rgba(190,205,235,.10);
+  --line-strong: rgba(190,205,235,.2);
+  --accent: #8197d8;
+  --accent-2: #b7c8ff;
+}
+.btn {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 12%, var(--panel-solid)), var(--panel-solid));
+  color: var(--text);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--bg) 86%, #000), 0 8px 18px rgba(0,0,0,.22), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+}
+.btn-primary {
+  border-color: color-mix(in srgb, var(--accent-2) 62%, var(--accent));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 86%, white 14%), color-mix(in srgb, var(--accent) 76%, var(--panel-solid) 24%));
+  color: var(--action-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 54%, var(--panel-solid)), 0 10px 20px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -2px 4px rgba(0,0,0,.15);
+}
+.btn-ghost {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel-solid));
+  color: var(--text);
+}
+.account-3d-action { box-shadow: 0 3px 0 color-mix(in srgb,var(--bg) 88%,#000), 0 7px 14px rgba(0,0,0,.2), inset 0 1px 0 color-mix(in srgb,var(--text) 12%,transparent) !important; }
