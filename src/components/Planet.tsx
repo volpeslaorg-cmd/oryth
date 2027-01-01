@@ -1139,8 +1139,10 @@ export default function Planet({
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
     const synergyAnimators: Array<(time: number) => void> = [];
+    const forestLodGroups: Array<{ highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh }> = [];
     const renderBuilds = () => {
       synergyAnimators.length = 0;
+      forestLodGroups.length = 0;
       buildsRoot.clear();
       buildMeshes.length = 0;
       buildDisposables.splice(0).forEach((resource) => resource.dispose());
@@ -1795,6 +1797,22 @@ export default function Planet({
           treeCanopies.computeBoundingSphere();
           treeLimbs.computeBoundingSphere();
           cluster.add(treeTrunks, treeLimbs, treeCanopies);
+          // Distance-aware canopy LOD: distant groves collapse four crown lobes into one low-poly crown.
+          const lowCanopy = new THREE.InstancedMesh(buildGeometries.tree, buildMaterials.leaf, count);
+          lowCanopy.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          for (let i = 0; i < treePlacements.length; i++) {
+            const placement = treePlacements[i];
+            treeDummy.position.set(placement.x, 0.044 * placement.size, placement.z);
+            treeDummy.rotation.set(0, placement.rotation, 0);
+            treeDummy.scale.set(0.044 * placement.size, 0.05 * placement.size, 0.044 * placement.size);
+            treeDummy.updateMatrix();
+            lowCanopy.setMatrixAt(i, treeDummy.matrix);
+          }
+          lowCanopy.instanceMatrix.needsUpdate = true;
+          lowCanopy.computeBoundingSphere();
+          lowCanopy.visible = false;
+          cluster.add(lowCanopy);
+          forestLodGroups.push({ highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy });
 
           // Grass is sampled over the whole region mask, not around individual tree roots.
           const maxBlades = count * (lowPower ? 22 : 64);
@@ -2391,6 +2409,12 @@ export default function Planet({
         ? (interactionActive ? 1536 : 2048)
         : (interactionActive ? 2048 : 2560);
       synergyAnimators.forEach((animateEffect) => animateEffect(elapsed));
+      const distantForest = lowPower || camera.position.length() > 4.8;
+      for (const lod of forestLodGroups) {
+        lod.highCanopy.visible = !distantForest;
+        lod.highLimbs.visible = !distantForest;
+        lod.lowCanopy.visible = distantForest;
+      }
       const preview = previewRef.current;
       if (preview) {
         const previewNormal = new THREE.Vector3(preview[0], preview[1], preview[2]).normalize();
