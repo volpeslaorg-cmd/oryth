@@ -47,6 +47,22 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     return () => { active = false; };
   }, []);
 
+  const copyToClipboard = async (value: string, success: string) => {
+    if (!value) {
+      setMessage(fa ? 'محتوایی برای کپی وجود ندارد.' : 'There is nothing to copy.');
+      return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable.');
+      await navigator.clipboard.writeText(value);
+      setMessage(success);
+    } catch {
+      setMessage(fa
+        ? 'کپی خودکار در این محیط در دسترس نیست؛ متن را انتخاب و دستی کپی کن.'
+        : 'Clipboard access is unavailable here. Select and copy the text manually.');
+    }
+  };
+
   const login = async () => {
     if (!orythId.trim() || !password) {
       setMessage(fa ? 'شناسه و رمز عبور را وارد کن.' : 'Enter your ORYTH ID and password.');
@@ -222,7 +238,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {isOrythId && <div className="field">
         <span className="field-label">{fa ? 'شناسهٔ اختصاصی تو' : 'Your ORYTH ID'}</span>
         <strong className="ltr" style={{ fontSize: 18, letterSpacing: 1 }}>{session.user.oryth_id}</strong>
-        <button type="button" className="btn btn-ghost account-3d-action" onClick={() => { void navigator.clipboard?.writeText(session.user.oryth_id || ''); setMessage(fa ? 'شناسه کپی شد.' : 'ORYTH ID copied.'); }}>{fa ? 'کپی شناسه' : 'Copy ID'}</button>
+        <button type="button" className="btn btn-ghost account-3d-action" onClick={() => void copyToClipboard(session.user.oryth_id || '', fa ? 'شناسه کپی شد.' : 'ORYTH ID copied.')}>{fa ? 'کپی شناسه' : 'Copy ID'}</button>
       </div>}
       {isGuest && <>
         <p className="tiny muted" style={{ lineHeight: 1.8 }}>{fa ? 'این نشست موقت است. برای استفاده از حساب اختصاصی، ORYTH ID بساز.' : 'This is a temporary session. Create an ORYTH ID to use your own account.'}</p>
@@ -246,7 +262,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
       {issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
         <strong>{fa ? 'کد بازیابی جدید — فقط همین یک‌بار نمایش داده می‌شود' : 'New recovery code — shown only once'}</strong>
         <code className="ltr" style={{ display: 'block', overflowWrap: 'anywhere', marginTop: 8 }}>{issuedRecoveryCode}</code>
-        <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد؛ آن را در جای امن نگه دار.' : 'Recovery code copied. Keep it somewhere safe.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => void copyToClipboard(issuedRecoveryCode, fa ? 'کد بازیابی کپی شد؛ آن را در جای امن نگه دار.' : 'Recovery code copied. Keep it somewhere safe.')}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
         <p className="tiny dim">{fa ? 'این کد را خارج از گوشی و در جای امن نگه دار. اگر هم شناسه و هم کد بازیابی را از دست بدهی، بازیابی حساب ممکن نیست.' : 'Store this outside your phone. If both your ID and recovery code are lost, the account cannot be recovered.'}</p>
       </div>}
       {!isGuest && <OwnerPreviewSection lang={lang} />}
@@ -255,7 +271,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
     {!session && issuedRecoveryCode && <div className="field" style={{ padding: 12, border: '1px solid var(--accent)', borderRadius: 12 }}>
       <strong>{fa ? 'کد بازیابی جدید — همین حالا ذخیره‌اش کن' : 'New recovery code — save it now'}</strong>
       <code className="ltr" style={{ display: 'block', overflowWrap: 'anywhere', marginTop: 8 }}>{issuedRecoveryCode}</code>
-      <button type="button" className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(issuedRecoveryCode); setMessage(fa ? 'کد بازیابی کپی شد.' : 'Recovery code copied.'); }}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
+      <button type="button" className="btn btn-ghost" onClick={() => void copyToClipboard(issuedRecoveryCode, fa ? 'کد بازیابی کپی شد.' : 'Recovery code copied.')}>{fa ? 'کپی کد بازیابی' : 'Copy recovery code'}</button>
     </div>}
     {message && <p className="account-message" role="status" style={{ overflowWrap: 'anywhere' }}>{message}</p>}
   </section>;

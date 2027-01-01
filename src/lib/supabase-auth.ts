@@ -97,9 +97,16 @@ export async function startAnonymousCloudSignIn(): Promise<OrythSession> {
 }
 
 function normalizeOrythId(value: string): string {
-  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const asciiDigits = value
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const normalized = asciiDigits
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[‐‑‒–—−]/g, '-')
+    .replace(/[^A-Z0-9]/g, '');
   if (!/^ORY[A-HJ-NP-Z2-9]{12}$/.test(normalized)) {
-    throw new Error('شناسهٔ ORYTH معتبر نیست.');
+    throw new Error('شناسهٔ ORYTH معتبر نیست. قالب درست: ORY-XXXX-XXXX-XXXX؛ حروف I و O و ارقام ۰ و ۱ در شناسه استفاده نمی‌شوند.');
   }
   return normalized;
 }
@@ -158,10 +165,18 @@ export async function signInWithOrythId(orythId: string, password: string): Prom
 
 /** Uses the one-time recovery code to reset the password and rotate the recovery code. */
 export async function recoverOrythIdAccount(orythId: string, recoveryCode: string, newPassword: string): Promise<string> {
+  const normalizedRecoveryCode = recoveryCode
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .toUpperCase()
+    .replace(/[^A-Z2-9]/g, '');
+  if (!/^[A-HJ-NP-Z2-9]{24}$/.test(normalizedRecoveryCode)) {
+    throw new Error('کد بازیابی معتبر نیست.');
+  }
   const result = await callAccountFunction({
     action: 'recover',
-    oryth_id: orythId,
-    recovery_code: recoveryCode,
+    oryth_id: normalizeOrythId(orythId),
+    recovery_code: normalizedRecoveryCode,
     new_password: newPassword,
   });
   const nextCode = String(result.recovery_code || '');

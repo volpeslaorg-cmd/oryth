@@ -3641,3 +3641,492 @@ body {
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 48%, var(--panel-solid)), var(--accent-2), color-mix(in srgb, var(--accent) 48%, var(--panel-solid)));
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 62%, transparent);
 }
+
+
+/* Final theme cleanup: the old global amber pass must never leak into other themes. */
+:root {
+  --action-ink: color-mix(in srgb, var(--bg) 94%, #000);
+}
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1000px 680px at 84% -14%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 64%),
+    radial-gradient(760px 540px at 5% 8%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 62%),
+    radial-gradient(900px 650px at 50% 115%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 64%);
+}
+:root[data-theme='midnight'] body {
+  background-color: #000 !important;
+  background-image: none !important;
+}
+:root[data-theme='midnight'] {
+  --bg: #000;
+  --bg-2: #000;
+  --panel: #050505;
+  --panel-solid: #050505;
+  --panel-2: #090909;
+  --line: rgba(190,205,235,.10);
+  --line-strong: rgba(190,205,235,.2);
+  --accent: #8197d8;
+  --accent-2: #b7c8ff;
+}
+.btn {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 12%, var(--panel-solid)), var(--panel-solid));
+  color: var(--text);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--bg) 86%, #000), 0 8px 18px rgba(0,0,0,.22), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+}
+.btn-primary {
+  border-color: color-mix(in srgb, var(--accent-2) 62%, var(--accent));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 86%, white 14%), color-mix(in srgb, var(--accent) 76%, var(--panel-solid) 24%));
+  color: var(--action-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 54%, var(--panel-solid)), 0 10px 20px color-mix(in srgb, var(--accent) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -2px 4px rgba(0,0,0,.15);
+}
+.btn-ghost {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel-solid));
+  color: var(--text);
+}
+.account-3d-action { box-shadow: 0 3px 0 color-mix(in srgb,var(--bg) 88%,#000), 0 7px 14px rgba(0,0,0,.2), inset 0 1px 0 color-mix(in srgb,var(--text) 12%,transparent) !important; }
+
+
+/* Route loading and recoverable error states: never leave the app shell visually empty. */
+.route-loading,
+.route-load-error {
+  min-height: min(42vh, 320px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  color: var(--text);
+}
+.route-loading-indicator {
+  width: 28px;
+  height: 28px;
+  border: 3px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent-2);
+  border-radius: 50%;
+  animation: oryth-route-spin .8s linear infinite;
+}
+@keyframes oryth-route-spin { to { transform: rotate(360deg); } }
+.route-load-error {
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line));
+  border-radius: 18px;
+  padding: 24px;
+  background: color-mix(in srgb, var(--panel-solid) 94%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
+}
+:root[data-motion='reduced'] .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
+
+
+/* ORYTH tactile action system — inspired by the supplied soft-glass login reference. */
+:root {
+  --oryth-button-radius: 999px;
+  --oryth-button-lift: 0 5px 0 color-mix(in srgb,var(--bg) 72%,#000),
+    0 11px 22px rgba(20,45,100,.16),
+    inset 0 1.5px 0 rgba(255,255,255,.72),
+    inset 0 -1px 2px rgba(30,65,130,.08);
+}
+.btn,
+.account-screen .btn,
+.account-switch,
+.link-btn,
+.support-category-trigger,
+.planet-build-category {
+  min-height: 46px;
+  border-radius: var(--oryth-button-radius) !important;
+  border: 1px solid color-mix(in srgb,var(--accent-2) 42%,var(--line-strong)) !important;
+  background:
+    linear-gradient(145deg,
+      color-mix(in srgb,var(--panel-solid) 82%,white 18%),
+      color-mix(in srgb,var(--panel) 92%,var(--accent) 8%)) !important;
+  color: var(--text);
+  box-shadow: var(--oryth-button-lift) !important;
+  transform: translateY(0);
+  transition: transform .18s cubic-bezier(.2,.75,.25,1),
+    box-shadow .18s ease, filter .18s ease, background .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary,
+.account-screen .btn-primary {
+  min-height: 54px;
+  border: 1px solid color-mix(in srgb,var(--accent-2) 76%,white 24%) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(112deg,
+    color-mix(in srgb,var(--accent) 82%,#16a8ff 18%),
+    color-mix(in srgb,var(--accent) 76%,#1749e8 24%) 58%,
+    color-mix(in srgb,var(--accent) 76%,#4436d9 24%)) !important;
+  color: #fff !important;
+  font-weight: 800;
+  letter-spacing: .01em;
+  box-shadow:
+    0 5px 0 color-mix(in srgb,var(--accent) 68%,#101d72),
+    0 12px 25px color-mix(in srgb,var(--accent) 34%,transparent),
+    0 0 20px color-mix(in srgb,var(--accent-2) 18%,transparent),
+    inset 0 1.5px 0 rgba(255,255,255,.48),
+    inset 0 -3px 5px rgba(0,0,0,.16) !important;
+}
+.btn-ghost {
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 84%,white 16%),
+    color-mix(in srgb,var(--panel) 92%,var(--accent) 8%)) !important;
+}
+.btn:not(:disabled):hover,
+.account-switch:not(:disabled):hover,
+.link-btn:not(:disabled):hover,
+.support-category-trigger:not(:disabled):hover,
+.planet-build-category:not(:disabled):hover {
+  filter: brightness(1.045) saturate(1.06);
+  transform: translateY(-1px);
+}
+.btn:not(:disabled):active,
+.account-switch:not(:disabled):active,
+.link-btn:not(:disabled):active,
+.support-category-trigger:not(:disabled):active,
+.planet-build-category:not(:disabled):active {
+  transform: translateY(3px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb,var(--bg) 72%,#000),
+    inset 0 3px 7px rgba(20,45,100,.16) !important;
+}
+.btn:disabled,
+.account-switch:disabled,
+.link-btn:disabled {
+  opacity: .52;
+  filter: saturate(.65);
+  box-shadow: 0 2px 5px rgba(0,0,0,.08) !important;
+}
+.btn:focus-visible,
+.account-switch:focus-visible,
+.link-btn:focus-visible,
+.support-category-trigger:focus-visible,
+.planet-build-category:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+/* Keep account controls tactile but restrained, as requested for security actions. */
+.account-screen .btn-primary {
+  background: linear-gradient(145deg,var(--panel-2),var(--panel-solid)) !important;
+  color: var(--text) !important;
+  box-shadow: var(--oryth-button-lift) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,.account-switch,.link-btn,.support-category-trigger,.planet-build-category {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .btn,
+:root[data-motion='reduced'] .account-switch,
+:root[data-motion='reduced'] .link-btn,
+:root[data-motion='reduced'] .support-category-trigger,
+:root[data-motion='reduced'] .planet-build-category {
+  transition: none !important;
+}
+
+
+/* Extend the shared tactile surface to the remaining action controls without
+   changing navigation, calendar cells, compact icon tools, or data chips. */
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back,
+.settings-entry,
+.settings-hub-card,
+.theme-choice,
+.quick-tile,
+.build-category-card,
+.send-btn,
+.ai-command-chip {
+  border: 1px solid color-mix(in srgb,var(--accent-2) 38%,var(--line-strong));
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 84%,white 16%),
+    color-mix(in srgb,var(--panel) 92%,var(--accent) 8%));
+  color: var(--text);
+  box-shadow:
+    0 3px 0 color-mix(in srgb,var(--bg) 76%,#000),
+    0 7px 15px rgba(0,0,0,.16),
+    inset 0 1px 0 color-mix(in srgb,var(--text) 18%,transparent);
+  transition: transform .18s cubic-bezier(.2,.75,.25,1),
+    box-shadow .18s ease, filter .18s ease, border-color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back {
+  border-radius: 999px;
+}
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.settings-entry,
+.settings-hub-card,
+.quick-tile,
+.build-category-card,
+.theme-choice {
+  border-radius: 16px;
+}
+.send-btn {
+  border-radius: 50%;
+}
+.development-more:not(:disabled):active,
+.development-upgrade:not(:disabled):active,
+.planet-build-action:not(:disabled):active,
+.planet-build-cancel:not(:disabled):active,
+.support-refresh:not(:disabled):active,
+.support-filters button:not(:disabled):active,
+.support-message-actions button:not(:disabled):active,
+.settings-panel-back:not(:disabled):active,
+.settings-entry:not(:disabled):active,
+.settings-hub-card:not(:disabled):active,
+.theme-choice:not(:disabled):active,
+.quick-tile:not(:disabled):active,
+.build-category-card:not(:disabled):active,
+.send-btn:not(:disabled):active,
+.ai-command-chip:not(:disabled):active {
+  transform: translateY(2px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb,var(--bg) 76%,#000),
+    inset 0 2px 5px rgba(20,45,100,.14);
+}
+.development-more:focus-visible,
+.development-upgrade:focus-visible,
+.planet-build-action:focus-visible,
+.planet-build-cancel:focus-visible,
+.support-refresh:focus-visible,
+.support-filters button:focus-visible,
+.support-message-actions button:focus-visible,
+.settings-panel-back:focus-visible,
+.settings-entry:focus-visible,
+.settings-hub-card:focus-visible,
+.theme-choice:focus-visible,
+.quick-tile:focus-visible,
+.build-category-card:focus-visible,
+.send-btn:focus-visible,
+.ai-command-chip:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+:root[data-theme='midnight'] .development-more,
+:root[data-theme='midnight'] .development-upgrade,
+:root[data-theme='midnight'] .planet-build-action,
+:root[data-theme='midnight'] .planet-build-cancel,
+:root[data-theme='midnight'] .support-refresh,
+:root[data-theme='midnight'] .support-filters button,
+:root[data-theme='midnight'] .support-message-actions button,
+:root[data-theme='midnight'] .settings-panel-back,
+:root[data-theme='midnight'] .settings-entry,
+:root[data-theme='midnight'] .settings-hub-card,
+:root[data-theme='midnight'] .theme-choice,
+:root[data-theme='midnight'] .quick-tile,
+:root[data-theme='midnight'] .build-category-card,
+:root[data-theme='midnight'] .send-btn,
+:root[data-theme='midnight'] .ai-command-chip {
+  background: linear-gradient(145deg,#101010,#050505);
+  border-color: rgba(190,205,235,.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .development-more,.development-upgrade,.planet-build-action,.planet-build-cancel,
+  .support-refresh,.support-filters button,.support-message-actions button,
+  .settings-panel-back,.settings-entry,.settings-hub-card,.theme-choice,
+  .quick-tile,.build-category-card,.send-btn,.ai-command-chip {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .development-more,
+:root[data-motion='reduced'] .development-upgrade,
+:root[data-motion='reduced'] .planet-build-action,
+:root[data-motion='reduced'] .planet-build-cancel,
+:root[data-motion='reduced'] .support-refresh,
+:root[data-motion='reduced'] .support-filters button,
+:root[data-motion='reduced'] .support-message-actions button,
+:root[data-motion='reduced'] .settings-panel-back,
+:root[data-motion='reduced'] .settings-entry,
+:root[data-motion='reduced'] .settings-hub-card,
+:root[data-motion='reduced'] .theme-choice,
+:root[data-motion='reduced'] .quick-tile,
+:root[data-motion='reduced'] .build-category-card,
+:root[data-motion='reduced'] .send-btn,
+:root[data-motion='reduced'] .ai-command-chip {
+  transition: none !important;
+}
+
+
+/* Compact and icon-only actions keep their original footprint, with the same
+   soft raised material and a short press response. */
+.mini-btn,
+.icon-back,
+.planet-viewer-close,
+.home-icon-action {
+  border: 1px solid color-mix(in srgb,var(--accent-2) 34%,var(--line-strong));
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 86%,white 14%),
+    color-mix(in srgb,var(--panel) 94%,var(--accent) 6%));
+  box-shadow:
+    0 2px 0 color-mix(in srgb,var(--bg) 78%,#000),
+    0 5px 12px rgba(0,0,0,.14),
+    inset 0 1px 0 color-mix(in srgb,var(--text) 16%,transparent);
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease, border-color .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mini-btn:not(:disabled):active,
+.icon-back:not(:disabled):active,
+.planet-viewer-close:not(:disabled):active,
+.home-icon-action:not(:disabled):active {
+  transform: translateY(2px) scale(.97);
+  box-shadow: inset 0 2px 5px rgba(20,45,100,.16);
+}
+.mini-btn:focus-visible,
+.icon-back:focus-visible,
+.planet-viewer-close:focus-visible,
+.home-icon-action:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-btn,.icon-back,.planet-viewer-close,.home-icon-action {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .mini-btn,
+:root[data-motion='reduced'] .icon-back,
+:root[data-motion='reduced'] .planet-viewer-close,
+:root[data-motion='reduced'] .home-icon-action,
+
+
+/* Final interaction pass for compact selectors, calendar cells and selectable cards.
+   Keep each control's existing dimensions, selected colors and semantic layout. */
+.seg,
+.chip,
+.cal-day,
+.cal-week-day,
+.build-item-card,
+.mini-mission,
+.support-category-option,
+.planet-build-inventory-item,
+.home-activity-action {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease, border-color .16s ease;
+}
+.seg:not(:disabled):active,
+.chip:not(:disabled):active,
+.cal-day:not(:disabled):active,
+.cal-week-day:not(:disabled):active,
+.build-item-card:not(:disabled):active,
+.mini-mission:not(:disabled):active,
+.support-category-option:not(:disabled):active,
+.planet-build-inventory-item:not(:disabled):active,
+.home-activity-action:not(:disabled):active {
+  transform: translateY(1px) scale(.975);
+  filter: brightness(.98);
+}
+.seg:focus-visible,
+.chip:focus-visible,
+.cal-day:focus-visible,
+.cal-week-day:focus-visible,
+.build-item-card:focus-visible,
+.mini-mission:focus-visible,
+.support-category-option:focus-visible,
+.planet-build-inventory-item:focus-visible,
+.home-activity-action:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg,.chip,.cal-day,.cal-week-day,.build-item-card,.mini-mission,
+  .support-category-option,.planet-build-inventory-item,.home-activity-action {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .seg,
+:root[data-motion='reduced'] .chip,
+:root[data-motion='reduced'] .cal-day,
+:root[data-motion='reduced'] .cal-week-day,
+:root[data-motion='reduced'] .build-item-card,
+:root[data-motion='reduced'] .mini-mission,
+:root[data-motion='reduced'] .support-category-option,
+:root[data-motion='reduced'] .planet-build-inventory-item,
+:root[data-motion='reduced'] .home-activity-action {
+  transition: none !important;
+}
+
+
+/* Mission selectors and activity importance controls: tactile feedback without
+   changing their compact layout, selected state, or menu positioning. */
+.pm-select-trigger,
+.pm-select-option,
+.importance-picker-trigger,
+.importance-picker-option {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, border-color .16s ease, filter .16s ease;
+}
+.pm-select-trigger:not(:disabled):active,
+.pm-select-option:not(:disabled):active,
+.importance-picker-trigger:not(:disabled):active,
+.importance-picker-option:not(:disabled):active {
+  transform: translateY(1px) scale(.99);
+  filter: brightness(.98);
+}
+.pm-select-trigger:focus-visible,
+.pm-select-option:focus-visible,
+.importance-picker-trigger:focus-visible,
+.importance-picker-option:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.pm-select-option[aria-selected='true'],
+.importance-picker-option[aria-selected='true'] {
+  border-color: color-mix(in srgb,var(--accent-2) 70%,var(--line));
+}
+.account-screen .account-sign-out {
+  text-shadow: none;
+  box-shadow:
+    0 3px 0 rgba(20,4,10,.9),
+    0 7px 14px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,190,200,.12);
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease;
+}
+.account-screen .account-sign-out:active {
+  transform: translateY(2px) scale(.99);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.24);
+}
+.account-screen .account-sign-out:focus-visible {
+  outline: 2px solid var(--bad);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-select-trigger,.pm-select-option,.importance-picker-trigger,
+  .importance-picker-option,.account-screen .account-sign-out {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .pm-select-trigger,
+:root[data-motion='reduced'] .pm-select-option,
+:root[data-motion='reduced'] .importance-picker-trigger,
+:root[data-motion='reduced'] .importance-picker-option,
+:root[data-motion='reduced'] .account-screen .account-sign-out {
+  transition: none !important;
+}

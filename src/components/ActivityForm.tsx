@@ -235,19 +235,24 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
       importance,
       aiAssisted,
     };
-    if (editing) {
-      app.updateActivity(editing.id, input);
-      app.notify(t('act.updated'));
-    } else {
-      app.addActivity(input);
-      app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
-    }
-    if (inline && !editing) {
+    try {
+      if (editing) {
+        app.updateActivity(editing.id, input);
+        app.notify(t('act.updated'));
+      } else {
+        app.addActivity(input);
+        app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
+      }
+      if (inline && !editing) {
+        setTitle(''); setCategory('learn'); setDate(todayKey()); setTimeMode('none');
+        setStartTime(''); setEndTime(''); setTimerMinutes(0); setTimerSeconds(0); setImportance(3);
+        setCompleted(true); setNote(''); setAiText(''); setAiOpen(false); setAiAssisted(false); setTimerRunning(false);
+      } else onClose();
+    } catch (error) {
+      app.notify(error instanceof Error ? error.message : (lang === 'fa' ? 'ثبت فعالیت انجام نشد.' : 'Could not save activity.'));
+    } finally {
       savingRef.current = false;
-      setTitle(''); setCategory('learn'); setDate(todayKey()); setTimeMode('none');
-      setStartTime(''); setEndTime(''); setTimerMinutes(0); setTimerSeconds(0); setImportance(3);
-      setCompleted(true); setNote(''); setAiText(''); setAiOpen(false); setAiAssisted(false); setTimerRunning(false);
-    } else onClose();
+    }
   };
 
   const createCategory = () => {
