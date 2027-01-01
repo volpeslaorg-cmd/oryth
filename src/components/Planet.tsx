@@ -2398,6 +2398,7 @@ export default function Planet({
 
     let controls: OrbitControls | null = null;
     let interactionActive = false;
+    let controlsDampingActive = false;
     let interactionStartedAt = 0;
     let interactionPending = false;
     if (variant === 'explorer') {
@@ -2602,14 +2603,14 @@ export default function Planet({
         camera.position.z = baseDist * zoomCurrent;
       } else {
         // سیاره باید کامل در قاب جا شود؛ در حالت عمودی دوربین عقب‌تر می‌رود
-        const fit = 1.8 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
+        const fit = 2.67 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
         const fitDist = Math.max(4.1, fit);
         if (controls) {
           controls.minDistance = fitDist * 0.82;
           controls.maxDistance = fitDist * 1.9;
         }
         if (firstResize || camera.position.length() < fitDist * 0.99) {
-          camera.position.set(0, 0.12, fitDist);
+          camera.position.set(0, 0, fitDist);
         }
         firstResize = false;
       }
@@ -2659,7 +2660,7 @@ export default function Planet({
       }
       raf = requestAnimationFrame(animate);
       const scrolling = variant === 'home' && now < scrollingUntil;
-      const frameInterval = scrolling ? 1000 / 10 : interactionActive ? activeFrameInterval : idleFrameInterval;
+      const frameInterval = scrolling ? 1000 / 10 : (interactionActive || controlsDampingActive) ? activeFrameInterval : idleFrameInterval;
       if (now - lastFrameAt < frameInterval) return;
       lastFrameAt = now;
       const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
@@ -2761,7 +2762,7 @@ export default function Planet({
         } else {
           world.rotation.y += dt * 0.06 * motion;
         }
-        if (controls) controls.update();
+        if (controls) controlsDampingActive = controls.update();
       }
 
       // نفس آرام در درخشش و هالهٔ سیاره

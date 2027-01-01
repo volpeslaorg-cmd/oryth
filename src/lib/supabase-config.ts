@@ -16,9 +16,15 @@ function isClientPublishableKey(key: string): boolean {
     return payload.role === 'anon';
   } catch { return false; }
 }
-export const SUPABASE_URL = configuredUrl.replace(/\\/+$/, '');
+export const SUPABASE_URL = configuredUrl.replace(/\/+$/, '');
 export const SUPABASE_PUBLISHABLE_KEY = configuredKey;
-export const isSupabaseConfigured = /^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(SUPABASE_URL) && isClientPublishableKey(SUPABASE_PUBLISHABLE_KEY);
+function isValidSupabaseUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch { return false; }
+}
+export const isSupabaseConfigured = isValidSupabaseUrl(SUPABASE_URL) && isClientPublishableKey(SUPABASE_PUBLISHABLE_KEY);
 export function getSupabaseConfig() {
   if (!isSupabaseConfigured) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and a public VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY.');
   return { url: SUPABASE_URL, publishableKey: SUPABASE_PUBLISHABLE_KEY };

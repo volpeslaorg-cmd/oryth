@@ -89,9 +89,9 @@ body {
 .home-icon-action.settings-action {
   width: 38px;
   height: 38px;
-  border: 1px solid rgba(235, 174, 82, 0.24);
-  background: rgba(231, 168, 76, 0.09);
-  color: #ffdda0;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent-2);
 }
 
 .settings-action svg {

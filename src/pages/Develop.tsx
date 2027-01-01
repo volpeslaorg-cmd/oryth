@@ -130,7 +130,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       <PageHeader title={fa ? 'توسعهٔ سیاره' : 'Planet Development'} onBack={onBack} />
 
       <div className="planet-actions-top">
-        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => setViewerOpen(true)}>
+        <button type="button" className="btn btn-primary btn-block planet-open-view" onClick={() => { setInventoryOpen(false); setViewerOpen(true); }}>
         <Icon name="maximize-2" size={17} />
         {fa ? 'اضافه کردن سازه‌ها' : 'Add structures'}
         </button>
@@ -305,7 +305,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       </section>
 
       {viewerOpen && (
-        <div className={placementActive ? 'planet-fullscreen is-placement-active' : 'planet-fullscreen'} role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
+        <div className={`planet-fullscreen${inventoryOpen ? ' inventory-open' : ''}${placementActive ? ' is-placement-active' : ''}`} role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
           <Planet
             evolution={evolutionOf(planet)}
             variant="explorer"
@@ -351,7 +351,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               {viewerItems.length > 0 ? <div className="planet-build-inventory">
                 {viewerItems.map((item) => {
                   const owned = planet.purchasedBuilds[item.id] ?? 0, active = selectedItem === item.id;
-                  return <button type="button" key={item.id} className={active ? 'planet-build-inventory-item active' : 'planet-build-inventory-item'} style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties} onClick={() => { setSelectedItem(active ? null : item.id); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-pressed={active}>
+                  return <button type="button" key={item.id} className={active ? 'planet-build-inventory-item active' : 'planet-build-inventory-item'} style={{ '--build-color': BUILD_CATEGORIES.find((entry) => entry.id === item.category)?.color ?? '#8abfff' } as React.CSSProperties} onClick={() => { setSelectedItem(active ? null : item.id); setInventoryOpen(false); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-pressed={active}>
                     <Icon name={item.icon} size={17} /><span>{nameOf(item)}</span><b>×{num(owned, lang)}</b>
                   </button>;
                 })}
@@ -391,7 +391,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 <button type="button" className="planet-build-cancel" onClick={() => { setSelectedItem(null); setPendingPosition(null); }}>{fa ? 'لغو' : 'Cancel'}</button>
               </div>}
             </section>}
-          </div>
           <div className="planet-fullscreen-bottom">
             <span>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Drag to rotate · Pinch to zoom'}</span>
             {placementActive && <span>{pendingPosition
@@ -399,6 +398,8 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               : (movingRegionId ? (fa ? 'برای جابه‌جایی، روی خشکی ضربه بزن' : 'Tap land to move the structure') : (fa ? 'برای ساخت، روی خشکی ضربه بزن' : 'Tap land to place the structure'))}</span>}
             {placementActive && pendingPosition && <button type="button" className="btn btn-primary btn-sm" disabled={!pendingIsLand} onClick={confirmPlacement}><Icon name="check" size={15} />{movingRegionId ? (fa ? 'تأیید جابه‌جایی' : 'Confirm move') : (fa ? 'قرار دادن سازه' : 'Place structure')}</button>}
           </div>
+          </div>
+
         </div>
       )}
       
