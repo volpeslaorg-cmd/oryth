@@ -294,7 +294,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
     >
       {!editing && (
         <div className="card card-tight" style={{ padding: 11 }}>
-          <button type="button" className="link-btn row" style={{ gap: 6 }} onClick={() => setAiOpen((v) => !v)}>
+          <button type="button" className="btn btn-primary btn-sm row" style={{ gap: 6, alignSelf: "flex-start" }} onClick={() => setAiOpen((v) => !v)}>
             <Icon name="sparkles" size={15} />
             {aiOpen ? t('af.aiClose') : t('af.aiOpen')}
           </button>
