@@ -14,12 +14,12 @@ export const SETTLER_REQUESTS: Record<SettlerGroupId, readonly SettlerRequestTem
     { kind: 'category', category: 'kindness', target: 1 },
   ],
   'star-readers': [
-    { kind: 'minutes', category: 'study', target: 20 },
+    { kind: 'minutes', category: 'learn', target: 20 },
     { kind: 'lesson', category: 'astronomy', target: 1 },
-    { kind: 'category', category: 'education', target: 1 },
+    { kind: 'category', category: 'learn', target: 1 },
   ],
   explorers: [
-    { kind: 'minutes', category: 'movement', target: 30 },
+    { kind: 'minutes', category: 'health', target: 30 },
     { kind: 'category', category: 'responsibility', target: 1 },
     { kind: 'category', category: 'creativity', target: 1 },
   ],
@@ -71,6 +71,7 @@ export function createEligibleSettlers(
 export function issueNextSettlerRequest(
   settler: PlanetSettler,
   now = new Date().toISOString(),
+  completedLessonIdsAtIssue: readonly string[] = [],
 ): PlanetSettler {
   if (settler.requests.some((request) => !request.completedAt) || settler.requests.length >= 3) return settler;
   const template = SETTLER_REQUESTS[settler.groupId][settler.requests.length];
@@ -79,6 +80,7 @@ export function issueNextSettlerRequest(
     id: `${settler.groupId}-request-${settler.requests.length + 1}`,
     ...template,
     issuedAt: now,
+    ...(template.kind === 'lesson' ? { baselineLessonIds: [...completedLessonIdsAtIssue] } : {}),
   };
   return { ...settler, requests: [...settler.requests, request] };
 }
@@ -93,10 +95,10 @@ function activityIsAfterIssue(activity: Activity, issuedAt: string): boolean {
 export function isSettlerRequestSatisfied(
   request: SettlerRequest,
   activities: readonly Activity[],
-  completedLessonIdsSinceIssue: readonly string[] = [],
+  currentLessonIds: readonly string[] = [],
 ): boolean {
   if (request.completedAt) return true;
-  if (request.kind === 'lesson') return completedLessonIdsSinceIssue.length >= request.target;
+  if (request.kind === 'lesson') {\n    const baseline = new Set(request.baselineLessonIds ?? []);\n    return currentLessonIds.filter((lessonId) => !baseline.has(lessonId)).length >= request.target;\n  }
   const eligible = activities.filter((activity) =>
     activity.completed && activityIsAfterIssue(activity, request.issuedAt));
   if (request.kind === 'minutes') {
