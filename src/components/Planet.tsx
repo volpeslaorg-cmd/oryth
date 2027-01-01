@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { BranchId, BuildRegion, PlanetSeed } from '../types';
+import type { BranchId, BuildRegion, PlanetSeed, PlanetSettler, PlanetStarTree, SettlerGroupId } from '../types';
+import { findActiveSynergies } from '../lib/synergies';
 import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
@@ -20,6 +21,8 @@ interface PlanetProps {
   dev?: Record<BranchId, number>;
   /** User-placed regions displayed on the same personal planet. */
   builds?: BuildRegion[];
+  settlers?: Partial<Record<SettlerGroupId, PlanetSettler>>;
+  starTree?: PlanetStarTree;
   /** Stable seed stored with the user's planet and cloud backup. */
   seed?: PlanetSeed;
   /** Enable tap-to-place on the planet surface. */
@@ -624,6 +627,8 @@ export default function Planet({
   motion: motionPref = 'full',
   dev,
   builds = EMPTY_BUILDS,
+  settlers,
+  starTree,
   seed,
   placementEnabled = false,
   previewPosition = null,
@@ -643,6 +648,8 @@ export default function Planet({
   const previewRef = useRef<PlanetSeed | null>(previewPosition);
   const previewValidRef = useRef(previewPosition ? isLandPosition(previewPosition) : false);
   const buildsRef = useRef(builds);
+  const settlersRef = useRef(settlers);
+  const starTreeRef = useRef(starTree);
   const buildsUpdateRef = useRef<(() => void) | null>(null);
   const pickBuildRef = useRef(onPickBuild);
   const rendererRetryCount = useRef(0);
@@ -1124,7 +1131,9 @@ export default function Planet({
     const buildMeshes: THREE.Mesh[] = [];
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
+    const synergyAnimators: Array<(time: number) => void> = [];
     const renderBuilds = () => {
+      synergyAnimators.length = 0;
       buildsRoot.clear();
       buildMeshes.length = 0;
       buildDisposables.splice(0).forEach((resource) => resource.dispose());
@@ -1977,6 +1986,105 @@ export default function Planet({
         buildMeshes.push(pickTarget);
         cluster.scale.setScalar(1 + Math.min(0.45, (region.units - 1) * 0.018));
       }
+
+      // Six deterministic, low-draw-call synergy scenes appear only while their
+      // matching structure pairs are within the same angular neighborhood.
+      const activeSynergies = findActiveSynergies(buildsRef.current);
+      const effectMaterial = (color: number, emissive = color) => new THREE.MeshStandardMaterial({
+        color, emissive, emissiveIntensity: 0.75, roughness: 0.5, metalness: 0.12,
+      });
+      for (const synergy of activeSynergies) {
+        const upDir = new THREE.Vector3(...synergy.midpoint).normalize();
+        const effect = new THREE.Group();
+        effect.position.copy(upDir).multiplyScalar(1.012);
+        effect.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upDir);
+        buildsRoot.add(effect);
+        const green = effectMaterial(0x76c96a, 0x2e8f4b);
+        const gold = effectMaterial(0xffc86b, 0xb87525);
+        const cyan = effectMaterial(0x7bd9e8, 0x268da8);
+        const purple = effectMaterial(0xa995f5, 0x6245bb);
+        const dark = effectMaterial(0x40536a, 0x24384d);
+        buildDisposables.push(green, gold, cyan, purple, dark);
+        const addEffectMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, sx=1, sy=1, sz=1) => {
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); effect.add(mesh);
+          return mesh;
+        };
+        if (synergy.id === 'forest-birds') {
+          // Two birds with independently animated wings.
+          for (let bird = 0; bird < 2; bird++) {
+            const flock = new THREE.Group(); flock.position.set((bird - 0.5) * 0.025, 0.035 + bird * 0.008, 0.004); effect.add(flock);
+            addEffectMesh(new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8), green, 0, 0, 0, 1.25, 0.7, 0.8).parent?.remove; // body geometry is shared by renderer cache
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8), green);
+            body.scale.set(1.25,0.7,0.8); flock.add(body);
+            const wingGeo = new THREE.BoxGeometry(0.009,0.0009,0.004);
+            const left = new THREE.Mesh(wingGeo, gold), right = new THREE.Mesh(wingGeo, gold);
+            left.position.set(-0.006,0.001,0); right.position.set(0.006,0.001,0);
+            flock.add(left,right);
+            synergyAnimators.push((time)=>{left.rotation.z=Math.sin(time*11+bird)*0.72;right.rotation.z=-Math.sin(time*11+bird)*0.72;flock.position.y=0.035+bird*0.008+Math.sin(time*2.3+bird)*0.002;});
+          }
+        } else if (synergy.id === 'orchard-market') {
+          addEffectMesh(new THREE.BoxGeometry(0.03,0.002,0.018), gold, 0,0.012,0);
+          addEffectMesh(new THREE.BoxGeometry(0.034,0.002,0.02), green, 0,0.023,0,1,1,1);
+          for(let i=0;i<5;i++) addEffectMesh(new THREE.SphereGeometry(0.0028,8,6), i%2?green:gold, (i-2)*0.006,0.008,0.003);
+        } else if (synergy.id === 'city-lights') {
+          for(let i=0;i<6;i++){const lamp=addEffectMesh(new THREE.SphereGeometry(0.0028,8,6),gold,Math.cos(i*Math.PI/3)*0.018,0.014,Math.sin(i*Math.PI/3)*0.012);synergyAnimators.push(time=>{(lamp.material as THREE.MeshStandardMaterial).emissiveIntensity=0.45+0.55*(0.5+0.5*Math.sin(time*3+i));});}
+        } else if (synergy.id === 'research-drone') {
+          addEffectMesh(new THREE.SphereGeometry(0.006,10,8),cyan,0,0.03,0,1.4,0.55,1);
+          for(let i=0;i<4;i++){const a=i*Math.PI/2;addEffectMesh(new THREE.BoxGeometry(0.015,0.001,0.001),purple,Math.cos(a)*0.009,0.03,Math.sin(a)*0.009,1,1,1);}
+          const drone=effect.children[effect.children.length-1]; synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.y=upDir.y*1.012+Math.sin(time*2)*0.002;});
+        } else if (synergy.id === 'sky-beam') {
+          const beam=addEffectMesh(new THREE.CylinderGeometry(0.0012,0.003,0.085,lowPower?5:8),cyan,0,0.052,0,1,1,1);
+          beam.material=cyan; (beam.material as THREE.MeshStandardMaterial).transparent=true;(beam.material as THREE.MeshStandardMaterial).opacity=0.72;
+          synergyAnimators.push(time=>{beam.scale.x=beam.scale.z=0.8+0.2*Math.sin(time*2.1);});
+        } else if (synergy.id === 'rover-patrol') {
+          addEffectMesh(new THREE.BoxGeometry(0.024,0.006,0.014),dark,0,0.009,0);
+          addEffectMesh(new THREE.BoxGeometry(0.012,0.004,0.012),cyan,0,0.014,0);
+          for(const x of [-0.009,0.009]) for(const z of [-0.008,0.008]) addEffectMesh(new THREE.CylinderGeometry(0.002,0.002,0.002,8),dark,x,0.004,z,1,1,1);
+          synergyAnimators.push(time=>{effect.rotation.y=Math.sin(time*0.45)*0.15;});
+        }
+      }
+
+      // Settler homes are anchored to their recorded dry-land positions.
+      const livingSettlers = Object.values(settlersRef.current ?? {}).filter((entry): entry is PlanetSettler => !!entry);
+      for (const settler of livingSettlers) {
+        const direction = new THREE.Vector3(...settler.homePosition).normalize();
+        const home = new THREE.Group(); home.position.copy(direction).multiplyScalar(1.009);
+        home.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction); buildsRoot.add(home);
+        const color = settler.groupId === 'forest-guardians' ? 0x7dbd62 : settler.groupId === 'star-readers' ? 0x91a9e8 : 0xd9a56c;
+        const homeMat = effectMaterial(color, color);
+        const roofMat = effectMaterial(0x574b43, 0x30251f);
+        buildDisposables.push(homeMat,roofMat);
+        const house = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.014,0.02),homeMat); house.position.y=0.008; home.add(house);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.019,0.012,4),roofMat); roof.position.y=0.021; roof.rotation.y=Math.PI/4; home.add(roof);
+        const porch = new THREE.Mesh(new THREE.BoxGeometry(0.008,0.005,0.006),homeMat); porch.position.set(0,0.004,0.013);home.add(porch);
+      }
+
+      // The Star Tree is a shared 3D landmark, with luminous fruits tied to lesson progress.
+      const living = livingSettlers;
+      const guardians = living.find(entry=>entry.groupId==='forest-guardians');
+      const readers = living.find(entry=>entry.groupId==='star-readers');
+      if (starTreeRef.current && guardians && readers) {
+        const mid = new THREE.Vector3(
+          guardians.homePosition[0]+readers.homePosition[0],
+          guardians.homePosition[1]+readers.homePosition[1],
+          guardians.homePosition[2]+readers.homePosition[2]
+        ).normalize();
+        const tree = new THREE.Group();tree.position.copy(mid).multiplyScalar(1.014);
+        tree.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),mid);buildsRoot.add(tree);
+        const trunkMat=effectMaterial(0x725035,0x392313), crownMat=effectMaterial(0x4c9b68,0x225a39), fruitMat=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xffb52e,emissiveIntensity:2.6,roughness:0.25});
+        buildDisposables.push(trunkMat,crownMat,fruitMat);
+        const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.005,0.055,8),trunkMat);trunk.position.y=0.027;tree.add(trunk);
+        for(let b=0;b<5;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(0.0012,0.002,0.024,6),trunkMat);branch.position.set(Math.cos(b*1.256)*0.009,0.047,Math.sin(b*1.256)*0.009);branch.rotation.z=(b-2)*0.16;tree.add(branch);}
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(0.024,lowPower?1:2),crownMat);crown.position.y=0.063;tree.add(crown);
+        const fruitCount=Math.max(0,Math.min(24,starTreeRef.current.fruitCount));
+        for(let i=0;i<fruitCount;i++){const a=i*2.399963;const y=0.047+(i%4)*0.009;const fruit=new THREE.Mesh(new THREE.SphereGeometry(0.0028,8,6),fruitMat);fruit.position.set(Math.cos(a)*0.018,y,Math.sin(a)*0.018);tree.add(fruit);}
+        const roadMat=effectMaterial(0x8c8b7b,0x292a26);buildDisposables.push(roadMat);
+        const roadGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(mid.distanceTo(new THREE.Vector3(...guardians.homePosition).normalize())*0.5,0.001,0)]);
+        const road=new THREE.Line(roadGeo,new THREE.LineBasicMaterial({color:0xc8b58a,transparent:true,opacity:0.78}));tree.add(road);buildDisposables.push(roadGeo,road.material as THREE.Material);
+        const elapsedSince=Date.now()-Date.parse(starTreeRef.current.celebratedAt);
+        if(Number.isFinite(elapsedSince)&&elapsedSince>=0&&elapsedSince<4500){const halo=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.0012,6,32),new THREE.MeshBasicMaterial({color:0xffdc83,transparent:true,opacity:0.8}));halo.rotation.x=Math.PI/2;tree.add(halo);buildDisposables.push(halo.geometry,halo.material as THREE.Material);synergyAnimators.push(time=>{halo.rotation.z=time*0.9;});}
+      }
     };
     buildsUpdateRef.current = renderBuilds;
     renderBuilds();
@@ -2248,6 +2356,7 @@ export default function Planet({
       surfaceMat.uniforms.uTextureResolution.value = lowPower
         ? (interactionActive ? 1536 : 2048)
         : (interactionActive ? 2048 : 2560);
+      synergyAnimators.forEach((animateEffect) => animateEffect(elapsed));
       const preview = previewRef.current;
       if (preview) {
         const previewNormal = new THREE.Vector3(preview[0], preview[1], preview[2]).normalize();
@@ -2451,8 +2560,10 @@ export default function Planet({
 
   useEffect(() => {
     buildsRef.current = builds;
+    settlersRef.current = settlers;
+    starTreeRef.current = starTree;
     buildsUpdateRef.current?.();
-  }, [builds]);
+  }, [builds, settlers, starTree]);
 
   return (
     <div
