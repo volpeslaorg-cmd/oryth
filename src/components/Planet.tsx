@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BranchId, BuildRegion, PlanetSeed, PlanetSettler, PlanetStarTree, SettlerGroupId } from '../types';
 import { findActiveSynergies } from '../lib/synergies';
 import { isPerformanceDiagnosticsEnabled, recordPlanetFrame } from '../lib/performanceDiagnostics';
@@ -41,6 +42,18 @@ interface PlanetProps {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const EMPTY_BUILDS: BuildRegion[] = [];
+const forestModelLoader = new GLTFLoader();
+const forestModelCache = new Map<string, Promise<THREE.Group>>();
+function loadForestModel(url: string): Promise<THREE.Group> {
+  const cached = forestModelCache.get(url);
+  if (cached) return cached;
+  const pending = forestModelLoader.loadAsync(url).then((gltf) => gltf.scene).catch((error) => {
+    forestModelCache.delete(url);
+    throw error;
+  });
+  forestModelCache.set(url, pending);
+  return pending;
+}
 
 function getPlanetSeed(): [number, number, number] {
   const key = 'oryth-planet-seed-v1';
@@ -1140,7 +1153,10 @@ export default function Planet({
     world.add(buildsRoot);
     const synergyAnimators: Array<(time: number) => void> = [];
     const forestLodGroups: Array<{ highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh }> = [];
+    let buildRenderToken = 0;
+    let buildSceneDisposed = false;
     const renderBuilds = () => {
+      const renderToken = ++buildRenderToken;
       synergyAnimators.length = 0;
       forestLodGroups.length = 0;
       buildsRoot.clear();
@@ -1331,6 +1347,22 @@ export default function Planet({
         pickTarget: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
+      const waterMaterial = buildMaterials.water as THREE.MeshPhysicalMaterial;
+      waterMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.orythWaterTime = grassWindTime;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float orythWaterTime;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+            float orythWaveA = sin(position.x * 210.0 + orythWaterTime * 1.15);
+            float orythWaveB = cos(position.y * 175.0 - orythWaterTime * 0.82);
+            transformed.z += (orythWaveA * 0.00024 + orythWaveB * 0.00018);`
+        );
+      };
+      waterMaterial.customProgramCacheKey = () => 'oryth-wetland-water-waves-v1';
+      waterMaterial.needsUpdate = true;
       // Procedural micro-shading gives placed structures a tactile surface.
       const addStructureShader = (material: THREE.Material) => {
         material.onBeforeCompile = (shader) => {
@@ -1813,6 +1845,55 @@ export default function Planet({
           lowCanopy.visible = false;
           cluster.add(lowCanopy);
           forestLodGroups.push({ highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy });
+
+          // Load the four bundled tree species once, then instance each species across the grove.
+          // The procedural canopy remains visible until every model is ready or if loading fails.
+          if (!lowPower) {
+            const treeModelSpecs = [
+              { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 4 === 0 },
+              { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 4 === 1 },
+              { url: '/assets/forest/tree-pine-b.glb', select: (i: number) => i % 4 === 2 },
+              { url: '/assets/forest/tree-detailed.glb', select: (i: number) => i % 4 === 3 },
+            ];
+            void Promise.all(treeModelSpecs.map((spec) => loadForestModel(spec.url))).then((models) => {
+              if (buildSceneDisposed || renderToken !== buildRenderToken) return;
+              const modelDummy = new THREE.Object3D();
+              for (let modelIndex = 0; modelIndex < treeModelSpecs.length; modelIndex++) {
+                const selected = treePlacements.filter((placement) => treeModelSpecs[modelIndex].select(placement.index));
+                if (!selected.length) continue;
+                const model = models[modelIndex];
+                model.updateMatrixWorld(true);
+                const bounds = new THREE.Box3().setFromObject(model);
+                const modelHeight = Math.max(0.0001, bounds.max.y - bounds.min.y);
+                model.traverse((object) => {
+                  if (!(object instanceof THREE.Mesh)) return;
+                  const instances = new THREE.InstancedMesh(object.geometry, object.material, selected.length);
+                  instances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+                  const childMatrix = object.matrixWorld.clone();
+                  for (let instance = 0; instance < selected.length; instance++) {
+                    const placement = selected[instance];
+                    const targetHeight = region.radius * (0.55 + placement.size * 0.14);
+                    const scale = targetHeight / modelHeight;
+                    modelDummy.position.set(placement.x, 0.002 - bounds.min.y * scale, placement.z);
+                    modelDummy.rotation.set(0, placement.rotation, 0);
+                    modelDummy.scale.setScalar(scale);
+                    modelDummy.updateMatrix();
+                    modelDummy.matrix.multiply(childMatrix);
+                    instances.setMatrixAt(instance, modelDummy.matrix);
+                  }
+                  instances.instanceMatrix.needsUpdate = true;
+                  instances.computeBoundingSphere();
+                  cluster.add(instances);
+                });
+              }
+              treeTrunks.visible = false;
+              treeLimbs.visible = false;
+              treeCanopies.visible = false;
+              lowCanopy.visible = false;
+            }).catch(() => {
+              // Keep the procedural grove visible if a bundled model fails to load.
+            });
+          }
 
           // Grass is sampled over the whole region mask, not around individual tree roots.
           const maxBlades = count * (lowPower ? 22 : 64);
@@ -2585,6 +2666,8 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
+      buildSceneDisposed = true;
+      buildRenderToken += 1;
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
