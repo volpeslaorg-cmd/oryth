@@ -3825,3 +3825,147 @@ body {
 :root[data-motion='reduced'] .planet-build-category {
   transition: none !important;
 }
+
+
+/* Extend the shared tactile surface to the remaining action controls without
+   changing navigation, calendar cells, compact icon tools, or data chips. */
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back,
+.settings-entry,
+.settings-hub-card,
+.theme-choice,
+.quick-tile,
+.build-category-card,
+.send-btn,
+.ai-command-chip {
+  border: 1px solid color-mix(in srgb,var(--accent-2) 38%,var(--line-strong));
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 84%,white 16%),
+    color-mix(in srgb,var(--panel) 92%,var(--accent) 8%));
+  color: var(--text);
+  box-shadow:
+    0 3px 0 color-mix(in srgb,var(--bg) 76%,#000),
+    0 7px 15px rgba(0,0,0,.16),
+    inset 0 1px 0 color-mix(in srgb,var(--text) 18%,transparent);
+  transition: transform .18s cubic-bezier(.2,.75,.25,1),
+    box-shadow .18s ease, filter .18s ease, border-color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back {
+  border-radius: 999px;
+}
+.development-more,
+.development-upgrade,
+.planet-build-action,
+.planet-build-cancel,
+.support-refresh,
+.support-filters button,
+.support-message-actions button,
+.settings-panel-back {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.settings-entry,
+.settings-hub-card,
+.quick-tile,
+.build-category-card,
+.theme-choice {
+  border-radius: 16px;
+}
+.send-btn {
+  border-radius: 50%;
+}
+.development-more:not(:disabled):active,
+.development-upgrade:not(:disabled):active,
+.planet-build-action:not(:disabled):active,
+.planet-build-cancel:not(:disabled):active,
+.support-refresh:not(:disabled):active,
+.support-filters button:not(:disabled):active,
+.support-message-actions button:not(:disabled):active,
+.settings-panel-back:not(:disabled):active,
+.settings-entry:not(:disabled):active,
+.settings-hub-card:not(:disabled):active,
+.theme-choice:not(:disabled):active,
+.quick-tile:not(:disabled):active,
+.build-category-card:not(:disabled):active,
+.send-btn:not(:disabled):active,
+.ai-command-chip:not(:disabled):active {
+  transform: translateY(2px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb,var(--bg) 76%,#000),
+    inset 0 2px 5px rgba(20,45,100,.14);
+}
+.development-more:focus-visible,
+.development-upgrade:focus-visible,
+.planet-build-action:focus-visible,
+.planet-build-cancel:focus-visible,
+.support-refresh:focus-visible,
+.support-filters button:focus-visible,
+.support-message-actions button:focus-visible,
+.settings-panel-back:focus-visible,
+.settings-entry:focus-visible,
+.settings-hub-card:focus-visible,
+.theme-choice:focus-visible,
+.quick-tile:focus-visible,
+.build-category-card:focus-visible,
+.send-btn:focus-visible,
+.ai-command-chip:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+:root[data-theme='midnight'] .development-more,
+:root[data-theme='midnight'] .development-upgrade,
+:root[data-theme='midnight'] .planet-build-action,
+:root[data-theme='midnight'] .planet-build-cancel,
+:root[data-theme='midnight'] .support-refresh,
+:root[data-theme='midnight'] .support-filters button,
+:root[data-theme='midnight'] .support-message-actions button,
+:root[data-theme='midnight'] .settings-panel-back,
+:root[data-theme='midnight'] .settings-entry,
+:root[data-theme='midnight'] .settings-hub-card,
+:root[data-theme='midnight'] .theme-choice,
+:root[data-theme='midnight'] .quick-tile,
+:root[data-theme='midnight'] .build-category-card,
+:root[data-theme='midnight'] .send-btn,
+:root[data-theme='midnight'] .ai-command-chip {
+  background: linear-gradient(145deg,#101010,#050505);
+  border-color: rgba(190,205,235,.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .development-more,.development-upgrade,.planet-build-action,.planet-build-cancel,
+  .support-refresh,.support-filters button,.support-message-actions button,
+  .settings-panel-back,.settings-entry,.settings-hub-card,.theme-choice,
+  .quick-tile,.build-category-card,.send-btn,.ai-command-chip {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .development-more,
+:root[data-motion='reduced'] .development-upgrade,
+:root[data-motion='reduced'] .planet-build-action,
+:root[data-motion='reduced'] .planet-build-cancel,
+:root[data-motion='reduced'] .support-refresh,
+:root[data-motion='reduced'] .support-filters button,
+:root[data-motion='reduced'] .support-message-actions button,
+:root[data-motion='reduced'] .settings-panel-back,
+:root[data-motion='reduced'] .settings-entry,
+:root[data-motion='reduced'] .settings-hub-card,
+:root[data-motion='reduced'] .theme-choice,
+:root[data-motion='reduced'] .quick-tile,
+:root[data-motion='reduced'] .build-category-card,
+:root[data-motion='reduced'] .send-btn,
+:root[data-motion='reduced'] .ai-command-chip {
+  transition: none !important;
+}
