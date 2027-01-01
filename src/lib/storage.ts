@@ -18,6 +18,10 @@ import type {
   PersonalMission,
   PlanetLog,
   PlanetState,
+  PlanetDiscovery,
+  PlanetSettler,
+  PlanetStarTree,
+  SettlerGroupId,
   Prefs,
   QualityPref,
   Resources,
@@ -338,6 +342,62 @@ function sanitizePlanet(raw: unknown): PlanetState {
     energy: Math.max(earnedRaw.energy, resources.energy),
     matter: Math.max(earnedRaw.matter, resources.matter),
   };
+  const discoveries: PlanetDiscovery[] = Array.isArray(r.discoveries)
+    ? r.discoveries
+        .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
+        .map((entry) => ({
+          synergyId: str(entry.synergyId, 60),
+          buildIds: Array.isArray(entry.buildIds)
+            ? [str(entry.buildIds[0], 80), str(entry.buildIds[1], 80)] as [string, string]
+            : ['', ''] as [string, string],
+          discoveredAt: typeof entry.discoveredAt === 'string' ? entry.discoveredAt : new Date().toISOString(),
+        }))
+        .filter((entry) => !!entry.synergyId && !!entry.buildIds[0] && !!entry.buildIds[1])
+        .slice(-100)
+    : [];
+  const settlersRaw = (r.settlers && typeof r.settlers === 'object' ? r.settlers : {}) as Record<string, unknown>;
+  const settlers: Partial<Record<SettlerGroupId, PlanetSettler>> = {};
+  const settlerIds: SettlerGroupId[] = ['forest-guardians', 'star-readers', 'explorers'];
+  for (const groupId of settlerIds) {
+    const rawSettler = settlersRaw[groupId];
+    if (!rawSettler || typeof rawSettler !== 'object') continue;
+    const entry = rawSettler as Record<string, unknown>;
+    const homeRaw = entry.homePosition;
+    if (!Array.isArray(homeRaw) || homeRaw.length !== 3 || !homeRaw.every((v) => isNum(v))) continue;
+    const homeVector = homeRaw.map((v) => Math.max(-1, Math.min(1, v))) as PlanetSeed;
+    const homeLength = Math.hypot(...homeVector);
+    if (homeLength < 0.001) continue;
+    const requests = Array.isArray(entry.requests)
+      ? entry.requests.filter((request): request is Record<string, unknown> => !!request && typeof request === 'object')
+          .map((request) => ({
+            id: str(request.id, 80),
+            kind: (['category', 'minutes', 'lesson', 'activity'] as const).includes(request.kind as never)
+              ? request.kind as 'category' | 'minutes' | 'lesson' | 'activity'
+              : 'activity' as const,
+            category: str(request.category, 40),
+            target: Math.max(1, Math.min(100000, toInt(request.target, 1))),
+            issuedAt: typeof request.issuedAt === 'string' ? request.issuedAt : new Date().toISOString(),
+            completedAt: typeof request.completedAt === 'string' ? request.completedAt : undefined,
+          }))
+          .filter((request) => !!request.id)
+          .slice(0, 3)
+      : [];
+    settlers[groupId] = {
+      groupId,
+      regionIds: strList(entry.regionIds).slice(0, 4),
+      homePosition: homeVector.map((v) => v / homeLength) as PlanetSeed,
+      arrivedAt: typeof entry.arrivedAt === 'string' ? entry.arrivedAt : new Date().toISOString(),
+      requests,
+    };
+  }
+  const treeRaw = r.starTree && typeof r.starTree === 'object' ? r.starTree as Record<string, unknown> : null;
+  const starTree: PlanetStarTree | undefined = treeRaw && typeof treeRaw.builtAt === 'string'
+    ? {
+        builtAt: treeRaw.builtAt,
+        celebratedAt: typeof treeRaw.celebratedAt === 'string' ? treeRaw.celebratedAt : treeRaw.builtAt,
+        fruitCount: Math.max(0, Math.min(10000, toInt(treeRaw.fruitCount))),
+      }
+    : undefined;
   return {
     totalXp: Math.max(0, toInt(r.totalXp) - invalidPlanetXp),
     seed: sanitizePlanetSeed(r.seed),
@@ -350,6 +410,9 @@ function sanitizePlanet(raw: unknown): PlanetState {
     lessonsRead: strList(r.lessonsRead),
     quizScores,
     log: logs,
+    discoveries,
+    settlers,
+    starTree,
   };
 }
 
