@@ -1152,7 +1152,7 @@ export default function Planet({
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
     const synergyAnimators: Array<(time: number) => void> = [];
-    const forestLodGroups: Array<{ highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh; modelGroup: THREE.Group }> = [];
+    const forestLodGroups: Array<{ treeTrunks: THREE.InstancedMesh; highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh; modelGroup: THREE.Group }> = [];
     let buildRenderToken = 0;
     let buildSceneDisposed = false;
     const renderBuilds = () => {
@@ -1862,12 +1862,15 @@ export default function Planet({
           const modelGroup = new THREE.Group();
           modelGroup.visible = false;
           cluster.add(modelGroup);
-          forestLodGroups.push({ highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy, modelGroup });
+          forestLodGroups.push({ treeTrunks, highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy, modelGroup });
 
           // Load the four bundled tree species once, then instance each species across the grove.
           // The procedural canopy remains visible until every model is ready or if loading fails.
-          if (!lowPower) {
-            const treeModelSpecs = [
+          {
+            const treeModelSpecs = lowPower ? [
+              { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 2 === 0 },
+              { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 2 === 1 },
+            ] : [
               { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 4 === 0 },
               { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 4 === 1 },
               { url: '/assets/forest/tree-pine-b.glb', select: (i: number) => i % 4 === 2 },
@@ -1904,10 +1907,7 @@ export default function Planet({
                   modelGroup.add(instances);
                 });
               }
-              treeTrunks.visible = false;
-              treeLimbs.visible = false;
-              treeCanopies.visible = false;
-              lowCanopy.visible = false;
+              modelGroup.userData.ready = true;
               modelGroup.visible = true;
             }).catch(() => {
               // Keep the procedural grove visible if a bundled model fails to load.
@@ -2552,12 +2552,19 @@ export default function Planet({
         ? (interactionActive ? 1536 : 2048)
         : (interactionActive ? 2048 : 2560);
       synergyAnimators.forEach((animateEffect) => animateEffect(elapsed));
-      const distantForest = lowPower || camera.position.length() > 4.8;
+      const distantForest = camera.position.length() > (lowPower ? 3.8 : 4.8);
       for (const lod of forestLodGroups) {
-        if (lod.modelGroup.visible) continue;
-        lod.highCanopy.visible = !distantForest;
-        lod.highLimbs.visible = !distantForest;
-        lod.lowCanopy.visible = distantForest;
+        if (lod.modelGroup.userData.ready) {
+          lod.modelGroup.visible = !distantForest;
+          lod.treeTrunks.visible = distantForest;
+          lod.highCanopy.visible = false;
+          lod.highLimbs.visible = false;
+          lod.lowCanopy.visible = distantForest;
+        } else {
+          lod.highCanopy.visible = !distantForest;
+          lod.highLimbs.visible = !distantForest;
+          lod.lowCanopy.visible = distantForest;
+        }
       }
       const preview = previewRef.current;
       if (preview) {
