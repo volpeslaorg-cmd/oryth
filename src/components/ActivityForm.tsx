@@ -241,7 +241,7 @@ export default function ActivityForm({ open, onClose, editing, defaultDate, defa
         app.notify(t('act.updated'));
       } else {
         app.addActivity(input);
-        app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned));
+        app.notify(completed ? t('act.added', { xp: num(preview.xp, lang) }) : t('act.planned'));
       }
       if (inline && !editing) {
         setTitle(''); setCategory('learn'); setDate(todayKey()); setTimeMode('none');
