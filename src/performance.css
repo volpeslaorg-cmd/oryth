@@ -828,3 +828,154 @@ button.support-category-option:active {
     inset 0 0 13px rgba(210,232,255,.14),
     0 0 10px color-mix(in srgb, var(--nav-neon) 22%, transparent) !important;
 }
+
+
+/* Discovery journal: reveal only discoveries the player has actually triggered. */
+.discovery-journal {
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--line-strong);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 10%, var(--panel-solid)), var(--panel-solid));
+}
+.discovery-journal-toggle {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  text-align: start;
+}
+.discovery-journal-icon,
+.discovery-journal-entry-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: 11px;
+}
+.discovery-journal-icon { width: 34px; height: 34px; }
+.discovery-journal-heading { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.discovery-journal-heading strong { font-size: 12px; }
+.discovery-journal-heading small { color: var(--muted); font-size: 10px; }
+.discovery-journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 12px 11px;
+}
+.discovery-journal-entry {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel-solid));
+}
+.discovery-journal-entry-icon { width: 25px; height: 25px; border-radius: 8px; }
+.discovery-journal-entry strong { flex: 1; min-width: 0; font-size: 11px; }
+.discovery-journal-entry time { color: var(--muted); font-size: 9px; white-space: nowrap; }
+.discovery-journal-empty { padding: 8px 2px; color: var(--muted); font-size: 11px; text-align: center; }
+
+/* The More page uses only the selected palette; no fixed blue/amber surfaces. */
+.more-page {
+  min-height: calc(100dvh - var(--nav-h) - var(--safe-b) - 28px);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(760px 420px at 86% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 68%),
+    radial-gradient(620px 440px at 0% 46%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-2), var(--bg));
+  background-repeat: no-repeat;
+}
+.more-page .more-tile {
+  border-color: var(--line);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--panel-solid)), var(--panel-solid));
+  color: var(--text);
+}
+.more-page .more-tile .ico {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel-solid));
+  color: var(--accent-2);
+}
+
+/* Structure viewer: category cards stay above the globe, inventory stays in a
+   separate lower dock, and the globe fills the clear space between them. */
+.planet-fullscreen {
+  background:
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 52%),
+    radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 48%),
+    var(--bg) !important;
+}
+.planet-fullscreen-top strong { color: var(--text) !important; }
+.planet-viewer-close {
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--panel-solid) 88%, transparent) !important;
+  backdrop-filter: none !important;
+}
+.planet-fullscreen > .planet-stage-explorer {
+  inset: calc(132px + var(--safe-t)) 0 calc(104px + min(26dvh, 190px) + var(--safe-b)) !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.planet-build-manager {
+  top: calc(58px + var(--safe-t)) !important;
+  bottom: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.planet-build-categories { gap: 6px !important; }
+.planet-build-category {
+  min-height: 58px !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--panel-solid) 92%, transparent) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.planet-build-category.active {
+  border-color: color-mix(in srgb, var(--build-color) 68%, var(--line)) !important;
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--build-color) 15%, var(--panel-solid)) !important;
+}
+.planet-build-drawer {
+  position: fixed !important;
+  inset-inline: 12px !important;
+  bottom: calc(58px + var(--safe-b)) !important;
+  max-height: min(26dvh, 190px) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--panel-solid) 94%, transparent) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.24) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.planet-build-drawer-head span,
+.planet-build-empty { color: var(--muted) !important; }
+.planet-build-inventory-item {
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--panel-2) 72%, transparent) !important;
+}
+.planet-build-placement { border-color: var(--line) !important; }
+.planet-build-placement-copy small { color: var(--muted) !important; }
+.planet-fullscreen-bottom { bottom: calc(10px + var(--safe-b)) !important; }
+@media (max-height: 650px) {
+  .planet-fullscreen > .planet-stage-explorer {
+    inset: calc(126px + var(--safe-t)) 0 calc(100px + min(26dvh, 170px) + var(--safe-b)) !important;
+  }
+  .planet-build-category { min-height: 52px !important; }
+  .planet-build-drawer { max-height: min(25dvh, 150px) !important; }
+}
+@media (max-width: 380px) {
+  .planet-build-manager { inset-inline: 8px !important; }
+  .planet-build-drawer { inset-inline: 8px !important; }
+}
