@@ -97,9 +97,16 @@ export async function startAnonymousCloudSignIn(): Promise<OrythSession> {
 }
 
 function normalizeOrythId(value: string): string {
-  const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const asciiDigits = value
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const normalized = asciiDigits
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[‐‑‒–—−]/g, '-')
+    .replace(/[^A-Z0-9]/g, '');
   if (!/^ORY[A-HJ-NP-Z2-9]{12}$/.test(normalized)) {
-    throw new Error('شناسهٔ ORYTH معتبر نیست.');
+    throw new Error('شناسهٔ ORYTH معتبر نیست. قالب درست: ORY-XXXX-XXXX-XXXX؛ حروف I و O و ارقام ۰ و ۱ در شناسه استفاده نمی‌شوند.');
   }
   return normalized;
 }
