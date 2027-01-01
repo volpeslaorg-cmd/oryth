@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AppProvider, useApp } from './state';
 import Nav from './components/Nav';
 import Home from './pages/Home';
@@ -45,6 +45,53 @@ const TITLE_KEYS: Record<Page, TKey> = {
 
 function isTab(page: Page): boolean {
   return (MAIN_TABS as readonly string[]).includes(page);
+}
+
+type RouteBoundaryProps = { children: ReactNode; page: Page };
+type RouteBoundaryState = { failed: boolean };
+
+/** Prevent a failed lazy route from blanking the entire app shell. */
+class RouteBoundary extends Component<RouteBoundaryProps, RouteBoundaryState> {
+  state: RouteBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): RouteBoundaryState {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[ORYTH route error]', this.props.page, error, info.componentStack);
+  }
+
+  componentDidUpdate(previous: RouteBoundaryProps) {
+    if (previous.page !== this.props.page && this.state.failed) {
+      this.setState({ failed: false });
+    }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <section className="page route-load-error" role="alert" aria-live="assertive">
+          <h2>{document.documentElement.lang === 'fa' ? 'این صفحه بارگذاری نشد' : 'This page could not be loaded'}</h2>
+          <p className="muted">{document.documentElement.lang === 'fa' ? 'اطلاعاتت حذف نشده است. دوباره تلاش کن.' : 'Your saved data has not been deleted. Please try again.'}</p>
+          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+            {document.documentElement.lang === 'fa' ? 'بارگذاری دوباره' : 'Reload app'}
+          </button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RouteLoading() {
+  const isFa = document.documentElement.lang === 'fa';
+  return (
+    <div className="page route-loading" role="status" aria-live="polite">
+      <span className="route-loading-indicator" aria-hidden="true" />
+      <span>{isFa ? 'در حال باز کردن صفحه…' : 'Loading page…'}</span>
+    </div>
+  );
 }
 
 function Shell() {
@@ -146,7 +193,8 @@ function Shell() {
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
       <main className="route-main">
-        <Suspense fallback={null}>
+        <RouteBoundary page={page}>
+        <Suspense fallback={<RouteLoading />}>
         <div className={`route-view ${page === 'home' ? 'route-view-active' : 'route-view-hidden'}`} aria-hidden={page !== 'home'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
         </div>
@@ -168,6 +216,7 @@ function Shell() {
         {page === 'astronomy' && <div className="route-view route-view-active"><Astronomy onBack={back} /></div>}
         {page === 'settings' && <div className="route-view route-view-active"><Settings onBack={back} go={go} /></div>}
         </Suspense>
+        </RouteBoundary>
       </main>
       <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}

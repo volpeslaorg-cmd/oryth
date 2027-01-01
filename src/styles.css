@@ -3641,3 +3641,36 @@ body {
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 48%, var(--panel-solid)), var(--accent-2), color-mix(in srgb, var(--accent) 48%, var(--panel-solid)));
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 62%, transparent);
 }
+
+
+/* Route loading and recoverable error states: never leave the app shell visually empty. */
+.route-loading,
+.route-load-error {
+  min-height: min(42vh, 320px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  color: var(--text);
+}
+.route-loading-indicator {
+  width: 28px;
+  height: 28px;
+  border: 3px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent-2);
+  border-radius: 50%;
+  animation: oryth-route-spin .8s linear infinite;
+}
+@keyframes oryth-route-spin { to { transform: rotate(360deg); } }
+.route-load-error {
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line));
+  border-radius: 18px;
+  padding: 24px;
+  background: color-mix(in srgb, var(--panel-solid) 94%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
+}
+:root[data-motion='reduced'] .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
