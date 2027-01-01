@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BranchId, BuildRegion, PlanetSeed, PlanetSettler, PlanetStarTree, SettlerGroupId } from '../types';
 import { findActiveSynergies } from '../lib/synergies';
-import { isPerformanceDiagnosticsEnabled, recordPlanetBuildUpdate, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
+import { isPerformanceDiagnosticsEnabled, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -1240,14 +1240,7 @@ export default function Planet({
     const forestLodGroups: Array<{ treeTrunks: THREE.InstancedMesh; highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh; modelGroup: THREE.Group }> = [];
     let buildRenderToken = 0;
     let buildSceneDisposed = false;
-    const renderBuilds = () => {
-      const renderToken = ++buildRenderToken;
-      synergyAnimators.length = 0;
-      forestLodGroups.length = 0;
-      buildsRoot.clear();
-      buildMeshes.length = 0;
-      buildDisposables.splice(0).forEach((resource) => resource.dispose());
-      if (!buildsRef.current.length) return;
+    const createBuildResourceBundle = () => {
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -2219,7 +2212,12 @@ export default function Planet({
       };
     };
     const renderBuilds = () => {
-      const buildUpdateStartedAt = isPerformanceDiagnosticsEnabled() ? performance.now() : 0;
+      const renderToken = ++buildRenderToken;
+      synergyAnimators.length = 0;
+      forestLodGroups.length = 0;
+      buildsRoot.clear();
+      buildMeshes.length = 0;
+      buildDisposables.splice(0).forEach((resource) => resource.dispose());
       const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
       for (const [regionId, cached] of regionGroups) {
         if (!desiredRegions.has(regionId)) {
