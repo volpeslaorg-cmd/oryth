@@ -3397,3 +3397,14 @@ body {
 .living-world-discoveries span, .living-world-discoveries small { color: var(--muted); font-size: 11px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .living-world-progress span { transition: none; } }
 :root[data-motion='reduced'] .living-world-progress span { transition: none; }
+
+
+.discovery-journal { display: grid; gap: 12px; margin-top: 16px; }
+.discovery-journal-list { display: grid; gap: 8px; }
+.discovery-journal-entry { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.discovery-journal-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px; color: var(--accent); background: var(--panel-2); }
+.discovery-journal-entry .grow { display: grid; gap: 3px; min-width: 0; }
+.discovery-journal-entry strong { font-size: 12px; }
+.discovery-journal-entry small, .discovery-journal-empty { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.discovery-journal-entry > .icon, .discovery-journal-entry > svg:last-child { color: var(--accent); flex: 0 0 auto; }
+.discovery-journal-empty { margin: 0; }
