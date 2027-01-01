@@ -2122,18 +2122,57 @@ export default function Planet({
           return mesh;
         };
         if (synergy.id === 'forest-birds') {
-          // Two birds with independently animated wings.
+          // Small but recognizable birds: body, head, beak, tail and two articulated wings.
+          const eyeMat = new THREE.MeshBasicMaterial({ color: 0x17221b });
+          buildDisposables.push(eyeMat);
           for (let bird = 0; bird < 2; bird++) {
-            const flock = new THREE.Group(); flock.position.set((bird - 0.5) * 0.025, 0.035 + bird * 0.008, 0.004); effect.add(flock);
-                        const bodyGeo = new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8);
-            buildDisposables.push(bodyGeo);
+            const flock = new THREE.Group();
+            flock.position.set((bird - 0.5) * 0.025, 0.035 + bird * 0.008, 0.004);
+            effect.add(flock);
+            const bodyGeo = new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8);
+            const headGeo = new THREE.SphereGeometry(0.0028, 8, 6);
+            const beakGeo = new THREE.ConeGeometry(0.0014, 0.004, 5);
+            const tailGeo = new THREE.ConeGeometry(0.0018, 0.006, 5);
+            const eyeGeo = new THREE.SphereGeometry(0.00055, 6, 4);
+            const wingShape = new THREE.Shape();
+            wingShape.moveTo(0, 0);
+            wingShape.quadraticCurveTo(0.004, 0.005, 0.012, 0.002);
+            wingShape.quadraticCurveTo(0.008, -0.002, 0.001, -0.001);
+            wingShape.closePath();
+            const wingGeo = new THREE.ShapeGeometry(wingShape);
+            buildDisposables.push(bodyGeo, headGeo, beakGeo, tailGeo, eyeGeo, wingGeo);
             const body = new THREE.Mesh(bodyGeo, green);
-            body.scale.set(1.25,0.7,0.8); flock.add(body);
-            const wingGeo = new THREE.BoxGeometry(0.009,0.0009,0.004); buildDisposables.push(wingGeo);
+            body.scale.set(1.25, 0.7, 0.8);
+            flock.add(body);
+            const head = new THREE.Mesh(headGeo, gold);
+            head.position.set(0.0048, 0.002, 0);
+            flock.add(head);
+            const beak = new THREE.Mesh(beakGeo, gold);
+            beak.position.set(0.008, 0.0017, 0);
+            beak.rotation.z = -Math.PI / 2;
+            flock.add(beak);
+            const tail = new THREE.Mesh(tailGeo, green);
+            tail.position.set(-0.006, 0.001, 0);
+            tail.rotation.z = Math.PI / 2;
+            flock.add(tail);
+            for (const side of [-1, 1]) {
+              const eye = new THREE.Mesh(eyeGeo, eyeMat);
+              eye.position.set(0.0052, 0.0028, side * 0.00225);
+              flock.add(eye);
+            }
+            const leftWing = new THREE.Group(), rightWing = new THREE.Group();
+            leftWing.position.set(-0.001, 0.001, -0.0015);
+            rightWing.position.set(-0.001, 0.001, 0.0015);
             const left = new THREE.Mesh(wingGeo, gold), right = new THREE.Mesh(wingGeo, gold);
-            left.position.set(-0.006,0.001,0); right.position.set(0.006,0.001,0);
-            flock.add(left,right);
-            synergyAnimators.push((time)=>{left.rotation.z=Math.sin(time*11+bird)*0.72;right.rotation.z=-Math.sin(time*11+bird)*0.72;flock.position.y=0.035+bird*0.008+Math.sin(time*2.3+bird)*0.002;});
+            right.rotation.y = Math.PI;
+            leftWing.add(left); rightWing.add(right);
+            flock.add(leftWing, rightWing);
+            synergyAnimators.push((time) => {
+              const flap = Math.sin(time * 11 + bird) * 0.82;
+              leftWing.rotation.x = flap;
+              rightWing.rotation.x = -flap;
+              flock.position.y = 0.035 + bird * 0.008 + Math.sin(time * 2.3 + bird) * 0.002;
+            });
           }
         } else if (synergy.id === 'orchard-market') {
           addEffectMesh(new THREE.BoxGeometry(0.03,0.002,0.018), gold, 0,0.012,0);
