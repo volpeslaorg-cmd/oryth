@@ -1661,7 +1661,7 @@ export default function Planet({
           addMesh(parent, buildGeometries.box, buildMaterials.wood, x, 0.005, z - 0.007, 0.002, 0.005, 0.001);
         }
       };
-      return { buildTextures, buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse };
+      return { buildTextures, buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse, renderBuildRegion, regionGroups, disposeRegion };
     };
     type BuildResourceBundle = ReturnType<typeof createBuildResourceBundle>;
     let buildResourceBundle: BuildResourceBundle | null = null;
@@ -1676,6 +1676,7 @@ export default function Planet({
       cached.disposables.forEach((resource) => resource.dispose());
     };
     const renderBuildRegion = (region: BuildRegion): RegionRenderCache => {
+      const renderToken = buildRenderToken;
       const { buildMaterials, buildGeometries, up, addMesh, hashText, addTree, addWindow, addSolarArray, addHouse } = getBuildResourceBundle();
       const regionDisposables: { dispose(): void }[] = [];
       const regionPickMeshes: THREE.Mesh[] = [];
@@ -2212,12 +2213,32 @@ export default function Planet({
       };
     };
     const renderBuilds = () => {
-      const renderToken = ++buildRenderToken;
+      buildRenderToken += 1;
       synergyAnimators.length = 0;
       forestLodGroups.length = 0;
       buildsRoot.clear();
       buildMeshes.length = 0;
       buildDisposables.splice(0).forEach((resource) => resource.dispose());
+      const { renderBuildRegion, regionGroups, disposeRegion } = getBuildResourceBundle();
+      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
+      for (const [regionId, cached] of regionGroups) {
+        if (!desiredRegions.has(regionId)) {
+          disposeRegion(cached);
+          regionGroups.delete(regionId);
+        }
+      }
+      for (const region of buildsRef.current) {
+        const signature = JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]);
+        const cached = regionGroups.get(region.id);
+        if (cached && cached.signature === signature) {
+          buildsRoot.add(cached.group);
+          continue;
+        }
+        if (cached) disposeRegion(cached);
+        const rendered = renderBuildRegion(region);
+        regionGroups.set(region.id, rendered);
+        buildsRoot.add(rendered.group);
+      }
       const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
       for (const [regionId, cached] of regionGroups) {
         if (!desiredRegions.has(regionId)) {
