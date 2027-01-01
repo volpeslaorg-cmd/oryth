@@ -9,7 +9,8 @@ import { hasResources } from '../lib/scoring';
 import { BRANCHES, branchEffect, branchLevelName, branchName, checkUpgrade, evolutionOf, MAX_BRANCH_LEVEL, stageOf } from '../lib/game';
 import { BUILD_CATEGORIES, BUILD_ITEMS, buildItem, type BuildItemInfo } from '../lib/builds';
 import { isLandPosition } from '../lib/planetLand';
-import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
+import type { BuildCategoryId, BuildItemId, PlanetSeed, SettlerGroupId } from '../types';
+import { SYNERGY_RULES } from '../lib/synergies';
 
 export default function Develop({ onBack }: { onBack: () => void }) {
   const app = useApp();
@@ -61,6 +62,20 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
   const nameOf = (item: BuildItemInfo) => fa ? item.name : item.nameEn;
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
+  const settlerNames: Record<SettlerGroupId, string> = {
+    'forest-guardians': fa ? 'نگهبان‌های جنگل' : 'Forest guardians',
+    'star-readers': fa ? 'ستاره‌خوان‌ها' : 'Star readers',
+    explorers: fa ? 'کاوشگرها' : 'Explorers',
+  };
+  const requestLabel = (request: { kind: string; category: string; target: number }) => {
+    if (request.kind === 'minutes') return fa ? `فعالیت ${request.category === 'learn' ? 'مطالعه' : 'سلامت'} · ${num(request.target, lang)} دقیقه` : `${request.category} · ${request.target} minutes`;
+    if (request.kind === 'lesson') return fa ? 'تکمیل یک درس نجوم' : 'Complete an astronomy lesson';
+    const categoryNames: Record<string, string> = {
+      environment: 'محیط‌زیست', health: 'سلامت', kindness: 'مهربانی',
+      responsibility: 'مسئولیت‌پذیری', art: 'هنر و خلاقیت', learn: 'فعالیت آموزشی',
+    };
+    return fa ? `یک فعالیت: ${categoryNames[request.category] ?? request.category}` : `One activity: ${request.category}`;
+  };
 
   const placeAt = (position: PlanetSeed) => {
     if (!placementActive) return;
@@ -166,6 +181,42 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           })}
         </div>
       </section>
+
+      {(planet.discoveries?.length || Object.keys(planet.settlers ?? {}).length || planet.starTree) ? (
+        <section className="card living-world-panel">
+          <div className="section-head">
+            <h2 className="section-title">{fa ? 'زندگی روی سیاره' : 'Life on your planet'}</h2>
+            {planet.starTree && <span className="living-world-badge">{fa ? 'درخت ستاره' : 'Star tree'}</span>}
+          </div>
+          {planet.starTree && (
+            <p className="living-world-tree">
+              {fa ? `درخت ستاره پیوند نگهبان‌ها و ستاره‌خوان‌ها را جشن می‌گیرد · ${num(planet.starTree.fruitCount, lang)} میوهٔ نورانی` : `The Star Tree celebrates the guardians and star readers · ${planet.starTree.fruitCount} luminous fruits`}
+            </p>
+          )}
+          {Object.entries(planet.settlers ?? {}).map(([groupId, settler]) => {
+            if (!settler) return null;
+            const current = settler.requests.find((request) => !request.completedAt);
+            const completed = settler.requests.filter((request) => !!request.completedAt).length;
+            return (
+              <div className="living-world-settler" key={groupId}>
+                <div className="living-world-settler-head">
+                  <strong>{settlerNames[groupId as SettlerGroupId] ?? groupId}</strong>
+                  <span>{num(completed, lang)}/3</span>
+                </div>
+                <div className="living-world-progress"><span style={{ width: `${completed / 3 * 100}%` }} /></div>
+                <p>{current ? requestLabel(current) : (fa ? 'همهٔ درخواست‌ها کامل شد.' : 'All requests completed.')}</p>
+              </div>
+            );
+          })}
+          <div className="living-world-discoveries">
+            <strong>{fa ? 'دفتر کشف‌ها' : 'Discovery journal'}</strong>
+            {planet.discoveries?.length ? planet.discoveries.map((discovery) => {
+              const rule = SYNERGY_RULES.find((entry) => entry.id === discovery.synergyId);
+              return <span key={discovery.synergyId}>{rule?.titleFa ?? discovery.synergyId}</span>;
+            }) : <small>{fa ? 'هنوز پیوندی کشف نشده است.' : 'No discoveries yet.'}</small>}
+          </div>
+        </section>
+      ) : null}
 
       <section className="builds-category-grid" aria-label={fa ? 'دسته‌بندی سازه' : 'Build categories'}>
         {BUILD_CATEGORIES.map((entry) => (
