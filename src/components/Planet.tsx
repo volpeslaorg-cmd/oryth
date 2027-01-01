@@ -2094,11 +2094,15 @@ export default function Planet({
       const guardians = living.find(entry=>entry.groupId==='forest-guardians');
       const readers = living.find(entry=>entry.groupId==='star-readers');
       if (starTreeRef.current && guardians && readers) {
-        const mid = new THREE.Vector3(
+        const midpointSeed: PlanetSeed = [
           guardians.homePosition[0]+readers.homePosition[0],
           guardians.homePosition[1]+readers.homePosition[1],
-          guardians.homePosition[2]+readers.homePosition[2]
-        ).normalize();
+          guardians.homePosition[2]+readers.homePosition[2],
+        ];
+        const midpointLength = Math.hypot(...midpointSeed) || 1;
+        const normalizedMidpoint: PlanetSeed = midpointSeed.map(value => value / midpointLength) as PlanetSeed;
+        const safeTreePosition = isLandPosition(normalizedMidpoint) ? normalizedMidpoint : guardians.homePosition;
+        const mid = new THREE.Vector3(...safeTreePosition).normalize();
         const tree = new THREE.Group();tree.position.copy(mid).multiplyScalar(1.014);
         tree.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),mid);buildsRoot.add(tree);
         const trunkMat=effectMaterial(0x725035,0x392313), crownMat=effectMaterial(0x4c9b68,0x225a39), fruitMat=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xffb52e,emissiveIntensity:2.6,roughness:0.25});
