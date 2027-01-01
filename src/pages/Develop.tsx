@@ -9,7 +9,7 @@ import { hasResources } from '../lib/scoring';
 import { BRANCHES, branchEffect, branchLevelName, branchName, checkUpgrade, evolutionOf, MAX_BRANCH_LEVEL, stageOf } from '../lib/game';
 import { BUILD_CATEGORIES, BUILD_ITEMS, buildItem, type BuildItemInfo } from '../lib/builds';
 import { isLandPosition } from '../lib/planetLand';
-import { findActiveSynergies, SYNERGY_RULES } from '../lib/synergies';
+import { SYNERGY_RULES } from '../lib/synergies';
 import type { BuildCategoryId, BuildItemId, PlanetSeed } from '../types';
 
 export default function Develop({ onBack }: { onBack: () => void }) {
@@ -22,6 +22,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const [viewerCategory, setViewerCategory] = useState<BuildCategoryId>('plants');
   const [viewerOpen, setViewerOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [discoveryJournalOpen, setDiscoveryJournalOpen] = useState(false);
   const [purchaseSelection, setPurchaseSelection] = useState<BuildItemId[]>([]);
   const [pendingPosition, setPendingPosition] = useState<PlanetSeed | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
@@ -62,8 +63,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
 
   const nameOf = (item: BuildItemInfo) => fa ? item.name : item.nameEn;
   const descriptionOf = (item: BuildItemInfo) => fa ? item.description : item.descriptionEn;
-  const activeSynergies = findActiveSynergies(planet.builds);
-  const discoveredSynergyIds = new Set((planet.discoveries ?? []).map((entry) => entry.synergyId));
+  const discoveries = (planet.discoveries ?? []).slice().sort((a, b) => b.discoveredAt.localeCompare(a.discoveredAt));
 
   const placeAt = (position: PlanetSeed) => {
     if (!placementActive) return;
@@ -122,6 +122,39 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
+      <section className="discovery-journal card">
+        <button
+          type="button"
+          className="discovery-journal-toggle"
+          onClick={() => setDiscoveryJournalOpen((open) => !open)}
+          aria-expanded={discoveryJournalOpen}
+        >
+          <span className="discovery-journal-icon"><Icon name="book-open" size={18} /></span>
+          <span className="discovery-journal-heading">
+            <strong>{fa ? 'دفتر کشف‌ها' : 'Discovery Journal'}</strong>
+            <small>{num(discoveries.length, lang)} {fa ? 'کشف ثبت‌شده' : 'discoveries recorded'}</small>
+          </span>
+          <Icon name={discoveryJournalOpen ? 'chevron-up' : 'chevron-down'} size={17} />
+        </button>
+        {discoveryJournalOpen && (
+          <div className="discovery-journal-list">
+            {discoveries.length > 0 ? discoveries.map((entry) => {
+              const rule = SYNERGY_RULES.find((candidate) => candidate.id === entry.synergyId);
+              if (!rule) return null;
+              return (
+                <article className="discovery-journal-entry" key={entry.synergyId}>
+                  <span className="discovery-journal-entry-icon"><Icon name="sparkles" size={15} /></span>
+                  <strong>{fa ? rule.titleFa : rule.titleEn}</strong>
+                  <time>{new Date(entry.discoveredAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</time>
+                </article>
+              );
+            }) : (
+              <p className="discovery-journal-empty">{fa ? 'هنوز کشفی ثبت نشده است.' : 'No discoveries yet.'}</p>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className="development-panel card">
         <div className="development-panel-head">
           <div className="development-progress-ring" style={{ '--progress-angle': (evolutionOf(planet) * 360) + 'deg' } as React.CSSProperties}>
@@ -165,34 +198,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="synergy-panel card" aria-label={fa ? 'هم‌افزایی سازه‌ها' : 'Structure synergies'}>
-        <div className="section-head">
-          <h2 className="section-title"><Icon name="sparkles" size={17} />{fa ? 'هم‌افزایی سازه‌ها' : 'Structure synergies'}</h2>
-          <span className="synergy-count">{num(activeSynergies.length, lang)} {fa ? 'فعال' : 'active'}</span>
-        </div>
-        <p className="synergy-intro">{fa ? 'دو سازهٔ سازگار را با فاصلهٔ مناسب کنار هم قرار بده تا نتیجهٔ ترکیبشان روی سیاره پدیدار شود.' : 'Place compatible structures near each other to reveal their combined effect on the planet.'}</p>
-        <div className="synergy-list">
-          {SYNERGY_RULES.map((rule) => {
-            const firstItem = buildItem(rule.first);
-            const secondItem = buildItem(rule.second);
-            const active = activeSynergies.some((entry) => entry.id === rule.id);
-            const discovered = discoveredSynergyIds.has(rule.id);
-            return (
-              <article className={active ? 'synergy-card active' : 'synergy-card'} key={rule.id}>
-                <span className="synergy-card-icon"><Icon name={active ? 'sparkles' : 'layers'} size={17} /></span>
-                <span className="synergy-card-copy">
-                  <strong>{fa ? rule.titleFa : rule.titleEn}</strong>
-                  <small>{fa ? (firstItem?.name ?? rule.first) + ' + ' + (secondItem?.name ?? rule.second) : (firstItem?.nameEn ?? rule.first) + ' + ' + (secondItem?.nameEn ?? rule.second)}</small>
-                </span>
-                <span className={active ? 'synergy-status active' : discovered ? 'synergy-status discovered' : 'synergy-status'}>
-                  {active ? (fa ? 'فعال' : 'Active') : discovered ? (fa ? 'کشف‌شده' : 'Discovered') : (fa ? 'قابل کشف' : 'Discoverable')}
-                </span>
-              </article>
             );
           })}
         </div>
