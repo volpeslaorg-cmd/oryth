@@ -92,6 +92,7 @@ export interface SettlerRequest {
   target: number;
   issuedAt: string;
   completedAt?: string;
+  baselineLessonIds?: string[];
 }
 
 export interface PlanetSettler {
