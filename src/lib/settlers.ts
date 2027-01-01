@@ -98,7 +98,10 @@ export function isSettlerRequestSatisfied(
   currentLessonIds: readonly string[] = [],
 ): boolean {
   if (request.completedAt) return true;
-  if (request.kind === 'lesson') {\n    const baseline = new Set(request.baselineLessonIds ?? []);\n    return currentLessonIds.filter((lessonId) => !baseline.has(lessonId)).length >= request.target;\n  }
+  if (request.kind === 'lesson') {
+    const baseline = new Set(request.baselineLessonIds ?? []);
+    return currentLessonIds.filter((lessonId) => !baseline.has(lessonId)).length >= request.target;
+  }
   const eligible = activities.filter((activity) =>
     activity.completed && activityIsAfterIssue(activity, request.issuedAt));
   if (request.kind === 'minutes') {
