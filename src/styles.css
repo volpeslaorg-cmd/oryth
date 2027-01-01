@@ -3326,74 +3326,85 @@ body {
 
 
 
-/* ORYTH v23 — compact top inventory; keep the planet viewport full-width. */
+/* ORYTH — personal planet viewer: reserve a clear viewport for the globe.
+   The inventory controls live in their own lower dock and never cover the planet. */
 .planet-fullscreen {
   border: 0 !important;
   outline: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
-  background-color: #02050d !important;
 }
 .planet-fullscreen > .planet-stage-explorer {
   position: absolute;
-  inset: calc(126px + var(--safe-t)) 0 calc(58px + var(--safe-b)) !important;
+  inset: calc(66px + var(--safe-t)) 0 calc(104px + 36dvh + var(--safe-b)) !important;
   width: 100% !important;
   height: auto !important;
   min-height: 0 !important;
-  max-width: none !important;
   border: 0 !important;
   border-radius: 0 !important;
   outline: 0 !important;
   box-shadow: none !important;
-  background: transparent !important;
   overflow: visible !important;
 }
 .planet-fullscreen .planet-canvas {
   display: block;
   width: 100% !important;
   height: 100% !important;
-  max-width: none !important;
-  background: transparent !important;
 }
-.planet-fullscreen-top { top: calc(7px + var(--safe-t)); }
+.planet-fullscreen-top {
+  top: calc(8px + var(--safe-t));
+}
 .planet-build-manager {
-  top: calc(58px + var(--safe-t)) !important;
-  bottom: auto !important;
-  max-height: min(42dvh, 300px);
-  overflow: visible;
-  gap: 5px;
+  top: auto !important;
+  bottom: calc(58px + var(--safe-b)) !important;
+  max-height: 36dvh;
+  overflow: hidden;
 }
-.planet-build-categories { gap: 5px; }
-.planet-build-category {
-  min-height: 46px;
-  padding: 4px 2px;
-  gap: 1px;
-  border-radius: 10px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.planet-build-category svg { width: 15px; height: 15px; }
-.planet-build-category strong { font-size: 8px; }
-.planet-build-category small { font-size: 8px; }
 .planet-build-drawer {
-  max-height: min(26dvh, 190px);
+  max-height: calc(36dvh - 68px);
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .planet-fullscreen-bottom {
-  bottom: calc(9px + var(--safe-b));
-  min-height: 30px;
+  bottom: calc(12px + var(--safe-b));
+  min-height: 34px;
   align-items: center;
 }
 @media (max-height: 650px) {
   .planet-fullscreen > .planet-stage-explorer {
-    inset: calc(116px + var(--safe-t)) 0 calc(48px + var(--safe-b)) !important;
+    inset: calc(66px + var(--safe-t)) 0 calc(96px + 34dvh + var(--safe-b)) !important;
   }
-  .planet-build-manager { top: calc(54px + var(--safe-t)) !important; }
-  .planet-build-category { min-height: 42px; }
-  .planet-build-drawer { max-height: 22dvh; }
+  .planet-build-manager { max-height: 34dvh; }
+  .planet-build-drawer { max-height: calc(34dvh - 68px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .planet-build-drawer { animation: none !important; }
 }
+
+
+.living-world-panel { display: grid; gap: 12px; }
+.living-world-badge { color: var(--accent); font-size: 11px; font-weight: 700; }
+.living-world-tree { margin: 0; color: var(--accent); font-size: 12px; line-height: 1.8; }
+.living-world-settler { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.living-world-settler-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.living-world-settler-head span { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.living-world-settler p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.living-world-progress { height: 4px; overflow: hidden; border-radius: 99px; background: var(--panel-2); }
+.living-world-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 180ms ease; }
+.living-world-discoveries { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line); }
+.living-world-discoveries strong { font-size: 12px; }
+.living-world-discoveries span, .living-world-discoveries small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .living-world-progress span { transition: none; } }
+:root[data-motion='reduced'] .living-world-progress span { transition: none; }
+
+
+.discovery-journal { display: grid; gap: 12px; margin-top: 16px; }
+.discovery-journal-list { display: grid; gap: 8px; }
+.discovery-journal-entry { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.discovery-journal-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px; color: var(--accent); background: var(--panel-2); }
+.discovery-journal-entry .grow { display: grid; gap: 3px; min-width: 0; }
+.discovery-journal-entry strong { font-size: 12px; }
+.discovery-journal-entry small, .discovery-journal-empty { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.discovery-journal-entry > .icon, .discovery-journal-entry > svg:last-child { color: var(--accent); flex: 0 0 auto; }
+.discovery-journal-empty { margin: 0; }
