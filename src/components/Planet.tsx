@@ -23,6 +23,7 @@ interface PlanetProps {
   builds?: BuildRegion[];
   settlers?: Partial<Record<SettlerGroupId, PlanetSettler>>;
   starTree?: PlanetStarTree;
+  discoveryKey?: string;
   /** Stable seed stored with the user's planet and cloud backup. */
   seed?: PlanetSeed;
   /** Enable tap-to-place on the planet surface. */
@@ -629,6 +630,7 @@ export default function Planet({
   builds = EMPTY_BUILDS,
   settlers,
   starTree,
+  discoveryKey,
   seed,
   placementEnabled = false,
   previewPosition = null,
@@ -650,6 +652,7 @@ export default function Planet({
   const buildsRef = useRef(builds);
   const settlersRef = useRef(settlers);
   const starTreeRef = useRef(starTree);
+  const discoveryKeyRef = useRef(discoveryKey);
   const buildsUpdateRef = useRef<(() => void) | null>(null);
   const pickBuildRef = useRef(onPickBuild);
   const rendererRetryCount = useRef(0);
@@ -697,6 +700,10 @@ export default function Planet({
   useEffect(() => {
     if (seed) seedRef.current = seed;
   }, [seed]);
+
+  useEffect(() => {
+    discoveryKeyRef.current = discoveryKey;
+  }, [discoveryKey]);
 
   const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
@@ -2319,6 +2326,9 @@ export default function Planet({
 
     const clock = new THREE.Clock();
     let elapsed = 0;
+    let observedDiscoveryKey = discoveryKeyRef.current;
+    let discoveryZoomRemaining = 0;
+    let discoveryZoomOriginal = 0;
     let evo = clamp01(evoRef.current);
     let raf = 0;
 
@@ -2354,6 +2364,20 @@ export default function Planet({
       const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
       const dt = Math.min(clock.getDelta(), 0.05);
       const motion = motionScaleRef.current;
+      const nextDiscoveryKey = discoveryKeyRef.current;
+      if (variant === 'explorer' && nextDiscoveryKey && nextDiscoveryKey !== observedDiscoveryKey) {
+        observedDiscoveryKey = nextDiscoveryKey;
+        discoveryZoomOriginal = controls?.getDistance() ?? camera.position.length();
+        discoveryZoomRemaining = 2.2;
+      }
+      if (variant === 'explorer' && controls && discoveryZoomRemaining > 0) {
+        const zoomIn = discoveryZoomRemaining > 1.1;
+        const targetDistance = zoomIn ? Math.max(2.75, discoveryZoomOriginal * 0.78) : discoveryZoomOriginal;
+        const nextDistance = THREE.MathUtils.damp(controls.getDistance(), targetDistance, 3.8, dt * Math.max(0.25, motion));
+        camera.position.setLength(nextDistance);
+        controls.update();
+        discoveryZoomRemaining = Math.max(0, discoveryZoomRemaining - dt * Math.max(0.25, motion));
+      }
       elapsed += dt * motion;
 
       const target = clamp01(evoRef.current);
