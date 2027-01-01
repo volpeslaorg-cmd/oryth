@@ -21,6 +21,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
   const [selectedItem, setSelectedItem] = useState<BuildItemId | null>(null);
   const [viewerCategory, setViewerCategory] = useState<BuildCategoryId>('plants');
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [purchaseSelection, setPurchaseSelection] = useState<BuildItemId[]>([]);
   const [pendingPosition, setPendingPosition] = useState<PlanetSeed | null>(null);
@@ -34,6 +35,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
           setViewerOpen(false);
+          setInventoryOpen(false);
           setSelectedItem(null);
           setSelectedRegionId(null);
           setMovingRegionId(null);
@@ -168,7 +170,8 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             <span>{Math.round(evolutionOf(planet) * 100)}<small>%</small></span>
           </div>
           <div className="grow">
-            <strong>{fa ? 'توسعهٔ سیاره' : 'Planet development'}</strong>
+            <strong>{fa ? 'رشد تمدن' : 'Civilization growth'}</strong>
+            <small className="development-panel-caption">{fa ? 'کل سیاره خودکار آبادتر می‌شود' : 'The whole planet becomes more developed automatically.'}</small>
             <div className="development-resources">
               {(['knowledge', 'life', 'energy', 'matter'] as const).map((resource) => (
                 <span key={resource}><ResourceIcon id={resource} size={12} />{num(planet.resources[resource], lang)}</span>
@@ -195,7 +198,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 </div>
                 <button type="button" className="development-upgrade" disabled={!upgrade.ok} onClick={() => app.upgradeBranch(entry.id)} aria-label={(fa ? 'ارتقای ' : 'Upgrade ') + branchName(entry.id, lang)}>
                   <Icon name="plus" size={16} />
-                  {fa ? 'ارتقا' : 'Upgrade'}
+                  {fa ? 'پیشرفت بده' : 'Make progress'}
                 </button>
                 {showDetails && (
                   <div className="development-branch-details">
@@ -302,7 +305,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
       </section>
 
       {viewerOpen && (
-        <div className="planet-fullscreen" role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
+        <div className={placementActive ? 'planet-fullscreen is-placement-active' : 'planet-fullscreen'} role="dialog" aria-modal="true" aria-label={fa ? 'نمای کامل سیاره و سازه‌ها' : 'Full planet and structures'}>
           <Planet
             evolution={evolutionOf(planet)}
             variant="explorer"
@@ -320,6 +323,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               const region = planet.builds.find((entry) => entry.id === regionId);
               if (!region) return;
               setViewerCategory(region.category);
+              setInventoryOpen(true);
               setSelectedRegionId(regionId);
               setSelectedItem(null);
               setMovingRegionId(null);
@@ -327,19 +331,19 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             }}
           />
           <div className="planet-fullscreen-top">
-            <button type="button" className="planet-viewer-close" onClick={() => { setViewerOpen(false); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-label={fa ? 'بستن' : 'Close'}><Icon name="x" size={21} /></button>
+            <button type="button" className="planet-viewer-close" onClick={() => { setViewerOpen(false); setInventoryOpen(false); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-label={fa ? 'بستن' : 'Close'}><Icon name="x" size={21} /></button>
             <div><strong>{fa ? 'سیارهٔ شخصی تو' : 'Your personal planet'}</strong></div>
           </div>
           <div className="planet-build-manager">
             <div className="planet-build-categories" aria-label={fa ? 'شاخه‌های سازه' : 'Structure branches'}>
               {BUILD_CATEGORIES.map((entry) => {
                 const owned = BUILD_ITEMS.filter((item) => item.category === entry.id).reduce((sum, item) => sum + (planet.purchasedBuilds[item.id] ?? 0), 0);
-                return <button key={entry.id} type="button" className={viewerCategory === entry.id ? 'planet-build-category active' : 'planet-build-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => { setViewerCategory(entry.id); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-expanded={viewerCategory === entry.id}>
+                return <button key={entry.id} type="button" className={viewerCategory === entry.id ? 'planet-build-category active' : 'planet-build-category'} style={{ '--build-color': entry.color } as React.CSSProperties} onClick={() => { const sameCategory = viewerCategory === entry.id; setViewerCategory(entry.id); setInventoryOpen(sameCategory ? (open) => !open : true); setSelectedItem(null); setSelectedRegionId(null); setMovingRegionId(null); setPendingPosition(null); }} aria-expanded={inventoryOpen && viewerCategory === entry.id}>
                   <Icon name={entry.icon} size={18} /><strong>{fa ? entry.name : entry.nameEn}</strong><small>{num(owned, lang)}</small>
                 </button>;
               })}
             </div>
-            <section className="planet-build-drawer" key={viewerCategory}>
+            {inventoryOpen && <section className="planet-build-drawer" key={viewerCategory}>
               <div className="planet-build-drawer-head">
                 <strong>{fa ? BUILD_CATEGORIES.find((entry) => entry.id === viewerCategory)?.name : BUILD_CATEGORIES.find((entry) => entry.id === viewerCategory)?.nameEn}</strong>
                 <span>{fa ? num(viewerInventoryCount, lang) + ' سازه در موجودی' : viewerInventoryCount + ' available'}</span>
@@ -386,7 +390,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
                 </div>
                 <button type="button" className="planet-build-cancel" onClick={() => { setSelectedItem(null); setPendingPosition(null); }}>{fa ? 'لغو' : 'Cancel'}</button>
               </div>}
-            </section>
+            </section>}
           </div>
           <div className="planet-fullscreen-bottom">
             <span>{fa ? 'چرخش: کشیدن · بزرگ‌نمایی: دو انگشت' : 'Drag to rotate · Pinch to zoom'}</span>

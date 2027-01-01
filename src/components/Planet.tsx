@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BranchId, BuildRegion, PlanetSeed, PlanetSettler, PlanetStarTree, SettlerGroupId } from '../types';
 import { findActiveSynergies } from '../lib/synergies';
-import { isPerformanceDiagnosticsEnabled, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
+import { isPerformanceDiagnosticsEnabled, recordPlanetFrame, recordPlanetInteraction, recordPlanetScene } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
 interface PlanetProps {
@@ -2398,17 +2398,23 @@ export default function Planet({
 
     let controls: OrbitControls | null = null;
     let interactionActive = false;
+    let interactionStartedAt = 0;
+    let interactionPending = false;
     if (variant === 'explorer') {
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = true;
-      controls.dampingFactor = lowPower ? 0.075 : 0.055;
+      controls.dampingFactor = lowPower ? 0.065 : 0.045;
       controls.enablePan = false;
       controls.rotateSpeed = 1;
       controls.zoomSpeed = 0.72;
       controls.minDistance = 2.2;
       controls.maxDistance = 12;
       controls.target.set(0, 0, 0);
-      controls.addEventListener('start', () => { interactionActive = true; });
+      controls.addEventListener('start', () => {
+        interactionActive = true;
+        interactionStartedAt = performance.now();
+        interactionPending = true;
+      });
       controls.addEventListener('end', () => { interactionActive = false; });
     }
 
@@ -2482,6 +2488,8 @@ export default function Planet({
 
     const onPointerDown = (ev: PointerEvent) => {
       if (variant !== 'home' || !rotateHitArea) return;
+      interactionStartedAt = performance.now();
+      interactionPending = true;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       gestureAxis = 'pending';
       interactionActive = true;
@@ -2594,9 +2602,12 @@ export default function Planet({
         camera.position.z = baseDist * zoomCurrent;
       } else {
         // سیاره باید کامل در قاب جا شود؛ در حالت عمودی دوربین عقب‌تر می‌رود
-        const fit = 1.35 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
+        const fit = 1.8 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
         const fitDist = Math.max(4.1, fit);
-        if (controls) controls.maxDistance = fitDist * 2.2;
+        if (controls) {
+          controls.minDistance = fitDist * 0.82;
+          controls.maxDistance = fitDist * 1.9;
+        }
         if (firstResize || camera.position.length() < fitDist * 0.99) {
           camera.position.set(0, 0.12, fitDist);
         }
@@ -2789,6 +2800,10 @@ export default function Planet({
 
       try {
         renderer.render(scene, camera);
+        if (interactionPending) {
+          interactionPending = false;
+          recordPlanetInteraction(variant, performance.now() - interactionStartedAt);
+        }
         if (variant === 'home' && !firstHomeFrameSent) {
           firstHomeFrameSent = true;
           window.dispatchEvent(new Event('oryth:planet-frame-ready'));
