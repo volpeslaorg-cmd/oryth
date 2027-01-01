@@ -4070,3 +4070,63 @@ body {
 :root[data-motion='reduced'] .home-activity-action {
   transition: none !important;
 }
+
+
+/* Mission selectors and activity importance controls: tactile feedback without
+   changing their compact layout, selected state, or menu positioning. */
+.pm-select-trigger,
+.pm-select-option,
+.importance-picker-trigger,
+.importance-picker-option {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, border-color .16s ease, filter .16s ease;
+}
+.pm-select-trigger:not(:disabled):active,
+.pm-select-option:not(:disabled):active,
+.importance-picker-trigger:not(:disabled):active,
+.importance-picker-option:not(:disabled):active {
+  transform: translateY(1px) scale(.99);
+  filter: brightness(.98);
+}
+.pm-select-trigger:focus-visible,
+.pm-select-option:focus-visible,
+.importance-picker-trigger:focus-visible,
+.importance-picker-option:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.pm-select-option[aria-selected='true'],
+.importance-picker-option[aria-selected='true'] {
+  border-color: color-mix(in srgb,var(--accent-2) 70%,var(--line));
+}
+.account-screen .account-sign-out {
+  text-shadow: none;
+  box-shadow:
+    0 3px 0 rgba(20,4,10,.9),
+    0 7px 14px rgba(0,0,0,.22),
+    inset 0 1px 0 rgba(255,190,200,.12);
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease;
+}
+.account-screen .account-sign-out:active {
+  transform: translateY(2px) scale(.99);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.24);
+}
+.account-screen .account-sign-out:focus-visible {
+  outline: 2px solid var(--bad);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-select-trigger,.pm-select-option,.importance-picker-trigger,
+  .importance-picker-option,.account-screen .account-sign-out {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .pm-select-trigger,
+:root[data-motion='reduced'] .pm-select-option,
+:root[data-motion='reduced'] .importance-picker-trigger,
+:root[data-motion='reduced'] .importance-picker-option,
+:root[data-motion='reduced'] .account-screen .account-sign-out {
+  transition: none !important;
+}
