@@ -192,7 +192,6 @@ export default function Nav({ tab, onChange, placement = 'bottom' }: NavProps) {
         <use href={`#${id}-shape`} fill={`url(#${id}-surface)`} />
         <g clipPath={`url(#${id}-clip)`}>
           <use href={`#${id}-shape`} className="nav-curve-glow" />
-          <use href={`#${id}-shape`} className="nav-curve-neon-flow" />
           <use href={`#${id}-shape`} className="nav-curve-edge" />
         </g>
       </svg>
