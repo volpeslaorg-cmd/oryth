@@ -1,5 +1,6 @@
 import type { Activity, BuildRegion, PlanetSeed, PlanetSettler, SettlerGroupId, SettlerRequest } from '../types';
 import { findActiveSynergies, type ActiveSynergy } from './synergies';
+import { isLandPosition } from './planetLand';
 
 export interface SettlerRequestTemplate {
   kind: SettlerRequest['kind'];
@@ -59,7 +60,10 @@ export function createEligibleSettlers(
     result[groupId] = {
       groupId,
       regionIds: [synergy.first.id, synergy.second.id],
-      homePosition: averagePosition(synergy.first, synergy.second),
+      homePosition: (() => {
+        const midpoint = averagePosition(synergy.first, synergy.second);
+        return isLandPosition(midpoint) ? midpoint : normalize(synergy.first.position);
+      })(),
       arrivedAt: now,
       requests: [],
     };
