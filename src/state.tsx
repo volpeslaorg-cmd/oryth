@@ -54,6 +54,8 @@ import { makeSampleData } from './lib/sample';
 import { LESSONS } from './lib/lessons';
 import { buildItem } from './lib/builds';
 import { isLandPosition } from './lib/planetLand';
+import { findActiveSynergies, SYNERGY_RULES } from './lib/synergies';
+import { advanceSettlers, createEligibleSettlers, getStarTreeFruitCount, shouldBuildStarTree } from './lib/settlers';
 
 export interface ActivityInput {
   title: string;
@@ -124,6 +126,44 @@ function logLevels(prev: PlanetState, next: PlanetState, logs: PlanetLog[]) {
   const beforeLevel = levelInfo(prev.totalXp).level;
   const afterLevel = levelInfo(next.totalXp).level;
   if (afterLevel > beforeLevel) logs.push(makeLog('level', `level ${afterLevel}`));
+}
+
+function syncLivingPlanet(
+  planet: PlanetState,
+  builds: PlanetState['builds'],
+  activities: Activity[],
+  lessonsRead: string[],
+  now: string,
+): PlanetState {
+  const active = findActiveSynergies(builds);
+  const known = new Set((planet.discoveries ?? []).map((entry) => entry.synergyId));
+  const newlyDiscovered = active
+    .filter((entry) => !known.has(entry.id))
+    .map((entry) => ({
+      synergyId: entry.id,
+      buildIds: [entry.first.id, entry.second.id] as [string, string],
+      discoveredAt: now,
+    }));
+  let discoveries = [...(planet.discoveries ?? []), ...newlyDiscovered].slice(-100);
+  const initialSettlers = createEligibleSettlers(builds, planet.settlers, now);
+  const settlers = advanceSettlers(initialSettlers, activities, lessonsRead, now);
+  let starTree = planet.starTree;
+  if (shouldBuildStarTree(settlers)) {
+    starTree = starTree
+      ? { ...starTree, fruitCount: getStarTreeFruitCount(lessonsRead) }
+      : { builtAt: now, celebratedAt: now, fruitCount: getStarTreeFruitCount(lessonsRead) };
+  }
+  const discoveryLogs = newlyDiscovered.map((entry) => {
+    const rule = SYNERGY_RULES.find((candidate) => candidate.id === entry.synergyId);
+    return makeLog('story', `کشف تازه: ${rule?.titleFa ?? entry.synergyId}`);
+  });
+  return {
+    ...planet,
+    discoveries,
+    settlers,
+    ...(starTree ? { starTree } : {}),
+    log: discoveryLogs.length ? [...planet.log, ...discoveryLogs].slice(-120) : planet.log,
+  };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -245,7 +285,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return {
         ...prev,
         activities: [...prev.activities, activity],
-        planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) },
+        planet: syncLivingPlanet(
+          { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) },
+          nextPlanet.builds,
+          [...prev.activities, activity],
+          nextPlanet.lessonsRead,
+          activity.createdAt,
+        ),
       };
     });
     return (
@@ -430,7 +476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         builds,
         log: [...prev.planet.log, makeLog('build', item.name)].slice(-120),
       };
-      return { ...prev, planet: nextPlanet };
+      return { ...prev, planet: syncLivingPlanet(nextPlanet, builds, prev.activities, prev.planet.lessonsRead, now) };
     });
   }, []);
 
@@ -443,16 +489,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const target = prev.planet.builds.find((region) => region.id === regionId);
       if (!target) return prev;
       const item = buildItem(target.itemId);
-      return {
-        ...prev,
-        planet: {
-          ...prev.planet,
-          builds: prev.planet.builds.map((region) => region.id === regionId
-            ? { ...region, position: normalized, updatedAt: now }
-            : region),
-          log: [...prev.planet.log, makeLog('build', `Moved: ${item?.name ?? target.itemId}`)].slice(-120),
-        },
+      const builds = prev.planet.builds.map((region) => region.id === regionId
+        ? { ...region, position: normalized, updatedAt: now }
+        : region);
+      const movedPlanet = {
+        ...prev.planet,
+        builds,
+        log: [...prev.planet.log, makeLog('build', `Moved: ${item?.name ?? target.itemId}`)].slice(-120),
       };
+      return { ...prev, planet: syncLivingPlanet(movedPlanet, builds, prev.activities, prev.planet.lessonsRead, now) };
     });
   }, []);
 
@@ -465,15 +510,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...prev.planet.purchasedBuilds,
         [target.itemId]: (prev.planet.purchasedBuilds[target.itemId] ?? 0) + target.units,
       };
-      return {
-        ...prev,
-        planet: {
-          ...prev.planet,
-          builds: prev.planet.builds.filter((region) => region.id !== regionId),
-          purchasedBuilds,
-          log: [...prev.planet.log, makeLog('build', `Removed: ${item?.name ?? target.itemId}`)].slice(-120),
-        },
+      const builds = prev.planet.builds.filter((region) => region.id !== regionId);
+      const removedPlanet = {
+        ...prev.planet,
+        builds,
+        purchasedBuilds,
+        log: [...prev.planet.log, makeLog('build', `Removed: ${item?.name ?? target.itemId}`)].slice(-120),
       };
+      return { ...prev, planet: syncLivingPlanet(removedPlanet, builds, prev.activities, prev.planet.lessonsRead, new Date().toISOString()) };
     });
   }, []);
 
@@ -596,7 +640,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       };
       const logs: PlanetLog[] = [makeLog('lesson', title, 15, { knowledge: 3 })];
       logLevels(prev.planet, nextPlanet, logs);
-      return { ...prev, planet: { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) } };
+      const planetWithLog = { ...nextPlanet, log: [...prev.planet.log, ...logs].slice(-120) };
+      return {
+        ...prev,
+        planet: syncLivingPlanet(planetWithLog, planetWithLog.builds, prev.activities, nextPlanet.lessonsRead, new Date().toISOString()),
+      };
     });
   }, []);
 

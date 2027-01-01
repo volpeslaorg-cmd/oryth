@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - backend-foundation
+      - feat/planet-life-phases-2-5-v23
   pull_request:
     branches:
       - main
