@@ -216,6 +216,7 @@ function Shell() {
         {page === 'astronomy' && <div className="route-view route-view-active"><Astronomy onBack={back} /></div>}
         {page === 'settings' && <div className="route-view route-view-active"><Settings onBack={back} go={go} /></div>}
         </Suspense>
+        </RouteBoundary>
       </main>
       <Nav
         tab={isTab(page) ? (page as 'home' | 'calendar' | 'activities' | 'inner' | 'more') : lastMain.current as 'home' | 'calendar' | 'activities' | 'inner' | 'more'}
