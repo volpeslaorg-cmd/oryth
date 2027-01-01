@@ -3381,3 +3381,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .planet-build-drawer { animation: none !important; }
 }
+
+
+.living-world-panel { display: grid; gap: 12px; }
+.living-world-badge { color: var(--accent); font-size: 11px; font-weight: 700; }
+.living-world-tree { margin: 0; color: var(--accent); font-size: 12px; line-height: 1.8; }
+.living-world-settler { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.living-world-settler-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.living-world-settler-head span { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.living-world-settler p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.living-world-progress { height: 4px; overflow: hidden; border-radius: 99px; background: var(--panel-2); }
+.living-world-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 180ms ease; }
+.living-world-discoveries { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line); }
+.living-world-discoveries strong { font-size: 12px; }
+.living-world-discoveries span, .living-world-discoveries small { color: var(--muted); font-size: 11px; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .living-world-progress span { transition: none; } }
+:root[data-motion='reduced'] .living-world-progress span { transition: none; }
