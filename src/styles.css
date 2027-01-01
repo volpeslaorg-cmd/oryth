@@ -3976,8 +3976,7 @@ body {
 .mini-btn,
 .icon-back,
 .planet-viewer-close,
-.home-icon-action,
-.planet-build-inventory-item {
+.home-icon-action {
   border: 1px solid color-mix(in srgb,var(--accent-2) 34%,var(--line-strong));
   background: linear-gradient(145deg,
     color-mix(in srgb,var(--panel-solid) 86%,white 14%),
@@ -3993,21 +3992,19 @@ body {
 .mini-btn:not(:disabled):active,
 .icon-back:not(:disabled):active,
 .planet-viewer-close:not(:disabled):active,
-.home-icon-action:not(:disabled):active,
-.planet-build-inventory-item:not(:disabled):active {
+.home-icon-action:not(:disabled):active {
   transform: translateY(2px) scale(.97);
   box-shadow: inset 0 2px 5px rgba(20,45,100,.16);
 }
 .mini-btn:focus-visible,
 .icon-back:focus-visible,
 .planet-viewer-close:focus-visible,
-.home-icon-action:focus-visible,
-.planet-build-inventory-item:focus-visible {
+.home-icon-action:focus-visible {
   outline: 2px solid var(--accent-2);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mini-btn,.icon-back,.planet-viewer-close,.home-icon-action,.planet-build-inventory-item {
+  .mini-btn,.icon-back,.planet-viewer-close,.home-icon-action {
     transition: none !important;
   }
 }
@@ -4015,6 +4012,3 @@ body {
 :root[data-motion='reduced'] .icon-back,
 :root[data-motion='reduced'] .planet-viewer-close,
 :root[data-motion='reduced'] .home-icon-action,
-:root[data-motion='reduced'] .planet-build-inventory-item {
-  transition: none !important;
-}
