@@ -59,6 +59,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
         <Planet
           evolution={evolution}
           variant="home"
+          dev={planet.dev}
           active={active}
           quality={app.data.prefs.quality}
           motion={app.data.prefs.motion}
