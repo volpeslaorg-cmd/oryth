@@ -666,3 +666,25 @@ button:not(:disabled):active {
   .planet-fullscreen.inventory-open > .planet-stage-explorer { bottom:calc(138px + 35dvh + var(--safe-b)) !important; }
   .planet-build-manager { bottom:calc(72px + var(--safe-b)) !important; }
 }
+
+/* Account actions follow the account sign-out surface, without neon effects. */
+.account-screen .btn,
+.account-screen .account-switch,
+.account-screen .link-btn {
+  min-height:42px;
+  padding:9px 14px;
+  border:1px solid var(--line-strong);
+  border-radius:13px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--panel-2) 88%,var(--text) 4%),var(--panel-solid));
+  color:var(--text);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--bg) 88%,#000),0 6px 13px rgba(0,0,0,.2),inset 0 1px 0 color-mix(in srgb,var(--text) 10%,transparent) !important;
+  text-decoration:none;
+}
+.account-screen .account-sign-out {
+  border-color:color-mix(in srgb,var(--bad) 38%,var(--line));
+  background:color-mix(in srgb,var(--bad) 10%,var(--panel-solid));
+  color:var(--bad);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--bg) 88%,#000),0 6px 13px rgba(0,0,0,.2) !important;
+}
+.account-screen .btn-primary { color:var(--text); }
+.account-screen button:focus-visible { outline:2px solid var(--accent-2); outline-offset:3px; }
