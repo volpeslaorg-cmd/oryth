@@ -1152,7 +1152,7 @@ export default function Planet({
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
     const synergyAnimators: Array<(time: number) => void> = [];
-    const forestLodGroups: Array<{ highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh }> = [];
+    const forestLodGroups: Array<{ highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh; modelGroup: THREE.Group }> = [];
     let buildRenderToken = 0;
     let buildSceneDisposed = false;
     const renderBuilds = () => {
@@ -1844,7 +1844,10 @@ export default function Planet({
           lowCanopy.computeBoundingSphere();
           lowCanopy.visible = false;
           cluster.add(lowCanopy);
-          forestLodGroups.push({ highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy });
+          const modelGroup = new THREE.Group();
+          modelGroup.visible = false;
+          cluster.add(modelGroup);
+          forestLodGroups.push({ highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy, modelGroup });
 
           // Load the four bundled tree species once, then instance each species across the grove.
           // The procedural canopy remains visible until every model is ready or if loading fails.
@@ -1883,13 +1886,14 @@ export default function Planet({
                   }
                   instances.instanceMatrix.needsUpdate = true;
                   instances.computeBoundingSphere();
-                  cluster.add(instances);
+                  modelGroup.add(instances);
                 });
               }
               treeTrunks.visible = false;
               treeLimbs.visible = false;
               treeCanopies.visible = false;
               lowCanopy.visible = false;
+              modelGroup.visible = true;
             }).catch(() => {
               // Keep the procedural grove visible if a bundled model fails to load.
             });
@@ -2496,6 +2500,7 @@ export default function Planet({
       synergyAnimators.forEach((animateEffect) => animateEffect(elapsed));
       const distantForest = lowPower || camera.position.length() > 4.8;
       for (const lod of forestLodGroups) {
+        if (lod.modelGroup.visible) continue;
         lod.highCanopy.visible = !distantForest;
         lod.highLimbs.visible = !distantForest;
         lod.lowCanopy.visible = distantForest;
