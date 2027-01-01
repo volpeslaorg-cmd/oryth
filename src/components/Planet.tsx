@@ -2006,6 +2006,7 @@ export default function Planet({
         const dark = effectMaterial(0x40536a, 0x24384d);
         buildDisposables.push(green, gold, cyan, purple, dark);
         const addEffectMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, sx=1, sy=1, sz=1) => {
+          buildDisposables.push(geometry);
           const mesh = new THREE.Mesh(geometry, material);
           mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); effect.add(mesh);
           return mesh;
@@ -2014,10 +2015,11 @@ export default function Planet({
           // Two birds with independently animated wings.
           for (let bird = 0; bird < 2; bird++) {
             const flock = new THREE.Group(); flock.position.set((bird - 0.5) * 0.025, 0.035 + bird * 0.008, 0.004); effect.add(flock);
-            addEffectMesh(new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8), green, 0, 0, 0, 1.25, 0.7, 0.8).parent?.remove; // body geometry is shared by renderer cache
-            const body = new THREE.Mesh(new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8), green);
+                        const bodyGeo = new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8);
+            buildDisposables.push(bodyGeo);
+            const body = new THREE.Mesh(bodyGeo, green);
             body.scale.set(1.25,0.7,0.8); flock.add(body);
-            const wingGeo = new THREE.BoxGeometry(0.009,0.0009,0.004);
+            const wingGeo = new THREE.BoxGeometry(0.009,0.0009,0.004); buildDisposables.push(wingGeo);
             const left = new THREE.Mesh(wingGeo, gold), right = new THREE.Mesh(wingGeo, gold);
             left.position.set(-0.006,0.001,0); right.position.set(0.006,0.001,0);
             flock.add(left,right);
@@ -2032,7 +2034,7 @@ export default function Planet({
         } else if (synergy.id === 'research-drone') {
           addEffectMesh(new THREE.SphereGeometry(0.006,10,8),cyan,0,0.03,0,1.4,0.55,1);
           for(let i=0;i<4;i++){const a=i*Math.PI/2;addEffectMesh(new THREE.BoxGeometry(0.015,0.001,0.001),purple,Math.cos(a)*0.009,0.03,Math.sin(a)*0.009,1,1,1);}
-          const drone=effect.children[effect.children.length-1]; synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.y=upDir.y*1.012+Math.sin(time*2)*0.002;});
+          const drone=effect.children[effect.children.length-1]; synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.copy(upDir).multiplyScalar(1.012+Math.sin(time*2)*0.002);});
         } else if (synergy.id === 'sky-beam') {
           const beam=addEffectMesh(new THREE.CylinderGeometry(0.0012,0.003,0.085,lowPower?5:8),cyan,0,0.052,0,1,1,1);
           beam.material=cyan; (beam.material as THREE.MeshStandardMaterial).transparent=true;(beam.material as THREE.MeshStandardMaterial).opacity=0.72;
@@ -2055,9 +2057,11 @@ export default function Planet({
         const homeMat = effectMaterial(color, color);
         const roofMat = effectMaterial(0x574b43, 0x30251f);
         buildDisposables.push(homeMat,roofMat);
-        const house = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.014,0.02),homeMat); house.position.y=0.008; home.add(house);
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.019,0.012,4),roofMat); roof.position.y=0.021; roof.rotation.y=Math.PI/4; home.add(roof);
-        const porch = new THREE.Mesh(new THREE.BoxGeometry(0.008,0.005,0.006),homeMat); porch.position.set(0,0.004,0.013);home.add(porch);
+        const houseGeo=new THREE.BoxGeometry(0.025,0.014,0.02), roofGeo=new THREE.ConeGeometry(0.019,0.012,4), porchGeo=new THREE.BoxGeometry(0.008,0.005,0.006);
+        buildDisposables.push(houseGeo,roofGeo,porchGeo);
+        const house = new THREE.Mesh(houseGeo,homeMat); house.position.y=0.008; home.add(house);
+        const roof = new THREE.Mesh(roofGeo,roofMat); roof.position.y=0.021; roof.rotation.y=Math.PI/4; home.add(roof);
+        const porch = new THREE.Mesh(porchGeo,homeMat); porch.position.set(0,0.004,0.013);home.add(porch);
       }
 
       // The Star Tree is a shared 3D landmark, with luminous fruits tied to lesson progress.
@@ -2074,16 +2078,22 @@ export default function Planet({
         tree.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),mid);buildsRoot.add(tree);
         const trunkMat=effectMaterial(0x725035,0x392313), crownMat=effectMaterial(0x4c9b68,0x225a39), fruitMat=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xffb52e,emissiveIntensity:2.6,roughness:0.25});
         buildDisposables.push(trunkMat,crownMat,fruitMat);
-        const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.005,0.055,8),trunkMat);trunk.position.y=0.027;tree.add(trunk);
-        for(let b=0;b<5;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(0.0012,0.002,0.024,6),trunkMat);branch.position.set(Math.cos(b*1.256)*0.009,0.047,Math.sin(b*1.256)*0.009);branch.rotation.z=(b-2)*0.16;tree.add(branch);}
-        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(0.024,lowPower?1:2),crownMat);crown.position.y=0.063;tree.add(crown);
+        const trunkGeo=new THREE.CylinderGeometry(0.003,0.005,0.055,8);buildDisposables.push(trunkGeo);
+        const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.y=0.027;tree.add(trunk);
+        for(let b=0;b<5;b++){const branchGeo=new THREE.CylinderGeometry(0.0012,0.002,0.024,6);buildDisposables.push(branchGeo);const branch=new THREE.Mesh(branchGeo,trunkMat);branch.position.set(Math.cos(b*1.256)*0.009,0.047,Math.sin(b*1.256)*0.009);branch.rotation.z=(b-2)*0.16;tree.add(branch);}
+        const crownGeo=new THREE.IcosahedronGeometry(0.024,lowPower?1:2);buildDisposables.push(crownGeo);const crown=new THREE.Mesh(crownGeo,crownMat);crown.position.y=0.063;tree.add(crown);
         const fruitCount=Math.max(0,Math.min(24,starTreeRef.current.fruitCount));
-        for(let i=0;i<fruitCount;i++){const a=i*2.399963;const y=0.047+(i%4)*0.009;const fruit=new THREE.Mesh(new THREE.SphereGeometry(0.0028,8,6),fruitMat);fruit.position.set(Math.cos(a)*0.018,y,Math.sin(a)*0.018);tree.add(fruit);}
-        const roadMat=effectMaterial(0x8c8b7b,0x292a26);buildDisposables.push(roadMat);
-        const roadGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(mid.distanceTo(new THREE.Vector3(...guardians.homePosition).normalize())*0.5,0.001,0)]);
-        const road=new THREE.Line(roadGeo,new THREE.LineBasicMaterial({color:0xc8b58a,transparent:true,opacity:0.78}));tree.add(road);buildDisposables.push(roadGeo,road.material as THREE.Material);
+        for(let i=0;i<fruitCount;i++){const a=i*2.399963;const y=0.047+(i%4)*0.009;const fruitGeo=new THREE.SphereGeometry(0.0028,8,6);buildDisposables.push(fruitGeo);const fruit=new THREE.Mesh(fruitGeo,fruitMat);fruit.position.set(Math.cos(a)*0.018,y,Math.sin(a)*0.018);tree.add(fruit);}
+        const roadGeo=new THREE.BufferGeometry();
+        const startRoad=new THREE.Vector3(...guardians.homePosition).normalize().multiplyScalar(1.014);
+        const endRoad=new THREE.Vector3(...readers.homePosition).normalize().multiplyScalar(1.014);
+        const controlRoad=mid.clone().multiplyScalar(1.028);
+        const roadCurve=new THREE.QuadraticBezierCurve3(startRoad,controlRoad,endRoad);
+        roadGeo.setFromPoints(roadCurve.getPoints(lowPower?8:18));
+        const roadMat=new THREE.LineBasicMaterial({color:0xc8b58a,transparent:true,opacity:0.82});
+        const road=new THREE.Line(roadGeo,roadMat);buildsRoot.add(road);buildDisposables.push(roadGeo,roadMat);
         const elapsedSince=Date.now()-Date.parse(starTreeRef.current.celebratedAt);
-        if(Number.isFinite(elapsedSince)&&elapsedSince>=0&&elapsedSince<4500){const halo=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.0012,6,32),new THREE.MeshBasicMaterial({color:0xffdc83,transparent:true,opacity:0.8}));halo.rotation.x=Math.PI/2;tree.add(halo);buildDisposables.push(halo.geometry,halo.material as THREE.Material);synergyAnimators.push(time=>{halo.rotation.z=time*0.9;});}
+        if(Number.isFinite(elapsedSince)&&elapsedSince>=0&&elapsedSince<4500){const haloGeo=new THREE.TorusGeometry(0.035,0.0012,6,32);const haloMat=new THREE.MeshBasicMaterial({color:0xffdc83,transparent:true,opacity:0.8});const halo=new THREE.Mesh(haloGeo,haloMat);halo.rotation.x=Math.PI/2;tree.add(halo);buildDisposables.push(haloGeo,haloMat);synergyAnimators.push(time=>{halo.rotation.z=time*0.9;});}
       }
     };
     buildsUpdateRef.current = renderBuilds;
