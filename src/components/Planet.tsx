@@ -2239,14 +2239,6 @@ export default function Planet({
         regionGroups.set(region.id, rendered);
         buildsRoot.add(rendered.group);
       }
-      const desiredRegions = new Map(buildsRef.current.map((region) => [region.id, region] as const));
-      for (const [regionId, cached] of regionGroups) {
-        if (!desiredRegions.has(regionId)) {
-          disposeRegion(cached);
-          regionGroups.delete(regionId);
-        }
-      }
-
       // Six deterministic, low-draw-call synergy scenes appear only while their
       // matching structure pairs are within the same angular neighborhood.
       const activeSynergies = findActiveSynergies(buildsRef.current);
