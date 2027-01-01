@@ -1710,11 +1710,26 @@ export default function Planet({
                 x + stalk * 0.002, h + 0.004, z, 0.0018, 0.0045, 0.0018);
             }
           }
+          const lilyShape = new THREE.Shape();
+          lilyShape.absarc(0, 0, 1, 0.18, Math.PI * 2 - 0.18, false);
+          lilyShape.lineTo(0, 0);
+          lilyShape.closePath();
+          const lilyGeometry = new THREE.ShapeGeometry(lilyShape, lowPower ? 10 : 18);
+          buildDisposables.push(lilyGeometry);
           for (let i = 0; i < (lowPower ? 3 : 5); i++) {
             const a = i * 2.4 + seedAngle;
-            addMesh(cluster, buildGeometries.sphere, buildMaterials.lily,
-              Math.cos(a) * region.radius * 0.24, 0.005, Math.sin(a) * region.radius * 0.16,
-              0.006, 0.0012, 0.0045);
+            const x = Math.cos(a) * region.radius * 0.24;
+            const z = Math.sin(a) * region.radius * 0.16;
+            const pad = addMesh(cluster, lilyGeometry, buildMaterials.lily,
+              x, 0.006, z, 0.006, 0.006, 0.006, -Math.PI / 2, a, 0);
+            pad.renderOrder = 2;
+            if (i % 2 === 0) {
+              const flower = addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerPetal,
+                x, 0.0075, z, 0.0017, 0.0008, 0.0017);
+              flower.renderOrder = 3;
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
+                x, 0.0082, z, 0.0007, 0.0006, 0.0007);
+            }
           }
         } else if (region.itemId === 'grove') {
           // Region-based forest: one shared ground mask, shared tree batches and one grass batch.
