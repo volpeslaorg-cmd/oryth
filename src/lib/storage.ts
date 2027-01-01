@@ -378,6 +378,7 @@ function sanitizePlanet(raw: unknown): PlanetState {
             target: Math.max(1, Math.min(100000, toInt(request.target, 1))),
             issuedAt: typeof request.issuedAt === 'string' ? request.issuedAt : new Date().toISOString(),
             completedAt: typeof request.completedAt === 'string' ? request.completedAt : undefined,
+            baselineLessonIds: strList(request.baselineLessonIds).slice(0, 500),
           }))
           .filter((request) => !!request.id)
           .slice(0, 3)
