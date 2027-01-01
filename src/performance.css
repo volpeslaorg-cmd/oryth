@@ -734,3 +734,42 @@ button:not(.nav-item):disabled {
 }
 .synergy-status.discovered { color: var(--accent-2); }
 .synergy-status.active { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+
+
+/* Support picker: translucent glass surface; keep option labels crisp and readable.
+   These are menu choices, not raised primary action buttons. */
+.support-category-menu {
+  background: rgba(10, 18, 34, .48) !important;
+  background: color-mix(in srgb, var(--panel-solid) 54%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 82%, rgba(255,255,255,.24)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  isolation: isolate;
+}
+button.support-category-option {
+  min-height: 46px;
+  border: 1px solid transparent !important;
+  border-radius: 11px;
+  background: transparent !important;
+  color: var(--text) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  transform: none;
+  filter: none;
+}
+button.support-category-option.selected {
+  background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent) !important;
+  color: var(--accent-2) !important;
+}
+button.support-category-option:active {
+  transform: scale(.99) !important;
+  background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  box-shadow: none !important;
+}
+.support-category-option > span:nth-child(2) {
+  text-shadow: 0 1px 2px rgba(0,0,0,.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .support-category-menu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
