@@ -59,6 +59,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
         <Planet
           evolution={evolution}
           variant="home"
+          dev={planet.dev}
           active={active}
           quality={app.data.prefs.quality}
           motion={app.data.prefs.motion}
@@ -167,7 +168,7 @@ export default function Home({ go, onAddActivity, active }: HomeProps) {
       )}
 
       <div className="row">
-        <button type="button" className="btn grow" onClick={() => go('develop')}>
+        <button type="button" className="btn btn-primary grow home-build-action" onClick={() => go('develop')}>
           <Icon name="building" size={16} />
           {lang === 'fa' ? 'ساخت‌وسازها' : 'My Builds'}
         </button>

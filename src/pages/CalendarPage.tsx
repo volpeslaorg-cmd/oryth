@@ -253,7 +253,7 @@ export default function CalendarPage({ onAddActivity, onEditActivity }: { onAddA
       <section className="card" aria-label={t('cal.detailsAria', { date: longDate(selected, lang) })}>
         <div className="section-head">
           <h2 className="section-title">{selected === today ? t('c.today') : longDate(selected, lang)}</h2>
-          <button type="button" className="link-btn" onClick={() => openAdd(selected)}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => openAdd(selected)}>
             {t('cal.addActivity')}
           </button>
         </div>

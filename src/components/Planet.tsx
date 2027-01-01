@@ -2603,7 +2603,9 @@ export default function Planet({
         camera.position.z = baseDist * zoomCurrent;
       } else {
         // سیاره باید کامل در قاب جا شود؛ در حالت عمودی دوربین عقب‌تر می‌رود
-        const fit = 2.67 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
+        // The former 2.67 fit left the globe at roughly 60% of a portrait viewport.
+        // 2.13 targets about 75% width while retaining a full-planet safety margin.
+        const fit = 2.13 / (Math.tan(THREE.MathUtils.degToRad(18)) * Math.min(1, camera.aspect));
         const fitDist = Math.max(4.1, fit);
         if (controls) {
           controls.minDistance = fitDist * 0.82;
