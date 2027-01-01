@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -168,6 +169,11 @@ function syncLivingPlanet(
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(() => loadData());
+
+  // loadData is synchronous and completes before the first React render.
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event('oryth:data-ready'));
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const saveWarned = useRef(false);
