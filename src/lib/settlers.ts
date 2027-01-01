@@ -21,7 +21,7 @@ export const SETTLER_REQUESTS: Record<SettlerGroupId, readonly SettlerRequestTem
   explorers: [
     { kind: 'minutes', category: 'health', target: 30 },
     { kind: 'category', category: 'responsibility', target: 1 },
-    { kind: 'category', category: 'creativity', target: 1 },
+    { kind: 'category', category: 'art', target: 1 },
   ],
 };
 
