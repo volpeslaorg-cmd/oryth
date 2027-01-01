@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { BranchId, BuildRegion, PlanetSeed } from '../types';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { BranchId, BuildRegion, PlanetSeed, PlanetSettler, PlanetStarTree, SettlerGroupId } from '../types';
+import { findActiveSynergies } from '../lib/synergies';
 import { isPerformanceDiagnosticsEnabled, recordPlanetBuildUpdate, recordPlanetFrame, recordPlanetScene } from '../lib/performanceDiagnostics';
 import { isLandPosition, structureSpots, type Vec3 } from '../lib/planetLand';
 
@@ -20,6 +22,9 @@ interface PlanetProps {
   dev?: Record<BranchId, number>;
   /** User-placed regions displayed on the same personal planet. */
   builds?: BuildRegion[];
+  settlers?: Partial<Record<SettlerGroupId, PlanetSettler>>;
+  starTree?: PlanetStarTree;
+  discoveryKey?: string;
   /** Stable seed stored with the user's planet and cloud backup. */
   seed?: PlanetSeed;
   /** Enable tap-to-place on the planet surface. */
@@ -37,6 +42,18 @@ interface PlanetProps {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const EMPTY_BUILDS: BuildRegion[] = [];
+const forestModelLoader = new GLTFLoader();
+const forestModelCache = new Map<string, Promise<THREE.Group>>();
+function loadForestModel(url: string): Promise<THREE.Group> {
+  const cached = forestModelCache.get(url);
+  if (cached) return cached;
+  const pending = forestModelLoader.loadAsync(url).then((gltf) => gltf.scene).catch((error) => {
+    forestModelCache.delete(url);
+    throw error;
+  });
+  forestModelCache.set(url, pending);
+  return pending;
+}
 
 function getPlanetSeed(): [number, number, number] {
   const key = 'oryth-planet-seed-v1';
@@ -674,6 +691,9 @@ export default function Planet({
   motion: motionPref = 'full',
   dev,
   builds = EMPTY_BUILDS,
+  settlers,
+  starTree,
+  discoveryKey,
   seed,
   placementEnabled = false,
   previewPosition = null,
@@ -693,6 +713,9 @@ export default function Planet({
   const previewRef = useRef<PlanetSeed | null>(previewPosition);
   const previewValidRef = useRef(previewPosition ? isLandPosition(previewPosition) : false);
   const buildsRef = useRef(builds);
+  const settlersRef = useRef(settlers);
+  const starTreeRef = useRef(starTree);
+  const discoveryKeyRef = useRef(discoveryKey);
   const buildsUpdateRef = useRef<(() => void) | null>(null);
   const devRef = useRef(dev);
   const structureUpdateRef = useRef<(() => void) | null>(null);
@@ -742,6 +765,10 @@ export default function Planet({
   useEffect(() => {
     if (seed) seedRef.current = seed;
   }, [seed]);
+
+  useEffect(() => {
+    discoveryKeyRef.current = discoveryKey;
+  }, [discoveryKey]);
 
   const seedKey = seed ? seed.join('-') : '';
   const devKey = dev ? `${dev.nature}-${dev.science}-${dev.infrastructure}-${dev.exploration}` : '';
@@ -993,6 +1020,12 @@ export default function Planet({
     previewMarker.visible = false;
     previewMarker.renderOrder = 8;
     world.add(previewMarker);
+    const placementGuideGeometry = new THREE.RingGeometry(0.024, 0.030, lowPower ? 32 : 48);
+    const placementGuideMaterial = new THREE.MeshBasicMaterial({ color: 0x35df8b, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
+    const placementGuide = new THREE.Mesh(placementGuideGeometry, placementGuideMaterial);
+    placementGuide.visible = false;
+    placementGuide.renderOrder = 9;
+    world.add(placementGuide);
 
     // هالهٔ نرم پشت سیاره (بدون حلقه یا خط رنگی)
     const glowTex = makeGlowTexture();
@@ -1203,7 +1236,18 @@ export default function Planet({
     const buildMeshes: THREE.Mesh[] = [];
     const buildsRoot = new THREE.Group();
     world.add(buildsRoot);
-    const createBuildResourceBundle = () => {
+    const synergyAnimators: Array<(time: number) => void> = [];
+    const forestLodGroups: Array<{ treeTrunks: THREE.InstancedMesh; highCanopy: THREE.InstancedMesh; highLimbs: THREE.InstancedMesh; lowCanopy: THREE.InstancedMesh; modelGroup: THREE.Group }> = [];
+    let buildRenderToken = 0;
+    let buildSceneDisposed = false;
+    const renderBuilds = () => {
+      const renderToken = ++buildRenderToken;
+      synergyAnimators.length = 0;
+      forestLodGroups.length = 0;
+      buildsRoot.clear();
+      buildMeshes.length = 0;
+      buildDisposables.splice(0).forEach((resource) => resource.dispose());
+      if (!buildsRef.current.length) return;
       // Compact procedural PBR maps: high visual detail without shipping large image assets.
       const makeBuildTexture = (kind: string, base: string, accent: string) => {
         const canvas = document.createElement('canvas');
@@ -1372,7 +1416,7 @@ export default function Planet({
         lily: new THREE.MeshStandardMaterial({ color: 0x397d4b, roughness: 0.86 }),
         leaf: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.00024, roughness: 0.88, emissive: 0x102b12, emissiveIntensity: 0.16 }),
         leafLight: new THREE.MeshStandardMaterial({ color: 0xbce9a0, map: buildTextures.leaf, bumpMap: buildTextures.leaf, bumpScale: 0.0002, roughness: 0.84, emissive: 0x142f13, emissiveIntensity: 0.2 }),
-        water: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: buildTextures.water, bumpMap: buildTextures.water, bumpScale: 0.00018, roughness: 0.16, metalness: 0.08, clearcoat: 0.92, clearcoatRoughness: 0.12 }),
+        water: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: buildTextures.water, bumpMap: buildTextures.water, bumpScale: 0.00018, vertexColors: true, roughness: 0.2, metalness: 0.06, clearcoat: 0.92, clearcoatRoughness: 0.16 }),
         waterBed: new THREE.MeshStandardMaterial({ color: 0x102c32, roughness: 0.96, metalness: 0.02, map: buildTextures.stone, bumpMap: buildTextures.stone, bumpScale: 0.0005 }),
         waterRipple: new THREE.MeshBasicMaterial({ color: 0xb9f4eb, transparent: true, opacity: 0.28, depthWrite: false }),
         wood: new THREE.MeshStandardMaterial({ color: 0xffffff, map: buildTextures.wood, bumpMap: buildTextures.wood, bumpScale: 0.00022, roughness: 0.9 }),
@@ -1388,6 +1432,22 @@ export default function Planet({
         pickTarget: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }),
       };
       buildDisposables.push(...Object.values(buildMaterials));
+      const waterMaterial = buildMaterials.water as THREE.MeshPhysicalMaterial;
+      waterMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.orythWaterTime = grassWindTime;
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          '#include <common>\nuniform float orythWaterTime;'
+        ).replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+            float orythWaveA = sin(position.x * 210.0 + orythWaterTime * 1.15);
+            float orythWaveB = cos(position.y * 175.0 - orythWaterTime * 0.82);
+            transformed.z += (orythWaveA * 0.00024 + orythWaveB * 0.00018);`
+        );
+      };
+      waterMaterial.customProgramCacheKey = () => 'oryth-wetland-water-waves-v1';
+      waterMaterial.needsUpdate = true;
       // Procedural micro-shading gives placed structures a tactile surface.
       const addStructureShader = (material: THREE.Material) => {
         material.onBeforeCompile = (shader) => {
@@ -1665,14 +1725,45 @@ export default function Planet({
         }
 
         if (region.itemId === 'wetland') {
-          const waterGeo = new THREE.CircleGeometry(1, lowPower ? 28 : 56);
-          const waterPositions = waterGeo.getAttribute('position') as THREE.BufferAttribute;
-          for (let v = 1; v < waterPositions.count; v++) {
-            const px = waterPositions.getX(v), py = waterPositions.getY(v);
-            const a = Math.atan2(py, px);
-            const wobble = 1 + 0.075 * Math.sin(a * 3 + seedValue % 17) + 0.035 * Math.cos(a * 7 + seedValue % 11);
-            waterPositions.setXY(v, px * wobble, py * wobble);
+          // One continuous radial water surface with irregular banks, shallow shelves and deeper pools.
+          const waterSegments = lowPower ? 32 : 64;
+          const waterRings = lowPower ? 6 : 10;
+          const waterVertices: number[] = [];
+          const waterColors: number[] = [];
+          const waterIndices: number[] = [];
+          const shallowWater = new THREE.Color('#4f9d91');
+          const deepWater = new THREE.Color('#123d48');
+          for (let ring = 0; ring <= waterRings; ring++) {
+            const radius = ring / waterRings;
+            for (let segment = 0; segment <= waterSegments; segment++) {
+              const angle = (segment / waterSegments) * Math.PI * 2;
+              const edgeNoise = 1
+                + 0.075 * Math.sin(angle * 3 + seedValue % 17)
+                + 0.035 * Math.cos(angle * 7 + seedValue % 11)
+                + 0.018 * Math.sin(angle * 11 + seedValue % 23);
+              const r = radius * edgeNoise;
+              const poolVariation = 0.5 + 0.5 * Math.sin(angle * 2.0 + radius * 8.0 + seedAngle);
+              const depth = radius * radius * (0.0012 + poolVariation * 0.0011);
+              waterVertices.push(
+                Math.cos(angle) * r,
+                Math.sin(angle) * r,
+                -0.00015 - depth
+              );
+              const waterColor = shallowWater.clone().lerp(deepWater, Math.min(1, radius * 0.82 + poolVariation * 0.12));
+              waterColors.push(waterColor.r, waterColor.g, waterColor.b);
+            }
           }
+          for (let ring = 0; ring < waterRings; ring++) {
+            for (let segment = 0; segment < waterSegments; segment++) {
+              const a = ring * (waterSegments + 1) + segment;
+              const b = a + waterSegments + 1;
+              waterIndices.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+          const waterGeo = new THREE.BufferGeometry();
+          waterGeo.setAttribute('position', new THREE.Float32BufferAttribute(waterVertices, 3));
+          waterGeo.setAttribute('color', new THREE.Float32BufferAttribute(waterColors, 3));
+          waterGeo.setIndex(waterIndices);
           waterGeo.computeVertexNormals();
           regionDisposables.push(waterGeo);
           // A recessed, irregular dark basin under the water gives the pond visible depth.
@@ -1720,18 +1811,211 @@ export default function Planet({
                 x + stalk * 0.002, h + 0.004, z, 0.0018, 0.0045, 0.0018);
             }
           }
+          const lilyShape = new THREE.Shape();
+          lilyShape.absarc(0, 0, 1, 0.18, Math.PI * 2 - 0.18, false);
+          lilyShape.lineTo(0, 0);
+          lilyShape.closePath();
+          const lilyGeometry = new THREE.ShapeGeometry(lilyShape, lowPower ? 10 : 18);
+          buildDisposables.push(lilyGeometry);
           for (let i = 0; i < (lowPower ? 3 : 5); i++) {
             const a = i * 2.4 + seedAngle;
-            addMesh(cluster, buildGeometries.sphere, buildMaterials.lily,
-              Math.cos(a) * region.radius * 0.24, 0.005, Math.sin(a) * region.radius * 0.16,
-              0.006, 0.0012, 0.0045);
+            const x = Math.cos(a) * region.radius * 0.24;
+            const z = Math.sin(a) * region.radius * 0.16;
+            const pad = addMesh(cluster, lilyGeometry, buildMaterials.lily,
+              x, 0.006, z, 0.006, 0.006, 0.006, -Math.PI / 2, a, 0);
+            pad.renderOrder = 2;
+            if (i % 2 === 0) {
+              const flower = addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerPetal,
+                x, 0.0075, z, 0.0017, 0.0008, 0.0017);
+              flower.renderOrder = 3;
+              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
+                x, 0.0082, z, 0.0007, 0.0006, 0.0007);
+            }
           }
         } else if (region.itemId === 'grove') {
-          // Organic grove: individually scattered trees and ground-cover patches, never a solid circular platform.
+          // Region-based forest: one shared ground mask, shared tree batches and one grass batch.
           const random01 = (value: number) => {
             const n = Math.sin(value * 127.1 + seedValue * 0.013) * 43758.5453;
             return n - Math.floor(n);
           };
+
+          // A single irregular vegetation carpet belongs to the whole grove, never to a tree.
+          const regionMask = buildGeometries.grassPatch.clone();
+          const maskPositions = regionMask.getAttribute('position') as THREE.BufferAttribute;
+          for (let vertex = 1; vertex < maskPositions.count; vertex++) {
+            const px = maskPositions.getX(vertex);
+            const pz = maskPositions.getY(vertex);
+            const angle = Math.atan2(pz, px);
+            const edgeNoise = 0.91
+              + Math.sin(angle * 3.0 + seedAngle) * 0.045
+              + Math.cos(angle * 5.0 + seedAngle * 0.7) * 0.028
+              + Math.sin(angle * 9.0 + seedAngle * 1.3) * 0.014;
+            maskPositions.setXY(vertex, px * edgeNoise, pz * edgeNoise);
+          }
+          const floorUv = regionMask.getAttribute('uv');
+          if (floorUv) regionMask.setAttribute('uv2', floorUv.clone());
+          regionMask.computeVertexNormals();
+          buildDisposables.push(regionMask);
+          const forestFloor = addMesh(
+            cluster, regionMask, buildMaterials.grassPatch,
+            0, 0.0019, 0,
+            region.radius * 0.94, region.radius * 0.88, 1, -Math.PI / 2
+          );
+          forestFloor.renderOrder = 1;
+
+          // Repeated tree parts are instanced per grove: draw calls stay constant as tree count grows.
+          const treeTrunks = new THREE.InstancedMesh(buildGeometries.trunk, buildMaterials.bark, count);
+          const treeCanopies = new THREE.InstancedMesh(buildGeometries.canopy, buildMaterials.leaf, count * 4);
+          const treeLimbs = new THREE.InstancedMesh(buildGeometries.branch, buildMaterials.wood, count * 4);
+          treeTrunks.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          treeCanopies.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          treeLimbs.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          const treeDummy = new THREE.Object3D();
+          const canopyTint = new THREE.Color();
+          let limbIndex = 0;
+          let canopyIndex = 0;
+          const treePlacements: Array<{ x: number; z: number; size: number; rotation: number; index: number }> = [];
+
+          for (let i = 0; i < count; i++) {
+            const angle = seedAngle + random01(i + 1) * Math.PI * 2;
+            const spread = region.radius * (0.12 + random01(i + 19) * 0.62);
+            const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
+            const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
+            const size = 0.78 + random01(i + 71) * 0.34;
+            const rotation = random01(i + 83) * Math.PI * 2;
+            treePlacements.push({ x, z, size, rotation, index: i });
+
+            treeDummy.position.set(x, 0.013 * size, z);
+            treeDummy.rotation.set(0, rotation, 0);
+            treeDummy.scale.set(1.15 * size, size, 1.15 * size);
+            treeDummy.updateMatrix();
+            treeTrunks.setMatrixAt(i, treeDummy.matrix);
+
+            // Four overlapping instanced crown lobes retain a dense, volumetric canopy.
+            for (let lobe = 0; lobe < 4; lobe++) {
+              const lobeAngle = rotation + lobe * Math.PI * 0.5;
+              const lobeRadius = lobe === 0 ? 0 : 0.0058 * size;
+              treeDummy.position.set(
+                x + Math.cos(lobeAngle) * lobeRadius,
+                (0.041 + (lobe === 3 ? 0.008 : (lobe % 2) * 0.002)) * size,
+                z + Math.sin(lobeAngle) * lobeRadius
+              );
+              treeDummy.rotation.set(
+                random01(i * 7 + lobe + 89) * 0.12,
+                rotation + lobe * 0.31,
+                random01(i * 11 + lobe + 97) * 0.1
+              );
+              const crownScale = lobe === 0 ? 0.036 : 0.027 + random01(i * 13 + lobe + 101) * 0.006;
+              treeDummy.scale.set(crownScale * size, (crownScale * 1.18) * size, crownScale * size);
+              treeDummy.updateMatrix();
+              treeCanopies.setMatrixAt(canopyIndex, treeDummy.matrix);
+              canopyTint.setHSL(
+                0.255 + random01(i * 17 + lobe + 103) * 0.055,
+                0.48 + random01(i * 19 + lobe + 107) * 0.2,
+                0.27 + random01(i * 23 + lobe + 109) * 0.18
+              );
+              treeCanopies.setColorAt(canopyIndex, canopyTint);
+              canopyIndex++;
+            }
+
+            for (let limb = 0; limb < 4; limb++) {
+              const limbAngle = rotation + limb * Math.PI * 0.5;
+              treeDummy.position.set(
+                x + Math.cos(limbAngle) * 0.004 * size,
+                0.025 * size,
+                z + Math.sin(limbAngle) * 0.004 * size
+              );
+              treeDummy.rotation.set(
+                Math.sin(limbAngle) * 0.72,
+                0,
+                -Math.cos(limbAngle) * 0.72
+              );
+              treeDummy.scale.set(1.05 * size, 0.9 * size, 1.05 * size);
+              treeDummy.updateMatrix();
+              treeLimbs.setMatrixAt(limbIndex++, treeDummy.matrix);
+            }
+          }
+
+          treeTrunks.instanceMatrix.needsUpdate = true;
+          treeCanopies.count = canopyIndex;
+          treeCanopies.instanceMatrix.needsUpdate = true;
+          treeLimbs.count = limbIndex;
+          treeLimbs.instanceMatrix.needsUpdate = true;
+          treeTrunks.computeBoundingSphere();
+          treeCanopies.computeBoundingSphere();
+          treeLimbs.computeBoundingSphere();
+          cluster.add(treeTrunks, treeLimbs, treeCanopies);
+          // Distance-aware canopy LOD: distant groves collapse four crown lobes into one low-poly crown.
+          const lowCanopy = new THREE.InstancedMesh(buildGeometries.tree, buildMaterials.leaf, count);
+          lowCanopy.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          for (let i = 0; i < treePlacements.length; i++) {
+            const placement = treePlacements[i];
+            treeDummy.position.set(placement.x, 0.044 * placement.size, placement.z);
+            treeDummy.rotation.set(0, placement.rotation, 0);
+            treeDummy.scale.set(0.044 * placement.size, 0.05 * placement.size, 0.044 * placement.size);
+            treeDummy.updateMatrix();
+            lowCanopy.setMatrixAt(i, treeDummy.matrix);
+          }
+          lowCanopy.instanceMatrix.needsUpdate = true;
+          lowCanopy.computeBoundingSphere();
+          lowCanopy.visible = false;
+          cluster.add(lowCanopy);
+          const modelGroup = new THREE.Group();
+          modelGroup.visible = false;
+          cluster.add(modelGroup);
+          forestLodGroups.push({ treeTrunks, highCanopy: treeCanopies, highLimbs: treeLimbs, lowCanopy, modelGroup });
+
+          // Load the four bundled tree species once, then instance each species across the grove.
+          // The procedural canopy remains visible until every model is ready or if loading fails.
+          {
+            const treeModelSpecs = lowPower ? [
+              { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 2 === 0 },
+              { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 2 === 1 },
+            ] : [
+              { url: '/assets/forest/tree-oak.glb', select: (i: number) => i % 4 === 0 },
+              { url: '/assets/forest/tree-pine-a.glb', select: (i: number) => i % 4 === 1 },
+              { url: '/assets/forest/tree-pine-b.glb', select: (i: number) => i % 4 === 2 },
+              { url: '/assets/forest/tree-detailed.glb', select: (i: number) => i % 4 === 3 },
+            ];
+            void Promise.all(treeModelSpecs.map((spec) => loadForestModel(spec.url))).then((models) => {
+              if (buildSceneDisposed || renderToken !== buildRenderToken) return;
+              const modelDummy = new THREE.Object3D();
+              for (let modelIndex = 0; modelIndex < treeModelSpecs.length; modelIndex++) {
+                const selected = treePlacements.filter((placement) => treeModelSpecs[modelIndex].select(placement.index));
+                if (!selected.length) continue;
+                const model = models[modelIndex];
+                model.updateMatrixWorld(true);
+                const bounds = new THREE.Box3().setFromObject(model);
+                const modelHeight = Math.max(0.0001, bounds.max.y - bounds.min.y);
+                model.traverse((object) => {
+                  if (!(object instanceof THREE.Mesh)) return;
+                  const instances = new THREE.InstancedMesh(object.geometry, object.material, selected.length);
+                  instances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+                  const childMatrix = object.matrixWorld.clone();
+                  for (let instance = 0; instance < selected.length; instance++) {
+                    const placement = selected[instance];
+                    const targetHeight = region.radius * (0.55 + placement.size * 0.14);
+                    const scale = targetHeight / modelHeight;
+                    modelDummy.position.set(placement.x, 0.002 - bounds.min.y * scale, placement.z);
+                    modelDummy.rotation.set(0, placement.rotation, 0);
+                    modelDummy.scale.setScalar(scale);
+                    modelDummy.updateMatrix();
+                    modelDummy.matrix.multiply(childMatrix);
+                    instances.setMatrixAt(instance, modelDummy.matrix);
+                  }
+                  instances.instanceMatrix.needsUpdate = true;
+                  instances.computeBoundingSphere();
+                  modelGroup.add(instances);
+                });
+              }
+              modelGroup.userData.ready = true;
+              modelGroup.visible = true;
+            }).catch(() => {
+              // Keep the procedural grove visible if a bundled model fails to load.
+            });
+          }
+
+          // Grass is sampled over the whole region mask, not around individual tree roots.
           const maxBlades = count * (lowPower ? 22 : 64);
           const grassBladeMesh = new THREE.InstancedMesh(
             buildGeometries.grassBlade, buildMaterials.grassBlade, maxBlades
@@ -1740,80 +2024,22 @@ export default function Planet({
           const bladeTransform = new THREE.Object3D();
           const bladeTint = new THREE.Color();
           let bladeIndex = 0;
-          for (let i = 0; i < count; i++) {
-            const angle = seedAngle + random01(i + 1) * Math.PI * 2;
-            const spread = region.radius * (0.28 + random01(i + 19) * 1.18);
-            const x = Math.cos(angle) * spread * (0.68 + random01(i + 37) * 0.58);
-            const z = Math.sin(angle) * spread * (0.58 + random01(i + 53) * 0.82);
-            addTree(cluster, x, z, 0.78 + random01(i + 71) * 0.34, false, i);
-
-            // A single irregular green carpet is centered exactly under each tree.
-            // Random radius per tree makes neighboring carpets overlap into a connected grove.
-            const patchRadius = 0.052 + random01(i * 31 + 251) * (lowPower ? 0.018 : 0.036);
-            const patchMesh = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-              x, 0.0019, z,
-              patchRadius * (0.88 + random01(i + 277) * 0.24),
-              patchRadius * (0.86 + random01(i + 283) * 0.25), 1, -Math.PI / 2);
-            patchMesh.rotateZ(random01(i + 293) * Math.PI * 2);
-            patchMesh.renderOrder = 1;
-
-            // Curved, individually tinted blades are GPU-instanced into one draw call per grove.
-            const bladesPerTree = lowPower ? 22 : 64;
-            for (let blade = 0; blade < bladesPerTree && bladeIndex < maxBlades; blade++) {
-              const bladeAngle = random01(i * 101 + blade * 7 + 401) * Math.PI * 2;
-              const bladeRadius = Math.sqrt(random01(i * 131 + blade * 11 + 419)) * patchRadius * 0.96;
-              const bladeX = x + Math.cos(bladeAngle) * bladeRadius;
-              const bladeZ = z + Math.sin(bladeAngle) * bladeRadius;
-              const bladeHeight = 0.0055 + random01(i * 151 + blade * 13 + 431) * 0.0085;
-              const bladeWidth = 0.72 + random01(i * 173 + blade * 17 + 443) * 0.72;
-              bladeTransform.position.set(bladeX, 0.0030, bladeZ);
-              bladeTransform.rotation.set(0, random01(i * 191 + blade * 19 + 457) * Math.PI * 2, 0);
-              bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
-              bladeTransform.updateMatrix();
-              grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
-              const shade = random01(i * 211 + blade * 23 + 463);
-              bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
-              grassBladeMesh.setColorAt(bladeIndex, bladeTint);
-              bladeIndex++;
-            }
-
-            // Sparse grass blades and flowers sit on the carpet instead of floating outside it.
-            const tufts = lowPower ? 2 : 4;
-            for (let tuft = 0; tuft < tufts; tuft++) {
-              const tuftAngle = random01(i * 5 + tuft + 89) * Math.PI * 2;
-              const tuftRadius = 0.012 + random01(i * 7 + tuft + 107) * patchRadius * 0.62;
-              addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
-                x + Math.cos(tuftAngle) * tuftRadius, 0.0031, z + Math.sin(tuftAngle) * tuftRadius,
-                0.58 + random01(i + tuft + 131) * 0.62, 0.35 + random01(i + tuft + 149) * 0.35, 0.7);
-            }
-
-            // Flowers are sprinkled in tiny groups across the grass, with varied colors and spacing.
-            const flowerGroups = lowPower ? 1 : 2;
-            for (let group = 0; group < flowerGroups; group++) {
-              const flowerAngle = random01(i * 37 + group + 307) * Math.PI * 2;
-              const flowerDistance = 0.012 + random01(i + group + 313) * patchRadius * 0.78;
-              const flowerX = x + Math.cos(flowerAngle) * flowerDistance;
-              const flowerZ = z + Math.sin(flowerAngle) * flowerDistance;
-              const petalMaterial = random01(i + group + 331) > 0.66
-                ? buildMaterials.flowerWhite
-                : buildMaterials.flowerPetal;
-              const flowerSize = 0.0015 + random01(i + group + 347) * 0.0009;
-              for (let petal = 0; petal < 4; petal++) {
-                const petalAngle = petal * Math.PI / 2 + flowerAngle;
-                addMesh(cluster, buildGeometries.sphere, petalMaterial,
-                  flowerX + Math.cos(petalAngle) * flowerSize * 1.2, 0.0042,
-                  flowerZ + Math.sin(petalAngle) * flowerSize * 1.2,
-                  flowerSize, flowerSize * 0.52, flowerSize);
-              }
-              addMesh(cluster, buildGeometries.sphere, buildMaterials.flowerGold,
-                flowerX, 0.0046, flowerZ, flowerSize * 0.58, flowerSize * 0.48, flowerSize * 0.58);
-            }
-
-            if (random01(i + 167) > 0.58) {
-              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
-                x + (random01(i + 181) - 0.5) * 0.035, 0.003,
-                z + (random01(i + 197) - 0.5) * 0.035, 0.42, 0.36, 0.48);
-            }
+          for (let blade = 0; blade < maxBlades; blade++) {
+            const bladeAngle = random01(blade * 7 + 401) * Math.PI * 2;
+            const bladeRadius = Math.sqrt(random01(blade * 11 + 419)) * region.radius * 0.86;
+            const bladeX = Math.cos(bladeAngle) * bladeRadius;
+            const bladeZ = Math.sin(bladeAngle) * bladeRadius * 0.82;
+            const bladeHeight = 0.0055 + random01(blade * 13 + 431) * 0.0085;
+            const bladeWidth = 0.72 + random01(blade * 17 + 443) * 0.72;
+            bladeTransform.position.set(bladeX, 0.0030, bladeZ);
+            bladeTransform.rotation.set(0, random01(blade * 19 + 457) * Math.PI * 2, 0);
+            bladeTransform.scale.set(bladeWidth, bladeHeight, 1);
+            bladeTransform.updateMatrix();
+            grassBladeMesh.setMatrixAt(bladeIndex, bladeTransform.matrix);
+            const shade = random01(blade * 23 + 463);
+            bladeTint.setHSL(0.255 + shade * 0.055, 0.48 + shade * 0.2, 0.27 + shade * 0.22);
+            grassBladeMesh.setColorAt(bladeIndex, bladeTint);
+            bladeIndex++;
           }
           grassBladeMesh.count = bladeIndex;
           grassBladeMesh.instanceMatrix.needsUpdate = true;
@@ -1821,21 +2047,36 @@ export default function Planet({
           grassBladeMesh.computeBoundingSphere();
           grassBladeMesh.frustumCulled = true;
           cluster.add(grassBladeMesh);
+
+          // Small undergrowth accents are distributed across the region, not attached to trees.
+          const undergrowthCount = lowPower ? 5 : 11;
+          for (let plant = 0; plant < undergrowthCount; plant++) {
+            const plantAngle = seedAngle + random01(plant + 521) * Math.PI * 2;
+            const plantRadius = region.radius * (0.18 + random01(plant + 547) * 0.68);
+            const px = Math.cos(plantAngle) * plantRadius;
+            const pz = Math.sin(plantAngle) * plantRadius * 0.82;
+            addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
+              px, 0.0032, pz,
+              0.62 + random01(plant + 557) * 0.5,
+              0.36 + random01(plant + 563) * 0.3,
+              0.72 + random01(plant + 569) * 0.4);
+            if (plant % 3 === 0) {
+              addMesh(cluster, buildGeometries.shrub, buildMaterials.stone,
+                px + 0.012, 0.0028, pz - 0.008, 0.48, 0.34, 0.52);
+            }
+          }
         } else if (region.itemId === 'orchard') {
           const columns = Math.max(2, Math.ceil(Math.sqrt(count)));
           const rows = Math.ceil(count / columns);
           const spacing = region.radius * 0.48;
+          const orchardFloor = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
+            0, 0.0026, 0, region.radius * 0.86, region.radius * 0.74, 1, -Math.PI / 2);
+          orchardFloor.renderOrder = 1;
           for (let i = 0; i < count; i++) {
             const row = Math.floor(i / columns), column = i % columns;
             const x = (column - (columns - 1) / 2) * spacing;
             const z = (row - (rows - 1) / 2) * spacing;
             addTree(cluster, x, z, 0.9 + (i % 3) * 0.08, true, i);
-            // Each orchard tree gets a small irregular grass bed, not one continuous lawn.
-            const orchardPatch = addMesh(cluster, buildGeometries.grassPatch, buildMaterials.grassPatch,
-              x + (i % 2 ? 0.004 : -0.003), 0.0028, z + (i % 3 - 1) * 0.003,
-              0.024 + (i % 3) * 0.004, 0.019 + (i % 2) * 0.004, 1, -Math.PI / 2);
-            orchardPatch.rotation.y = i * 0.83;
-            orchardPatch.renderOrder = 1;
             if (i % 3 === 0) {
               addMesh(cluster, buildGeometries.shrub, buildMaterials.grass,
                 x + 0.026, 0.0034, z - 0.018, 0.48, 0.32, 0.55);
@@ -1986,27 +2227,158 @@ export default function Planet({
           regionGroups.delete(regionId);
         }
       }
-      if (desiredRegions.size === 0) {
-        buildMeshes.length = 0;
-        if (buildResourceBundle) {
-          buildDisposables.splice(0).forEach((resource) => resource.dispose());
-          buildResourceBundle = null;
+
+      // Six deterministic, low-draw-call synergy scenes appear only while their
+      // matching structure pairs are within the same angular neighborhood.
+      const activeSynergies = findActiveSynergies(buildsRef.current);
+      const effectMaterial = (color: number, emissive = color) => new THREE.MeshStandardMaterial({
+        color, emissive, emissiveIntensity: 0.75, roughness: 0.5, metalness: 0.12,
+      });
+      for (const synergy of activeSynergies) {
+        const upDir = new THREE.Vector3(...synergy.midpoint).normalize();
+        const effect = new THREE.Group();
+        effect.position.copy(upDir).multiplyScalar(1.012);
+        effect.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), upDir);
+        buildsRoot.add(effect);
+        const green = effectMaterial(0x76c96a, 0x2e8f4b);
+        const gold = effectMaterial(0xffc86b, 0xb87525);
+        const cyan = effectMaterial(0x7bd9e8, 0x268da8);
+        const purple = effectMaterial(0xa995f5, 0x6245bb);
+        const dark = effectMaterial(0x40536a, 0x24384d);
+        buildDisposables.push(green, gold, cyan, purple, dark);
+        const addEffectMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, sx=1, sy=1, sz=1) => {
+          buildDisposables.push(geometry);
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); effect.add(mesh);
+          return mesh;
+        };
+        if (synergy.id === 'forest-birds') {
+          // Small but recognizable birds: body, head, beak, tail and two articulated wings.
+          const eyeMat = new THREE.MeshBasicMaterial({ color: 0x17221b });
+          buildDisposables.push(eyeMat);
+          for (let bird = 0; bird < 2; bird++) {
+            const flock = new THREE.Group();
+            flock.position.set((bird - 0.5) * 0.025, 0.035 + bird * 0.008, 0.004);
+            effect.add(flock);
+            const bodyGeo = new THREE.SphereGeometry(0.0045, lowPower ? 6 : 10, lowPower ? 5 : 8);
+            const headGeo = new THREE.SphereGeometry(0.0028, 8, 6);
+            const beakGeo = new THREE.ConeGeometry(0.0014, 0.004, 5);
+            const tailGeo = new THREE.ConeGeometry(0.0018, 0.006, 5);
+            const eyeGeo = new THREE.SphereGeometry(0.00055, 6, 4);
+            const wingShape = new THREE.Shape();
+            wingShape.moveTo(0, 0);
+            wingShape.quadraticCurveTo(0.004, 0.005, 0.012, 0.002);
+            wingShape.quadraticCurveTo(0.008, -0.002, 0.001, -0.001);
+            wingShape.closePath();
+            const wingGeo = new THREE.ShapeGeometry(wingShape);
+            buildDisposables.push(bodyGeo, headGeo, beakGeo, tailGeo, eyeGeo, wingGeo);
+            const body = new THREE.Mesh(bodyGeo, green);
+            body.scale.set(1.25, 0.7, 0.8);
+            flock.add(body);
+            const head = new THREE.Mesh(headGeo, gold);
+            head.position.set(0.0048, 0.002, 0);
+            flock.add(head);
+            const beak = new THREE.Mesh(beakGeo, gold);
+            beak.position.set(0.008, 0.0017, 0);
+            beak.rotation.z = -Math.PI / 2;
+            flock.add(beak);
+            const tail = new THREE.Mesh(tailGeo, green);
+            tail.position.set(-0.006, 0.001, 0);
+            tail.rotation.z = Math.PI / 2;
+            flock.add(tail);
+            for (const side of [-1, 1]) {
+              const eye = new THREE.Mesh(eyeGeo, eyeMat);
+              eye.position.set(0.0052, 0.0028, side * 0.00225);
+              flock.add(eye);
+            }
+            const leftWing = new THREE.Group(), rightWing = new THREE.Group();
+            leftWing.position.set(-0.001, 0.001, -0.0015);
+            rightWing.position.set(-0.001, 0.001, 0.0015);
+            const left = new THREE.Mesh(wingGeo, gold), right = new THREE.Mesh(wingGeo, gold);
+            right.rotation.y = Math.PI;
+            leftWing.add(left); rightWing.add(right);
+            flock.add(leftWing, rightWing);
+            synergyAnimators.push((time) => {
+              const flap = Math.sin(time * 11 + bird) * 0.82;
+              leftWing.rotation.x = flap;
+              rightWing.rotation.x = -flap;
+              flock.position.y = 0.035 + bird * 0.008 + Math.sin(time * 2.3 + bird) * 0.002;
+            });
+          }
+        } else if (synergy.id === 'orchard-market') {
+          addEffectMesh(new THREE.BoxGeometry(0.03,0.002,0.018), gold, 0,0.012,0);
+          addEffectMesh(new THREE.BoxGeometry(0.034,0.002,0.02), green, 0,0.023,0,1,1,1);
+          for(let i=0;i<5;i++) addEffectMesh(new THREE.SphereGeometry(0.0028,8,6), i%2?green:gold, (i-2)*0.006,0.008,0.003);
+        } else if (synergy.id === 'city-lights') {
+          for(let i=0;i<6;i++){const lamp=addEffectMesh(new THREE.SphereGeometry(0.0028,8,6),gold,Math.cos(i*Math.PI/3)*0.018,0.014,Math.sin(i*Math.PI/3)*0.012);synergyAnimators.push(time=>{(lamp.material as THREE.MeshStandardMaterial).emissiveIntensity=0.45+0.55*(0.5+0.5*Math.sin(time*3+i));});}
+        } else if (synergy.id === 'research-drone') {
+          const drone=addEffectMesh(new THREE.SphereGeometry(0.006,10,8),cyan,0,0.03,0,1.4,0.55,1);
+          for(let i=0;i<4;i++){const a=i*Math.PI/2;addEffectMesh(new THREE.BoxGeometry(0.015,0.001,0.001),purple,Math.cos(a)*0.009,0.03,Math.sin(a)*0.009,1,1,1);}
+          synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.copy(upDir).multiplyScalar(1.012+Math.sin(time*2)*0.002);});
+        } else if (synergy.id === 'sky-beam') {
+          const beam=addEffectMesh(new THREE.CylinderGeometry(0.0012,0.003,0.085,lowPower?5:8),cyan,0,0.052,0,1,1,1);
+          beam.material=cyan; (beam.material as THREE.MeshStandardMaterial).transparent=true;(beam.material as THREE.MeshStandardMaterial).opacity=0.72;
+          synergyAnimators.push(time=>{beam.scale.x=beam.scale.z=0.8+0.2*Math.sin(time*2.1);});
+        } else if (synergy.id === 'rover-patrol') {
+          addEffectMesh(new THREE.BoxGeometry(0.024,0.006,0.014),dark,0,0.009,0);
+          addEffectMesh(new THREE.BoxGeometry(0.012,0.004,0.012),cyan,0,0.014,0);
+          for(const x of [-0.009,0.009]) for(const z of [-0.008,0.008]) addEffectMesh(new THREE.CylinderGeometry(0.002,0.002,0.002,8),dark,x,0.004,z,1,1,1);
+          synergyAnimators.push(time=>{effect.rotation.y=Math.sin(time*0.45)*0.15;});
         }
-        if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, 0);
-        return;
       }
-      for (const region of desiredRegions.values()) {
-        const signature = JSON.stringify([region.category, region.itemId, region.position, region.units, region.radius]);
-        const cached = regionGroups.get(region.id);
-        if (cached?.signature === signature) continue;
-        if (cached) disposeRegion(cached);
-        const rendered = renderBuildRegion(region);
-        regionGroups.set(region.id, rendered);
-        buildsRoot.add(rendered.group);
+
+      // Settler homes are anchored to their recorded dry-land positions.
+      const livingSettlers = Object.values(settlersRef.current ?? {}).filter((entry): entry is PlanetSettler => !!entry);
+      for (const settler of livingSettlers) {
+        const direction = new THREE.Vector3(...settler.homePosition).normalize();
+        const home = new THREE.Group(); home.position.copy(direction).multiplyScalar(1.009);
+        home.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction); buildsRoot.add(home);
+        const color = settler.groupId === 'forest-guardians' ? 0x7dbd62 : settler.groupId === 'star-readers' ? 0x91a9e8 : 0xd9a56c;
+        const homeMat = effectMaterial(color, color);
+        const roofMat = effectMaterial(0x574b43, 0x30251f);
+        buildDisposables.push(homeMat,roofMat);
+        const houseGeo=new THREE.BoxGeometry(0.025,0.014,0.02), roofGeo=new THREE.ConeGeometry(0.019,0.012,4), porchGeo=new THREE.BoxGeometry(0.008,0.005,0.006);
+        buildDisposables.push(houseGeo,roofGeo,porchGeo);
+        const house = new THREE.Mesh(houseGeo,homeMat); house.position.y=0.008; home.add(house);
+        const roof = new THREE.Mesh(roofGeo,roofMat); roof.position.y=0.021; roof.rotation.y=Math.PI/4; home.add(roof);
+        const porch = new THREE.Mesh(porchGeo,homeMat); porch.position.set(0,0.004,0.013);home.add(porch);
       }
-      buildMeshes.length = 0;
-      for (const cached of regionGroups.values()) buildMeshes.push(...cached.pickMeshes);
-      if (buildUpdateStartedAt) recordPlanetBuildUpdate(variant, performance.now() - buildUpdateStartedAt, desiredRegions.size);
+
+      // The Star Tree is a shared 3D landmark, with luminous fruits tied to lesson progress.
+      const living = livingSettlers;
+      const guardians = living.find(entry=>entry.groupId==='forest-guardians');
+      const readers = living.find(entry=>entry.groupId==='star-readers');
+      if (starTreeRef.current && guardians && readers) {
+        const midpointSeed: PlanetSeed = [
+          guardians.homePosition[0]+readers.homePosition[0],
+          guardians.homePosition[1]+readers.homePosition[1],
+          guardians.homePosition[2]+readers.homePosition[2],
+        ];
+        const midpointLength = Math.hypot(...midpointSeed) || 1;
+        const normalizedMidpoint: PlanetSeed = midpointSeed.map(value => value / midpointLength) as PlanetSeed;
+        const safeTreePosition = isLandPosition(normalizedMidpoint) ? normalizedMidpoint : guardians.homePosition;
+        const mid = new THREE.Vector3(...safeTreePosition).normalize();
+        const tree = new THREE.Group();tree.position.copy(mid).multiplyScalar(1.014);
+        tree.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),mid);buildsRoot.add(tree);
+        const trunkMat=effectMaterial(0x725035,0x392313), crownMat=effectMaterial(0x4c9b68,0x225a39), fruitMat=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xffb52e,emissiveIntensity:2.6,roughness:0.25});
+        buildDisposables.push(trunkMat,crownMat,fruitMat);
+        const trunkGeo=new THREE.CylinderGeometry(0.003,0.005,0.055,8);buildDisposables.push(trunkGeo);
+        const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.y=0.027;tree.add(trunk);
+        for(let b=0;b<5;b++){const branchGeo=new THREE.CylinderGeometry(0.0012,0.002,0.024,6);buildDisposables.push(branchGeo);const branch=new THREE.Mesh(branchGeo,trunkMat);branch.position.set(Math.cos(b*1.256)*0.009,0.047,Math.sin(b*1.256)*0.009);branch.rotation.z=(b-2)*0.16;tree.add(branch);}
+        const crownGeo=new THREE.IcosahedronGeometry(0.024,lowPower?1:2);buildDisposables.push(crownGeo);const crown=new THREE.Mesh(crownGeo,crownMat);crown.position.y=0.063;tree.add(crown);
+        const fruitCount=Math.max(0,Math.min(24,starTreeRef.current.fruitCount));
+        for(let i=0;i<fruitCount;i++){const a=i*2.399963;const y=0.047+(i%4)*0.009;const fruitGeo=new THREE.SphereGeometry(0.0028,8,6);buildDisposables.push(fruitGeo);const fruit=new THREE.Mesh(fruitGeo,fruitMat);fruit.position.set(Math.cos(a)*0.018,y,Math.sin(a)*0.018);tree.add(fruit);}
+        const roadGeo=new THREE.BufferGeometry();
+        const startRoad=new THREE.Vector3(...guardians.homePosition).normalize().multiplyScalar(1.014);
+        const endRoad=new THREE.Vector3(...readers.homePosition).normalize().multiplyScalar(1.014);
+        const controlRoad=mid.clone().multiplyScalar(1.028);
+        const roadCurve=new THREE.QuadraticBezierCurve3(startRoad,controlRoad,endRoad);
+        roadGeo.setFromPoints(roadCurve.getPoints(lowPower?8:18));
+        const roadMat=new THREE.LineBasicMaterial({color:0xc8b58a,transparent:true,opacity:0.82});
+        const road=new THREE.Line(roadGeo,roadMat);buildsRoot.add(road);buildDisposables.push(roadGeo,roadMat);
+        const elapsedSince=Date.now()-Date.parse(starTreeRef.current.celebratedAt);
+        if(Number.isFinite(elapsedSince)&&elapsedSince>=0&&elapsedSince<4500){const haloGeo=new THREE.TorusGeometry(0.035,0.0012,6,32);const haloMat=new THREE.MeshBasicMaterial({color:0xffdc83,transparent:true,opacity:0.8});const halo=new THREE.Mesh(haloGeo,haloMat);halo.rotation.x=Math.PI/2;tree.add(halo);buildDisposables.push(haloGeo,haloMat);synergyAnimators.push(time=>{halo.rotation.z=time*0.9;});}
+      }
     };
     buildsUpdateRef.current = renderBuilds;
     renderBuilds();
@@ -2231,6 +2603,9 @@ export default function Planet({
 
     const clock = new THREE.Clock();
     let elapsed = 0;
+    let observedDiscoveryKey = discoveryKeyRef.current;
+    let discoveryZoomRemaining = 0;
+    let discoveryZoomOriginal = 0;
     let evo = clamp01(evoRef.current);
     let raf = 0;
     let firstHomeFrameSent = false;
@@ -2268,6 +2643,20 @@ export default function Planet({
       const frameStartedAt = diagnosticsEnabled ? performance.now() : 0;
       const dt = Math.min(clock.getDelta(), 0.05);
       const motion = motionScaleRef.current;
+      const nextDiscoveryKey = discoveryKeyRef.current;
+      if (variant === 'explorer' && nextDiscoveryKey && nextDiscoveryKey !== observedDiscoveryKey) {
+        observedDiscoveryKey = nextDiscoveryKey;
+        discoveryZoomOriginal = controls?.getDistance() ?? camera.position.length();
+        discoveryZoomRemaining = 2.2;
+      }
+      if (variant === 'explorer' && controls && discoveryZoomRemaining > 0) {
+        const zoomIn = discoveryZoomRemaining > 1.1;
+        const targetDistance = zoomIn ? Math.max(2.75, discoveryZoomOriginal * 0.78) : discoveryZoomOriginal;
+        const nextDistance = THREE.MathUtils.damp(controls.getDistance(), targetDistance, 3.8, dt * Math.max(0.25, motion));
+        camera.position.setLength(nextDistance);
+        controls.update();
+        discoveryZoomRemaining = Math.max(0, discoveryZoomRemaining - dt * Math.max(0.25, motion));
+      }
       elapsed += dt * motion;
 
       const target = clamp01(evoRef.current);
@@ -2280,16 +2669,34 @@ export default function Planet({
       surfaceMat.uniforms.uTextureResolution.value = lowPower
         ? (interactionActive ? 1536 : 2048)
         : (interactionActive ? 2048 : 2560);
-      // Skip the costly procedural micro-noise while the user is actively
-      // rotating/zooming; restore full configured detail as soon as input ends.
-      surfaceMat.uniforms.uDetail.value = interactionActive || quality === 'low' ? 0 : 1;
+      synergyAnimators.forEach((animateEffect) => animateEffect(elapsed));
+      const distantForest = camera.position.length() > (lowPower ? 3.8 : 4.8);
+      for (const lod of forestLodGroups) {
+        if (lod.modelGroup.userData.ready) {
+          lod.modelGroup.visible = !distantForest;
+          lod.treeTrunks.visible = distantForest;
+          lod.highCanopy.visible = false;
+          lod.highLimbs.visible = false;
+          lod.lowCanopy.visible = distantForest;
+        } else {
+          lod.highCanopy.visible = !distantForest;
+          lod.highLimbs.visible = !distantForest;
+          lod.lowCanopy.visible = distantForest;
+        }
+      }
       const preview = previewRef.current;
       if (preview) {
-        previewMarker.position.set(preview[0], preview[1], preview[2]).normalize().multiplyScalar(1.028);
+        const previewNormal = new THREE.Vector3(preview[0], preview[1], preview[2]).normalize();
+        previewMarker.position.copy(previewNormal).multiplyScalar(1.028);
         previewMarkerMaterial.color.setHex(previewValidRef.current ? 0x35df8b : 0xff5268);
         previewMarker.visible = true;
+        placementGuide.position.copy(previewNormal).multiplyScalar(1.029);
+        placementGuide.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), previewNormal);
+        placementGuideMaterial.color.setHex(previewValidRef.current ? 0x35df8b : 0xff5268);
+        placementGuide.visible = true;
       } else {
         previewMarker.visible = false;
+        placementGuide.visible = false;
       }
 
       // Keep terrain and every placed structure in the same rotating coordinate frame.
@@ -2466,14 +2873,16 @@ export default function Planet({
         canvas.removeEventListener('pointerdown', onExplorerDown);
         canvas.removeEventListener('pointerup', onExplorerUp);
       }
-      for (const cached of regionGroups.values()) disposeRegion(cached);
-      regionGroups.clear();
+      buildSceneDisposed = true;
+      buildRenderToken += 1;
       for (const d of structureDisposables) d.dispose();
       for (const d of buildDisposables) d.dispose();
       controls?.dispose();
       scene.clear();
       previewMarkerGeometry.dispose();
       previewMarkerMaterial.dispose();
+      placementGuideGeometry.dispose();
+      placementGuideMaterial.dispose();
       surfaceGeo.dispose();
       surfaceMat.dispose();
       surfaceTexture.dispose();
@@ -2503,8 +2912,10 @@ export default function Planet({
 
   useEffect(() => {
     buildsRef.current = builds;
+    settlersRef.current = settlers;
+    starTreeRef.current = starTree;
     buildsUpdateRef.current?.();
-  }, [builds]);
+  }, [builds, settlers, starTree]);
 
   return (
     <div

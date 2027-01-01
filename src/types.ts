@@ -77,6 +77,38 @@ export interface PlanetLog {
   resources?: Partial<Resources>;
 }
 
+export type SettlerGroupId = 'forest-guardians' | 'star-readers' | 'explorers';
+
+export interface PlanetDiscovery {
+  synergyId: string;
+  buildIds: [string, string];
+  discoveredAt: string;
+}
+
+export interface SettlerRequest {
+  id: string;
+  kind: 'category' | 'minutes' | 'lesson' | 'activity';
+  category: string;
+  target: number;
+  issuedAt: string;
+  completedAt?: string;
+  baselineLessonIds?: string[];
+}
+
+export interface PlanetSettler {
+  groupId: SettlerGroupId;
+  regionIds: string[];
+  homePosition: PlanetSeed;
+  arrivedAt: string;
+  requests: SettlerRequest[];
+}
+
+export interface PlanetStarTree {
+  builtAt: string;
+  celebratedAt: string;
+  fruitCount: number;
+}
+
 export interface PlanetState {
   totalXp: number;
   /** Stable per-planet procedural seed, synchronized with the account. */
@@ -96,6 +128,10 @@ export interface PlanetState {
   lessonsRead: string[];
   quizScores: Record<string, number>;
   log: PlanetLog[];
+  /** Optional living-world progress; absent in older saves. */
+  discoveries?: PlanetDiscovery[];
+  settlers?: Partial<Record<SettlerGroupId, PlanetSettler>>;
+  starTree?: PlanetStarTree;
 }
 
 export interface PersonalMission {
