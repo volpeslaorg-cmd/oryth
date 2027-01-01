@@ -135,3 +135,27 @@ export function shouldBuildStarTree(settlers: Partial<Record<SettlerGroupId, Pla
   return hasCompletedSettlerRequests(settlers, 'forest-guardians')
     && hasCompletedSettlerRequests(settlers, 'star-readers');
 }
+
+/** Re-evaluates only open requests; issuing a new request never creates a deadline. */
+export function advanceSettlers(
+  settlers: Partial<Record<SettlerGroupId, PlanetSettler>>,
+  activities: readonly Activity[],
+  lessonsRead: readonly string[],
+  now = new Date().toISOString(),
+): Partial<Record<SettlerGroupId, PlanetSettler>> {
+  const next = { ...settlers };
+  const groups: SettlerGroupId[] = ['forest-guardians', 'star-readers', 'explorers'];
+  for (const groupId of groups) {
+    let settler = next[groupId];
+    if (!settler) continue;
+    const open = settler.requests.find((request) => !request.completedAt);
+    if (open && isSettlerRequestSatisfied(open, activities, lessonsRead)) {
+      settler = completeSettlerRequest(settler, open.id, now);
+    }
+    if (!settler.requests.some((request) => !request.completedAt) && settler.requests.length < 3) {
+      settler = issueNextSettlerRequest(settler, now, lessonsRead);
+    }
+    next[groupId] = settler;
+  }
+  return next;
+}
