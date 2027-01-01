@@ -628,3 +628,148 @@ button:not(:disabled):active {
 }
 .account-screen .btn-primary { color:var(--text); }
 .account-screen button:focus-visible { outline:2px solid var(--accent-2); outline-offset:3px; }
+
+
+/* ORYTH unified metallic-gold 3D action buttons — independent from theme colors. */
+button:not(.nav-item) {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid rgba(255, 224, 151, .94) !important;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #dcb45f 0%, #b77b28 46%, #70430f 100%) !important;
+  color: #ffebae !important;
+  text-shadow: 0 1px 1px rgba(48, 27, 5, .82);
+  box-shadow:
+    0 4px 0 #4c2e0c,
+    0 7px 13px rgba(0, 0, 0, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .62),
+    inset 0 -2px 0 rgba(66, 37, 8, .38) !important;
+  transition: transform 110ms cubic-bezier(.2,.75,.25,1), box-shadow 110ms ease, filter 110ms ease;
+}
+button:not(.nav-item):active:not(:disabled) {
+  transform: translateY(3px) scale(.99) !important;
+  box-shadow:
+    0 1px 0 #4c2e0c,
+    0 3px 7px rgba(0, 0, 0, .26),
+    inset 0 2px 4px rgba(55, 31, 6, .35),
+    inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+}
+button:not(.nav-item):focus-visible {
+  outline: 2px solid #ffe7a0;
+  outline-offset: 3px;
+}
+button:not(.nav-item):disabled {
+  opacity: .52;
+  filter: saturate(.7);
+  box-shadow: 0 2px 0 #4c2e0c, inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(.nav-item) { transition: none !important; }
+}
+:root[data-motion='reduced'] button:not(.nav-item) { transition: none !important; }
+
+/* The Home Bar's moving orb is clear glass, not a theme-colored solid ball. */
+.hn-ball {
+  background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(205,225,245,.035)) !important;
+  border: 1px solid rgba(238,247,255,.38) !important;
+  box-shadow:
+    inset 0 1px 3px rgba(255,255,255,.38),
+    inset 0 -9px 14px rgba(0,0,0,.2),
+    inset 0 0 13px rgba(210,232,255,.14),
+    0 0 18px rgba(210,232,255,.12) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+
+/* Clear, compact readout for the six existing structure combinations. */
+.synergy-panel { gap: 10px; }
+.synergy-count {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--panel-2);
+  font-size: 10px;
+  font-weight: 800;
+}
+.synergy-intro { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.synergy-list { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.synergy-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--panel-solid) 82%, transparent);
+}
+.synergy-card.active {
+  border-color: color-mix(in srgb, var(--good) 58%, var(--line));
+  background: color-mix(in srgb, var(--good) 8%, var(--panel-solid));
+}
+.synergy-card-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.synergy-card.active .synergy-card-icon { color: var(--good); background: color-mix(in srgb, var(--good) 13%, transparent); }
+.synergy-card-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.synergy-card-copy strong { color: var(--text); font-size: 11px; line-height: 1.5; }
+.synergy-card-copy small { color: var(--muted); font-size: 9.5px; line-height: 1.5; }
+.synergy-status {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--panel-2);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.synergy-status.discovered { color: var(--accent-2); }
+.synergy-status.active { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+
+
+/* Support picker: translucent glass surface; keep option labels crisp and readable.
+   These are menu choices, not raised primary action buttons. */
+.support-category-menu {
+  background: rgba(10, 18, 34, .48) !important;
+  background: color-mix(in srgb, var(--panel-solid) 54%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 82%, rgba(255,255,255,.24)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  isolation: isolate;
+}
+button.support-category-option {
+  min-height: 46px;
+  border: 1px solid transparent !important;
+  border-radius: 11px;
+  background: transparent !important;
+  color: var(--text) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  transform: none;
+  filter: none;
+}
+button.support-category-option.selected {
+  background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent) !important;
+  color: var(--accent-2) !important;
+}
+button.support-category-option:active {
+  transform: scale(.99) !important;
+  background: color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  box-shadow: none !important;
+}
+.support-category-option > span:nth-child(2) {
+  text-shadow: 0 1px 2px rgba(0,0,0,.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .support-category-menu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
