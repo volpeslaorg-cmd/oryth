@@ -630,8 +630,11 @@ button:not(:disabled):active {
 .account-screen button:focus-visible { outline:2px solid var(--accent-2); outline-offset:3px; }
 
 
-/* ORYTH unified metallic-gold 3D action buttons — independent from theme colors. */
-button:not(.nav-item) {
+/* Metallic-gold 3D treatment is limited to the actions explicitly requested:
+   Home activity entry, activity save, and the named ORYTH ID account actions. */
+.home-activity-action,
+.activity-save-action,
+.account-screen button.account-3d-action:not(.link-btn) {
   -webkit-appearance: none;
   appearance: none;
   border: 1px solid rgba(255, 224, 151, .94) !important;
@@ -646,7 +649,9 @@ button:not(.nav-item) {
     inset 0 -2px 0 rgba(66, 37, 8, .38) !important;
   transition: transform 110ms cubic-bezier(.2,.75,.25,1), box-shadow 110ms ease, filter 110ms ease;
 }
-button:not(.nav-item):active:not(:disabled) {
+.home-activity-action:active:not(:disabled),
+.activity-save-action:active:not(:disabled),
+.account-screen button.account-3d-action:not(.link-btn):active:not(:disabled) {
   transform: translateY(3px) scale(.99) !important;
   box-shadow:
     0 1px 0 #4c2e0c,
@@ -654,19 +659,29 @@ button:not(.nav-item):active:not(:disabled) {
     inset 0 2px 4px rgba(55, 31, 6, .35),
     inset 0 1px 0 rgba(255, 255, 255, .28) !important;
 }
-button:not(.nav-item):focus-visible {
+.home-activity-action:focus-visible,
+.activity-save-action:focus-visible,
+.account-screen button.account-3d-action:not(.link-btn):focus-visible {
   outline: 2px solid #ffe7a0;
   outline-offset: 3px;
 }
-button:not(.nav-item):disabled {
+.home-activity-action:disabled,
+.activity-save-action:disabled,
+.account-screen button.account-3d-action:not(.link-btn):disabled {
   opacity: .52;
   filter: saturate(.7);
   box-shadow: 0 2px 0 #4c2e0c, inset 0 1px 0 rgba(255,255,255,.24) !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  button:not(.nav-item) { transition: none !important; }
+  .home-activity-action,
+  .activity-save-action,
+  .account-screen button.account-3d-action:not(.link-btn) { transition: none !important; }
 }
-:root[data-motion='reduced'] button:not(.nav-item) { transition: none !important; }
+:root[data-motion='reduced'] .home-activity-action,
+:root[data-motion='reduced'] .activity-save-action,
+:root[data-motion='reduced'] .account-screen button.account-3d-action:not(.link-btn) {
+  transition: none !important;
+}
 
 /* The Home Bar's moving orb is clear glass, not a theme-colored solid ball. */
 .hn-ball {
@@ -772,4 +787,44 @@ button.support-category-option:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .support-category-menu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+
+/* ORYTH 2.1.27 — low-cost theme neon contained inside the live Home Bar silhouette.
+   The same SVG path is updated by the existing tab animation, so the light follows
+   the moving notch without a second animation loop or extra blur filters. */
+.bottom-nav {
+  --nav-neon: var(--accent);
+  --nav-neon-highlight: var(--accent-2);
+}
+.nav-curve-shape {
+  /* Keep only the existing neutral elevation shadow; avoid a second colored
+     outer glow that could look like it spills beyond the frame. */
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .3));
+}
+.nav-curve-glow {
+  fill: none;
+  stroke: var(--nav-neon);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .32;
+  filter: none;
+}
+.nav-curve-edge {
+  fill: none;
+  stroke: var(--nav-neon-highlight);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .72;
+  filter: none;
+}
+/* Theme tint is a restrained reflection in the clear glass, not a filled rim. */
+.hn-ball {
+  box-shadow:
+    inset 0 1px 3px rgba(255,255,255,.38),
+    inset 0 -9px 14px rgba(0,0,0,.2),
+    inset 0 0 13px rgba(210,232,255,.14),
+    0 0 10px color-mix(in srgb, var(--nav-neon) 22%, transparent) !important;
 }
