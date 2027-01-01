@@ -45,7 +45,10 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
           type="button"
           className="btn btn-primary btn-sm"
           onClick={() => {
-            if (!text.trim()) return;
+            if (!text.trim()) {
+              app.notify(lang === 'fa' ? 'متن حافظه نمی‌تواند خالی باشد.' : 'Memory text cannot be empty.');
+              return;
+            }
             app.addMemory(text, kind);
             setText('');
             app.notify(t('mem.saved'));
@@ -87,8 +90,13 @@ export default function MemoryPage({ onBack }: { onBack: () => void }) {
                   type="button"
                   className="btn btn-sm btn-primary"
                   onClick={() => {
-                    if (editText.trim()) app.updateMemory(m.id, editText, editKind);
+                    if (!editText.trim()) {
+                      app.notify(lang === 'fa' ? 'متن حافظه نمی‌تواند خالی باشد.' : 'Memory text cannot be empty.');
+                      return;
+                    }
+                    app.updateMemory(m.id, editText, editKind);
                     setEditId(null);
+                    app.notify(t('mem.saved'));
                   }}
                 >
                   {t('c.save')}
