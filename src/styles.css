@@ -3969,3 +3969,52 @@ body {
 :root[data-motion='reduced'] .ai-command-chip {
   transition: none !important;
 }
+
+
+/* Compact and icon-only actions keep their original footprint, with the same
+   soft raised material and a short press response. */
+.mini-btn,
+.icon-back,
+.planet-viewer-close,
+.home-icon-action,
+.planet-build-inventory-item {
+  border: 1px solid color-mix(in srgb,var(--accent-2) 34%,var(--line-strong));
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 86%,white 14%),
+    color-mix(in srgb,var(--panel) 94%,var(--accent) 6%));
+  box-shadow:
+    0 2px 0 color-mix(in srgb,var(--bg) 78%,#000),
+    0 5px 12px rgba(0,0,0,.14),
+    inset 0 1px 0 color-mix(in srgb,var(--text) 16%,transparent);
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease, border-color .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mini-btn:not(:disabled):active,
+.icon-back:not(:disabled):active,
+.planet-viewer-close:not(:disabled):active,
+.home-icon-action:not(:disabled):active,
+.planet-build-inventory-item:not(:disabled):active {
+  transform: translateY(2px) scale(.97);
+  box-shadow: inset 0 2px 5px rgba(20,45,100,.16);
+}
+.mini-btn:focus-visible,
+.icon-back:focus-visible,
+.planet-viewer-close:focus-visible,
+.home-icon-action:focus-visible,
+.planet-build-inventory-item:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-btn,.icon-back,.planet-viewer-close,.home-icon-action,.planet-build-inventory-item {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .mini-btn,
+:root[data-motion='reduced'] .icon-back,
+:root[data-motion='reduced'] .planet-viewer-close,
+:root[data-motion='reduced'] .home-icon-action,
+:root[data-motion='reduced'] .planet-build-inventory-item {
+  transition: none !important;
+}
