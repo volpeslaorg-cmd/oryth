@@ -193,7 +193,8 @@ function Shell() {
   return (
     <div className={`app-shell${page === "ai" ? " ai-shell" : ""}`}>
       <main className="route-main">
-        <RouteBoundary page={page}>\n        <Suspense fallback={<RouteLoading />}>
+        <RouteBoundary page={page}>
+        <Suspense fallback={<RouteLoading />}>
         <div className={`route-view ${page === 'home' ? 'route-view-active' : 'route-view-hidden'}`} aria-hidden={page !== 'home'}>
           <Home go={go} onAddActivity={openActivityForm} active={page === 'home'} />
         </div>
