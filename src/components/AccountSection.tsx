@@ -229,7 +229,7 @@ export default function AccountSection({ lang }: { lang: 'fa' | 'en' }) {
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void recover()}>{fa ? 'بازیابی حساب' : 'Recover account'}</button>
         <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('login')}>{fa ? 'بازگشت به ورود' : 'Back to sign in'}</button>
       </>}
-      {mode !== 'create' && <button type="button" className="link-btn account-3d-action" disabled={busy} onClick={() => setMode('create')}>{fa ? 'ساخت حساب ORYTH ID جدید' : 'Create a new ORYTH ID'}</button>}
+      {mode !== 'create' && <button type="button" className="link-btn" disabled={busy} onClick={() => setMode('create')}>{fa ? 'ساخت حساب ORYTH ID جدید' : 'Create a new ORYTH ID'}</button>}
     </>}
 
     {session && <>
