@@ -311,6 +311,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
             builds={planet.builds}
             settlers={planet.settlers}
             starTree={planet.starTree}
+            discoveryKey={planet.discoveries?.length ? `${planet.discoveries[planet.discoveries.length - 1].synergyId}:${planet.discoveries[planet.discoveries.length - 1].discoveredAt}` : undefined}
             seed={planet.seed}
             placementEnabled={placementActive}
             previewPosition={pendingPosition}
