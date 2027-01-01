@@ -3615,3 +3615,29 @@ body {
 :root[data-motion='reduced'] .support-category-menu,
 :root[data-motion='reduced'] .support-category-option,
 :root[data-motion='reduced'] .planet-build-drawer { transition: none !important; animation: none !important; }
+
+
+/* Startup mark follows the selected palette instead of retaining the legacy amber skin. */
+.oryth-loader {
+  background:
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 36%),
+    radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 48%),
+    var(--bg);
+}
+.oryth-loader-orbit {
+  border-color: color-mix(in srgb, var(--accent-2) 42%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent), inset 0 0 20px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.oryth-loader-orbit:before {
+  border-color: color-mix(in srgb, var(--accent-2) 46%, transparent);
+}
+.oryth-loader-orbit span {
+  background: var(--accent-2);
+  box-shadow: 0 0 16px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 58%, transparent);
+}
+.oryth-loader-logo { color: var(--accent-2); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 32%, transparent); }
+.oryth-loader-caption { color: var(--muted); }
+.oryth-loader-track span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 48%, var(--panel-solid)), var(--accent-2), color-mix(in srgb, var(--accent) 48%, var(--panel-solid)));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 62%, transparent);
+}
