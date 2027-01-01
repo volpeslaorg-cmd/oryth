@@ -134,6 +134,34 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </button>
       </div>
 
+      <section className="discovery-journal card">
+        <div className="section-head">
+          <h2 className="section-title">{fa ? 'دفتر کشف‌ها' : 'Discovery journal'}</h2>
+          <span className="tiny muted">{num(planet.discoveries?.length ?? 0, lang)}</span>
+        </div>
+        {planet.discoveries?.length ? (
+          <div className="discovery-journal-list">
+            {planet.discoveries.map((discovery) => {
+              const rule = SYNERGY_RULES.find((entry) => entry.id === discovery.synergyId);
+              return (
+                <div className="discovery-journal-entry" key={discovery.synergyId}>
+                  <span className="discovery-journal-icon"><Icon name="sparkles" size={15} /></span>
+                  <div className="grow">
+                    <strong>{rule?.titleFa ?? discovery.synergyId}</strong>
+                    <small>{fa ? 'پیوند تازه‌ای میان دو سازه' : 'A new bond between two structures'}</small>
+                  </div>
+                  <Icon name="check-circle-2" size={16} />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="discovery-journal-empty">
+            {fa ? 'هنوز پیوند تازه‌ای کشف نکرده‌ای. با نزدیک‌کردن سازه‌های هماهنگ، نخستین کشفت را ثبت کن.' : 'No discoveries yet. Bring compatible structures together to record your first discovery.'}
+          </p>
+        )}
+      </section>
+
       <section className="development-panel card">
         <div className="development-panel-head">
           <div className="development-progress-ring" style={{ '--progress-angle': (evolutionOf(planet) * 360) + 'deg' } as React.CSSProperties}>
@@ -384,33 +412,7 @@ export default function Develop({ onBack }: { onBack: () => void }) {
         </section>
       )}
 
-      <section className="discovery-journal card">
-        <div className="section-head">
-          <h2 className="section-title">{fa ? 'دفتر کشف‌ها' : 'Discovery journal'}</h2>
-          <span className="tiny muted">{num(planet.discoveries?.length ?? 0, lang)}</span>
-        </div>
-        {planet.discoveries?.length ? (
-          <div className="discovery-journal-list">
-            {planet.discoveries.map((discovery) => {
-              const rule = SYNERGY_RULES.find((entry) => entry.id === discovery.synergyId);
-              return (
-                <div className="discovery-journal-entry" key={discovery.synergyId}>
-                  <span className="discovery-journal-icon"><Icon name="sparkles" size={15} /></span>
-                  <div className="grow">
-                    <strong>{rule?.titleFa ?? discovery.synergyId}</strong>
-                    <small>{fa ? 'پیوند تازه‌ای میان دو سازه' : 'A new bond between two structures'}</small>
-                  </div>
-                  <Icon name="check-circle-2" size={16} />
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="discovery-journal-empty">
-            {fa ? 'هنوز پیوند تازه‌ای کشف نکرده‌ای. با نزدیک‌کردن سازه‌های هماهنگ، نخستین کشفت را ثبت کن.' : 'No discoveries yet. Bring compatible structures together to record your first discovery.'}
-          </p>
-        )}
-      </section>
+
     </div>
   );
 }
