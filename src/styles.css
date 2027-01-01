@@ -4012,3 +4012,61 @@ body {
 :root[data-motion='reduced'] .icon-back,
 :root[data-motion='reduced'] .planet-viewer-close,
 :root[data-motion='reduced'] .home-icon-action,
+
+
+/* Final interaction pass for compact selectors, calendar cells and selectable cards.
+   Keep each control's existing dimensions, selected colors and semantic layout. */
+.seg,
+.chip,
+.cal-day,
+.cal-week-day,
+.build-item-card,
+.mini-mission,
+.support-category-option,
+.planet-build-inventory-item,
+.home-activity-action {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.2,.75,.25,1),
+    box-shadow .16s ease, filter .16s ease, border-color .16s ease;
+}
+.seg:not(:disabled):active,
+.chip:not(:disabled):active,
+.cal-day:not(:disabled):active,
+.cal-week-day:not(:disabled):active,
+.build-item-card:not(:disabled):active,
+.mini-mission:not(:disabled):active,
+.support-category-option:not(:disabled):active,
+.planet-build-inventory-item:not(:disabled):active,
+.home-activity-action:not(:disabled):active {
+  transform: translateY(1px) scale(.975);
+  filter: brightness(.98);
+}
+.seg:focus-visible,
+.chip:focus-visible,
+.cal-day:focus-visible,
+.cal-week-day:focus-visible,
+.build-item-card:focus-visible,
+.mini-mission:focus-visible,
+.support-category-option:focus-visible,
+.planet-build-inventory-item:focus-visible,
+.home-activity-action:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg,.chip,.cal-day,.cal-week-day,.build-item-card,.mini-mission,
+  .support-category-option,.planet-build-inventory-item,.home-activity-action {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .seg,
+:root[data-motion='reduced'] .chip,
+:root[data-motion='reduced'] .cal-day,
+:root[data-motion='reduced'] .cal-week-day,
+:root[data-motion='reduced'] .build-item-card,
+:root[data-motion='reduced'] .mini-mission,
+:root[data-motion='reduced'] .support-category-option,
+:root[data-motion='reduced'] .planet-build-inventory-item,
+:root[data-motion='reduced'] .home-activity-action {
+  transition: none !important;
+}
