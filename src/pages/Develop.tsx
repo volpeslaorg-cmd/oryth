@@ -208,13 +208,6 @@ export default function Develop({ onBack }: { onBack: () => void }) {
               </div>
             );
           })}
-          <div className="living-world-discoveries">
-            <strong>{fa ? 'دفتر کشف‌ها' : 'Discovery journal'}</strong>
-            {planet.discoveries?.length ? planet.discoveries.map((discovery) => {
-              const rule = SYNERGY_RULES.find((entry) => entry.id === discovery.synergyId);
-              return <span key={discovery.synergyId}>{rule?.titleFa ?? discovery.synergyId}</span>;
-            }) : <small>{fa ? 'هنوز پیوندی کشف نشده است.' : 'No discoveries yet.'}</small>}
-          </div>
         </section>
       ) : null}
 
@@ -390,6 +383,34 @@ export default function Develop({ onBack }: { onBack: () => void }) {
           })}
         </section>
       )}
+
+      <section className="discovery-journal card">
+        <div className="section-head">
+          <h2 className="section-title">{fa ? 'دفتر کشف‌ها' : 'Discovery journal'}</h2>
+          <span className="tiny muted">{num(planet.discoveries?.length ?? 0, lang)}</span>
+        </div>
+        {planet.discoveries?.length ? (
+          <div className="discovery-journal-list">
+            {planet.discoveries.map((discovery) => {
+              const rule = SYNERGY_RULES.find((entry) => entry.id === discovery.synergyId);
+              return (
+                <div className="discovery-journal-entry" key={discovery.synergyId}>
+                  <span className="discovery-journal-icon"><Icon name="sparkles" size={15} /></span>
+                  <div className="grow">
+                    <strong>{rule?.titleFa ?? discovery.synergyId}</strong>
+                    <small>{fa ? 'پیوند تازه‌ای میان دو سازه' : 'A new bond between two structures'}</small>
+                  </div>
+                  <Icon name="check-circle-2" size={16} />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="discovery-journal-empty">
+            {fa ? 'هنوز پیوند تازه‌ای کشف نکرده‌ای. با نزدیک‌کردن سازه‌های هماهنگ، نخستین کشفت را ثبت کن.' : 'No discoveries yet. Bring compatible structures together to record your first discovery.'}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
