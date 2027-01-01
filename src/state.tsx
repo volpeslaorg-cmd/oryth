@@ -135,8 +135,9 @@ function syncLivingPlanet(
   activities: Activity[],
   lessonsRead: string[],
   now: string,
+  allowNewDiscoveries = false,
 ): PlanetState {
-  const active = findActiveSynergies(builds);
+  const active = allowNewDiscoveries ? findActiveSynergies(builds) : [];
   const known = new Set((planet.discoveries ?? []).map((entry) => entry.synergyId));
   const newlyDiscovered = active
     .filter((entry) => !known.has(entry.id))
@@ -221,6 +222,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2800);
   }, []);
+
+  const discoveryToastKey = useRef<string | null>(null);
+  const discoveryToastInitialized = useRef(false);
+  useEffect(() => {
+    const latest = data.planet.discoveries?.[data.planet.discoveries.length - 1];
+    const key = latest ? `${latest.synergyId}:${latest.discoveredAt}` : null;
+    if (!discoveryToastInitialized.current) {
+      discoveryToastInitialized.current = true;
+      discoveryToastKey.current = key;
+      return;
+    }
+    if (key && key !== discoveryToastKey.current) {
+      discoveryToastKey.current = key;
+      notify(data.prefs.language === 'fa'
+        ? 'کشف تازه‌ای به دفتر کشف‌ها اضافه شد.'
+        : 'A new discovery was added to the Discovery Journal.');
+    }
+  }, [data.planet.discoveries, data.prefs.language, notify]);
 
   const buildActivity = useCallback(
     (prev: AppData, id: string, input: ActivityInput, createdAt: string): Activity => {
@@ -482,7 +501,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         builds,
         log: [...prev.planet.log, makeLog('build', item.name)].slice(-120),
       };
-      return { ...prev, planet: syncLivingPlanet(nextPlanet, builds, prev.activities, prev.planet.lessonsRead, now) };
+      return { ...prev, planet: syncLivingPlanet(nextPlanet, builds, prev.activities, prev.planet.lessonsRead, now, true) };
     });
   }, []);
 
@@ -503,7 +522,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         builds,
         log: [...prev.planet.log, makeLog('build', `Moved: ${item?.name ?? target.itemId}`)].slice(-120),
       };
-      return { ...prev, planet: syncLivingPlanet(movedPlanet, builds, prev.activities, prev.planet.lessonsRead, now) };
+      return { ...prev, planet: syncLivingPlanet(movedPlanet, builds, prev.activities, prev.planet.lessonsRead, now, true) };
     });
   }, []);
 
