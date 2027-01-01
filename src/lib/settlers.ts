@@ -163,3 +163,8 @@ export function advanceSettlers(
   }
   return next;
 }
+
+/** The Star Tree grows one visible fruit for each completed lesson, capped for mobile rendering. */
+export function getStarTreeFruitCount(completedLessonIds: readonly string[]): number {
+  return Math.min(12, Math.max(1, completedLessonIds.length));
+}
