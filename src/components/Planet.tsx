@@ -2032,9 +2032,9 @@ export default function Planet({
         } else if (synergy.id === 'city-lights') {
           for(let i=0;i<6;i++){const lamp=addEffectMesh(new THREE.SphereGeometry(0.0028,8,6),gold,Math.cos(i*Math.PI/3)*0.018,0.014,Math.sin(i*Math.PI/3)*0.012);synergyAnimators.push(time=>{(lamp.material as THREE.MeshStandardMaterial).emissiveIntensity=0.45+0.55*(0.5+0.5*Math.sin(time*3+i));});}
         } else if (synergy.id === 'research-drone') {
-          addEffectMesh(new THREE.SphereGeometry(0.006,10,8),cyan,0,0.03,0,1.4,0.55,1);
+          const drone=addEffectMesh(new THREE.SphereGeometry(0.006,10,8),cyan,0,0.03,0,1.4,0.55,1);
           for(let i=0;i<4;i++){const a=i*Math.PI/2;addEffectMesh(new THREE.BoxGeometry(0.015,0.001,0.001),purple,Math.cos(a)*0.009,0.03,Math.sin(a)*0.009,1,1,1);}
-          const drone=effect.children[effect.children.length-1]; synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.copy(upDir).multiplyScalar(1.012+Math.sin(time*2)*0.002);});
+          synergyAnimators.push(time=>{drone.rotation.y=time*3;effect.position.copy(upDir).multiplyScalar(1.012+Math.sin(time*2)*0.002);});
         } else if (synergy.id === 'sky-beam') {
           const beam=addEffectMesh(new THREE.CylinderGeometry(0.0012,0.003,0.085,lowPower?5:8),cyan,0,0.052,0,1,1,1);
           beam.material=cyan; (beam.material as THREE.MeshStandardMaterial).transparent=true;(beam.material as THREE.MeshStandardMaterial).opacity=0.72;
