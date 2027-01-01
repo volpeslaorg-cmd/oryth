@@ -48,7 +48,7 @@ export default function More({ go }: { go: (page: Page) => void }) {
   const memoryCount = app.data.memories.length;
 
   return (
-    <div className="page">
+    <div className="page more-page">
       <PageHeader title={t('more.title')} />
 
       <section className="card card-tight">
