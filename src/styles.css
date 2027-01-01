@@ -3720,3 +3720,108 @@ body {
   .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
 }
 :root[data-motion='reduced'] .route-loading-indicator { animation: none; border-top-color: var(--accent-2); }
+
+
+/* ORYTH tactile action system — inspired by the supplied soft-glass login reference. */
+:root {
+  --oryth-button-radius: 999px;
+  --oryth-button-lift: 0 5px 0 color-mix(in srgb,var(--bg) 72%,#000),
+    0 11px 22px rgba(20,45,100,.16),
+    inset 0 1.5px 0 rgba(255,255,255,.72),
+    inset 0 -1px 2px rgba(30,65,130,.08);
+}
+.btn,
+.account-screen .btn,
+.account-switch,
+.link-btn,
+.support-category-trigger,
+.planet-build-category {
+  min-height: 46px;
+  border-radius: var(--oryth-button-radius) !important;
+  border: 1px solid color-mix(in srgb,var(--accent-2) 42%,var(--line-strong)) !important;
+  background:
+    linear-gradient(145deg,
+      color-mix(in srgb,var(--panel-solid) 82%,white 18%),
+      color-mix(in srgb,var(--panel) 92%,var(--accent) 8%)) !important;
+  color: var(--text);
+  box-shadow: var(--oryth-button-lift) !important;
+  transform: translateY(0);
+  transition: transform .18s cubic-bezier(.2,.75,.25,1),
+    box-shadow .18s ease, filter .18s ease, background .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary,
+.account-screen .btn-primary {
+  min-height: 54px;
+  border: 1px solid color-mix(in srgb,var(--accent-2) 76%,white 24%) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(112deg,
+    color-mix(in srgb,var(--accent) 82%,#16a8ff 18%),
+    color-mix(in srgb,var(--accent) 76%,#1749e8 24%) 58%,
+    color-mix(in srgb,var(--accent) 76%,#4436d9 24%)) !important;
+  color: #fff !important;
+  font-weight: 800;
+  letter-spacing: .01em;
+  box-shadow:
+    0 5px 0 color-mix(in srgb,var(--accent) 68%,#101d72),
+    0 12px 25px color-mix(in srgb,var(--accent) 34%,transparent),
+    0 0 20px color-mix(in srgb,var(--accent-2) 18%,transparent),
+    inset 0 1.5px 0 rgba(255,255,255,.48),
+    inset 0 -3px 5px rgba(0,0,0,.16) !important;
+}
+.btn-ghost {
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--panel-solid) 84%,white 16%),
+    color-mix(in srgb,var(--panel) 92%,var(--accent) 8%)) !important;
+}
+.btn:not(:disabled):hover,
+.account-switch:not(:disabled):hover,
+.link-btn:not(:disabled):hover,
+.support-category-trigger:not(:disabled):hover,
+.planet-build-category:not(:disabled):hover {
+  filter: brightness(1.045) saturate(1.06);
+  transform: translateY(-1px);
+}
+.btn:not(:disabled):active,
+.account-switch:not(:disabled):active,
+.link-btn:not(:disabled):active,
+.support-category-trigger:not(:disabled):active,
+.planet-build-category:not(:disabled):active {
+  transform: translateY(3px) scale(.985);
+  box-shadow:
+    0 1px 0 color-mix(in srgb,var(--bg) 72%,#000),
+    inset 0 3px 7px rgba(20,45,100,.16) !important;
+}
+.btn:disabled,
+.account-switch:disabled,
+.link-btn:disabled {
+  opacity: .52;
+  filter: saturate(.65);
+  box-shadow: 0 2px 5px rgba(0,0,0,.08) !important;
+}
+.btn:focus-visible,
+.account-switch:focus-visible,
+.link-btn:focus-visible,
+.support-category-trigger:focus-visible,
+.planet-build-category:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+/* Keep account controls tactile but restrained, as requested for security actions. */
+.account-screen .btn-primary {
+  background: linear-gradient(145deg,var(--panel-2),var(--panel-solid)) !important;
+  color: var(--text) !important;
+  box-shadow: var(--oryth-button-lift) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,.account-switch,.link-btn,.support-category-trigger,.planet-build-category {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduced'] .btn,
+:root[data-motion='reduced'] .account-switch,
+:root[data-motion='reduced'] .link-btn,
+:root[data-motion='reduced'] .support-category-trigger,
+:root[data-motion='reduced'] .planet-build-category {
+  transition: none !important;
+}
