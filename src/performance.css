@@ -775,12 +775,17 @@ button.support-category-option:active {
 }
 
 
-/* ORYTH 2.1.27 — theme-driven neon embedded inside the Home Bar frame.
-   The SVG path is the same live path that shapes the moving lens notch, so
-   the light follows every curve as the active tab moves. */
+/* ORYTH 2.1.27 — low-cost theme neon contained inside the live Home Bar silhouette.
+   The same SVG path is updated by the existing tab animation, so the light follows
+   the moving notch without a second animation loop or extra blur filters. */
 .bottom-nav {
   --nav-neon: var(--accent);
   --nav-neon-highlight: var(--accent-2);
+}
+.nav-curve-shape {
+  /* Keep only the existing neutral elevation shadow; avoid a second colored
+     outer glow that could look like it spills beyond the frame. */
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .3));
 }
 .nav-curve-glow {
   fill: none;
@@ -788,46 +793,23 @@ button.support-category-option:active {
   stroke-width: 8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .28;
-  filter: drop-shadow(0 0 2px var(--nav-neon));
-}
-.nav-curve-neon-flow {
-  fill: none;
-  stroke: var(--nav-neon-highlight);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 28 168;
-  stroke-dashoffset: 0;
-  opacity: .86;
-  filter: drop-shadow(0 0 3px var(--nav-neon));
-  animation: oryth-homebar-neon-travel 8s linear infinite;
+  opacity: .32;
+  filter: none;
 }
 .nav-curve-edge {
   fill: none;
-  stroke: var(--nav-neon);
-  stroke-width: 1.1;
+  stroke: var(--nav-neon-highlight);
+  stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .38;
+  opacity: .72;
+  filter: none;
 }
-@keyframes oryth-homebar-neon-travel {
-  to { stroke-dashoffset: -784px; }
-}
-/* Keep the glass orb clear while letting its rim catch the current theme light. */
+/* Theme tint is a restrained reflection in the clear glass, not a filled rim. */
 .hn-ball {
   box-shadow:
     inset 0 1px 3px rgba(255,255,255,.38),
     inset 0 -9px 14px rgba(0,0,0,.2),
     inset 0 0 13px rgba(210,232,255,.14),
-    0 0 12px color-mix(in srgb, var(--nav-neon) 28%, transparent),
-    0 0 22px color-mix(in srgb, var(--nav-neon) 18%, transparent) !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-curve-neon-flow { animation: none !important; stroke-dasharray: none; opacity: .5; }
-}
-:root[data-motion='reduced'] .nav-curve-neon-flow {
-  animation: none !important;
-  stroke-dasharray: none;
-  opacity: .5;
+    0 0 10px color-mix(in srgb, var(--nav-neon) 22%, transparent) !important;
 }
