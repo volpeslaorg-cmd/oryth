@@ -13,6 +13,7 @@ export interface SynergyRule {
   first: BuildItemId;
   second: BuildItemId;
   titleFa: string;
+  titleEn: string;
 }
 
 export interface ActiveSynergy {
@@ -26,12 +27,12 @@ export interface ActiveSynergy {
 export const SYNERGY_MAX_ANGLE = 0.35;
 
 export const SYNERGY_RULES: readonly SynergyRule[] = [
-  { id: 'forest-birds', first: 'grove', second: 'wetland', titleFa: 'پرنده‌های بیشه' },
-  { id: 'orchard-market', first: 'orchard', second: 'settlement', titleFa: 'بازارچهٔ میوه' },
-  { id: 'city-lights', first: 'solar-grid', second: 'city-district', titleFa: 'چراغ‌های شهر' },
-  { id: 'research-drone', first: 'laboratory', second: 'research-campus', titleFa: 'پهپاد پژوهشی' },
-  { id: 'sky-beam', first: 'observatory', second: 'orbital-relay', titleFa: 'پرتو آسمانی' },
-  { id: 'rover-patrol', first: 'outpost', second: 'rover-base', titleFa: 'گشت مریخ‌نورد' },
+  { id: 'forest-birds', first: 'grove', second: 'wetland', titleFa: 'پرنده‌های بیشه', titleEn: 'Grove Birds' },
+  { id: 'orchard-market', first: 'orchard', second: 'settlement', titleFa: 'بازارچهٔ میوه', titleEn: 'Fruit Market' },
+  { id: 'city-lights', first: 'solar-grid', second: 'city-district', titleFa: 'چراغ‌های شهر', titleEn: 'City Lights' },
+  { id: 'research-drone', first: 'laboratory', second: 'research-campus', titleFa: 'پهپاد پژوهشی', titleEn: 'Research Drone' },
+  { id: 'sky-beam', first: 'observatory', second: 'orbital-relay', titleFa: 'پرتو آسمانی', titleEn: 'Sky Beam' },
+  { id: 'rover-patrol', first: 'outpost', second: 'rover-base', titleFa: 'گشت مریخ‌نورد', titleEn: 'Rover Patrol' },
 ] as const;
 
 const angularDistance = (a: PlanetSeed, b: PlanetSeed): number => {
